@@ -65,7 +65,16 @@ describe('tv-room-recovery', () => {
             createTestPersistedRoom({
                 id: '5678',
                 hasPassword: true,
-                videoQueue: [{ id: 'a' } as never],
+                queueMode: 'fair',
+                videoQueue: [
+                    {
+                        id: 'a',
+                        queueItemId: 'queue-a',
+                        singerName: 'Nok',
+                        singerDeviceId: 'device-a',
+                        priority: true,
+                    } as never,
+                ],
                 historyQueue: [{ id: 'h' } as never],
                 volume: 70,
             }),
@@ -74,6 +83,13 @@ describe('tv-room-recovery', () => {
         expect(snapshot?.previousRoomId).toBe('5678');
         expect(snapshot?.password).toBe('secret');
         expect(snapshot?.restore.videoQueue).toHaveLength(1);
+        expect(snapshot?.restore.videoQueue[0]).toMatchObject({
+            queueItemId: 'queue-a',
+            singerName: 'Nok',
+            singerDeviceId: 'device-a',
+            priority: true,
+        });
+        expect(snapshot?.restore.queueMode).toBe('fair');
         expect(buildTvRecoveryCreateRoomMessage(snapshot!).preferredRoomId).toBe('5678');
         expect(buildTvRecoveryCreateRoomMessage(snapshot!).password).toBe('secret');
     });

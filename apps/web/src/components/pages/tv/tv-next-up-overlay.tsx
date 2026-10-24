@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { YouTubeVideo } from '@vkara/youtube';
+import type { KaraokeQueueItem } from '@vkara/room';
 import { getVideoThumbnailSrcSet, getVideoThumbnailUrl } from '@vkara/tiktok';
 import { RotateCcw, SkipForward } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
@@ -68,7 +68,7 @@ function NextUpAction({
 }
 
 type TvNextUpOverlayProps = {
-    nextVideo: YouTubeVideo;
+    nextVideo: KaraokeQueueItem;
     onPlayNextAction: () => void;
     onReplayAction: () => void;
     onCountdownCompleteAction: () => void;
@@ -130,6 +130,11 @@ export function TvNextUpOverlay({
                                 maxLines={2}
                                 className="tv-next-up-overlay__channels"
                             />
+                            {nextVideo.singerName ? (
+                                <p className="tv-next-up-overlay__channels mt-2">
+                                    {t('singer')}: {nextVideo.singerName}
+                                </p>
+                            ) : null}
                         </div>
 
                         <div className="tv-next-up-overlay__footer">

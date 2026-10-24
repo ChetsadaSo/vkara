@@ -6,7 +6,8 @@ import { Settings } from 'lucide-react';
 import { LayoutGroup } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 
-import { type CaptionTrack, type YouTubeVideo } from '@vkara/youtube';
+import type { CaptionTrack } from '@vkara/youtube';
+import type { KaraokeQueueItem } from '@vkara/room';
 import { getVideoThumbnailSrcSet, getVideoThumbnailUrl } from '@vkara/tiktok';
 import { useYouTubeStore } from '@/store/youtubeStore';
 import { DEFAULT_CAPTION_LANGUAGE } from '@vkara/youtube';
@@ -49,7 +50,7 @@ import { TvRoomLobby } from './TvRoomLobby';
 import { PlayerEmbedSurfaceMemo } from '@/components/player/player-embed-surface';
 
 /** Stable fallbacks — `?? []` in selectors creates new refs and loops with useShallow. */
-const EMPTY_VIDEO_QUEUE: YouTubeVideo[] = [];
+const EMPTY_VIDEO_QUEUE: KaraokeQueueItem[] = [];
 const EMPTY_CAPTION_TRACKS: CaptionTrack[] = [];
 
 type PlayerColumnProps = {
@@ -550,6 +551,16 @@ function PlayerColumnInner({
                                 {videoQueue[0].title}
                             </p>
                             <VideoChannels video={videoQueue[0]} tone="inverse" align="center" />
+                            {videoQueue[0].singerName ? (
+                                <p
+                                    className={cn(
+                                        'text-sm',
+                                        isTvViewport ? 'text-zinc-200' : 'text-muted-foreground',
+                                    )}
+                                >
+                                    {t('singer')}: {videoQueue[0].singerName}
+                                </p>
+                            ) : null}
                             <p
                                 className={cn(
                                     'text-sm',

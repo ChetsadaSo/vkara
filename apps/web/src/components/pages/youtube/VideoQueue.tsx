@@ -1,12 +1,14 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Trash2, MoveUp, Shuffle, ListMusic, Search, ListVideo } from 'lucide-react';
 
 import { useScopedI18n } from '@/locales/client';
+import type { QueueMode } from '@vkara/room';
 import type { YouTubeVideo } from '@vkara/youtube';
 import { useYouTubeStore } from '@/store/youtubeStore';
 import { usePlayerAction } from '@/hooks/use-player-action';
+import { getOrCreateDeviceId } from '@/lib/device-id';
 
 import { CuratedPlaylistsPanel } from '@/components/curated-playlists/curated-playlists-panel';
 import { TooltipButton } from '@/components/tooltip-button';
@@ -16,18 +18,37 @@ import { VideoList, type VideoListActionHelpers } from './VideoList';
 import { VideoListActionBar } from './video-list-action-bar';
 import { VideoListToolbar } from './video-list-toolbar';
 import { VideoListEmptyState } from './video-list-empty-state';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 
 export function VideoQueue() {
     const { room, setCurrentTab } = useYouTubeStore();
     const {
         handleRemoveVideoFromQueue,
         handleMoveVideoToTop,
+        handleSetQueueMode,
         handleShuffleQueue,
         handleClearQueue,
     } = usePlayerAction();
     const t = useScopedI18n('videoQueue');
     const setImportPlaylistPanelOpen = useCuratedStore((state) => state.setImportPlaylistPanelOpen);
     const hideYoutubeOnlyActions = isTikTokProviderActive();
+    const myDeviceId = getOrCreateDeviceId();
+    const isHost = useMemo(
+        () =>
+            Boolean(
+                room &&
+                myDeviceId &&
+                (room.hostDeviceId === myDeviceId ||
+                    room.participants?.[myDeviceId]?.role === 'host'),
+            ),
+        [room, myDeviceId],
+    );
 
     const renderActions = useCallback(
         (video: YouTubeVideo, { closeMenu }: VideoListActionHelpers) => (
@@ -66,6 +87,23 @@ export function VideoQueue() {
             <VideoListToolbar
                 leading={
                     <>
+                        {isHost ? (
+                            <Select
+                                value={room?.queueMode ?? 'fifo'}
+                                onValueChange={(value) => handleSetQueueMode(value as QueueMode)}
+                            >
+                                <SelectTrigger
+                                    className="h-9 w-[8.5rem]"
+                                    aria-label={t('queueMode')}
+                                >
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="fifo">{t('fifo')}</SelectItem>
+                                    <SelectItem value="fair">{t('fair')}</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        ) : null}
                         {!hideYoutubeOnlyActions ? (
                             <TooltipButton
                                 tooltipContent={t('importPlaylistDescription')}

@@ -1,6 +1,6 @@
 'use client';
 
-import type { YouTubeVideo } from '@vkara/youtube';
+import { queueItemIdOf, type KaraokeQueueItem } from '@vkara/room';
 import { coerceViewCount, formatViewCount } from '@vkara/youtube';
 import { getVideoThumbnailUrl, isVideoLive } from '@vkara/tiktok';
 import { setFocus } from '@noriginmedia/norigin-spatial-navigation-core';
@@ -46,10 +46,11 @@ function scrollCardIntoView(node: HTMLElement | null) {
 }
 
 type TvQueueVideoCardProps = {
-    video: YouTubeVideo;
+    video: KaraokeQueueItem;
     focusEnabled?: boolean;
     isNowPlaying: boolean;
     nowPlayingLabel: string;
+    singerLabel: string;
     viewsLabel: string;
     onPlayAction: () => void;
     onLeaveQueueAction?: () => void;
@@ -60,6 +61,7 @@ export function TvQueueVideoCard({
     focusEnabled = true,
     isNowPlaying,
     nowPlayingLabel,
+    singerLabel,
     viewsLabel,
     onPlayAction,
     onLeaveQueueAction,
@@ -70,10 +72,11 @@ export function TvQueueVideoCard({
     const durationLabel = video.duration_formatted || formatDuration(video.duration) || undefined;
 
     const viewsLine = views > 0 && !isLive ? `${formatViewCount(views)} ${viewsLabel}` : null;
+    const queueItemId = queueItemIdOf(video);
 
     return (
         <TvFocusable
-            focusKey={TV_FOCUS_KEYS.queueItem(video.id)}
+            focusKey={TV_FOCUS_KEYS.queueItem(queueItemId)}
             accessibilityLabel={video.title}
             disabled={!focusEnabled}
             suppressFocusChrome
@@ -89,17 +92,14 @@ export function TvQueueVideoCard({
             onFocusAction={() => {
                 scrollCardIntoView(
                     document.querySelector(
-                        `[data-tv-queue-item="${video.id}"]`,
+                        `[data-tv-queue-item="${queueItemId}"]`,
                     ) as HTMLElement | null,
                 );
             }}
             className={({ focused }) => cn('shrink-0 snap-center', tvFocusShellRect(focused))}
         >
             {({ focused }) => (
-                <article
-                    data-tv-queue-item={video.id}
-                    className="tv-queue-card__frame"
-                >
+                <article data-tv-queue-item={queueItemId} className="tv-queue-card__frame">
                     <div className={cn('tv-queue-thumb', tvQueueThumbFrame(focused, isNowPlaying))}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -131,6 +131,11 @@ export function TvQueueVideoCard({
 
                     <div className="tv-queue-card-meta mt-3 space-y-1">
                         <h3 className={tvQueueTitle(focused)}>{video.title}</h3>
+                        {video.singerName ? (
+                            <p className={tvQueueMetaLine(focused)}>
+                                {singerLabel}: {video.singerName}
+                            </p>
+                        ) : null}
                         <VideoChannels
                             video={video}
                             tone={focused ? 'emphasis' : 'muted'}

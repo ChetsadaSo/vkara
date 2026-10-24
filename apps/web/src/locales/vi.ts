@@ -123,6 +123,7 @@ export default {
     'youtubePage.openSearch': 'Tìm kiếm bài',
     'youtubePage.playbackProgress': 'Tiến độ phát',
     'youtubePage.liveNow': 'Đang phát trực tiếp',
+    'youtubePage.singer': 'Người hát',
     'youtubePage.watching': 'đang xem',
     'youtubePage.tvEmptyTitle': 'Kết nối điện thoại để chọn bài',
     'youtubePage.tvEmptySubtitle':
@@ -251,6 +252,9 @@ export default {
     'videoHistory.clearHistoryConfirm': 'Xác nhận xóa lịch sử?',
 
     'videoQueue.noVideos': 'Hàng chờ đang trống',
+    'videoQueue.queueMode': 'Chế độ hàng chờ',
+    'videoQueue.fifo': 'FIFO',
+    'videoQueue.fair': 'Chia lượt công bằng',
     'videoQueue.noVideosHint':
         'Tìm bài hát, thêm vào hàng chờ. Có thể nhập playlist YouTube từ menu phía trên.',
     'videoQueue.searchCta': 'Tìm bài hát',
@@ -412,6 +416,7 @@ export default {
     'tvPage.queueEmpty': 'Chưa có bài trong hàng chờ. Thêm bài từ điện thoại.',
     'tvPage.queueCount': '{count} video',
     'tvPage.nowPlaying': 'Đang phát',
+    'tvPage.singer': 'Người hát',
     'tvPage.nextUpTitle': 'Tiếp theo',
     'tvPage.playNext': 'Phát bài tiếp theo',
     'tvPage.playNextHint': 'Nhấn OK để phát ngay',

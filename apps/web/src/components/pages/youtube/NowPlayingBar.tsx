@@ -74,6 +74,11 @@ export function NowPlayingBar({ className, onOpenControls }: NowPlayingBarProps)
                         allowNameWrap
                         className="text-xs leading-4 text-muted-foreground"
                     />
+                    {playing.singerName ? (
+                        <p className="line-clamp-1 text-xs leading-4 text-muted-foreground">
+                            {t('singer')}: {playing.singerName}
+                        </p>
+                    ) : null}
                 </div>
             </button>
             <div className="flex shrink-0 items-center">

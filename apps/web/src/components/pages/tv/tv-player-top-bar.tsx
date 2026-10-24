@@ -50,6 +50,11 @@ export function TvPlayerTopBar({ className }: TvPlayerTopBarProps) {
                         maxLines={2}
                         className="tv-player-top-bar__channels w-auto min-w-0"
                     />
+                    {playingNow.singerName ? (
+                        <span className="tv-player-top-bar__meta-extra shrink-0 text-zinc-200">
+                            · {tYoutube('singer')}: {playingNow.singerName}
+                        </span>
+                    ) : null}
                     {isLive ? (
                         <span className="tv-player-top-bar__meta-extra shrink-0 text-zinc-200">
                             · {tYoutube('liveNow')}

@@ -1,7 +1,7 @@
 import type { YouTubeVideo } from '@vkara/youtube';
 import { describe, expect, it } from 'vitest';
 
-import { isCurrentlyPlaying, isVideoInRoom } from '@/lib/room-queue';
+import { isCurrentlyPlaying, isVideoInRoom, queueReferenceFor } from '@/lib/room-queue';
 
 function video(id: string): YouTubeVideo {
     const thumbUrl = `https://example.com/${id}.jpg`;
@@ -49,5 +49,12 @@ describe('room-queue', () => {
     it('returns false for empty video id', () => {
         const room = { playingNow: null, videoQueue: [] };
         expect(isVideoInRoom(room, '')).toBe(false);
+    });
+
+    it('prefers queue item identity for queue actions', () => {
+        expect(queueReferenceFor({ ...video('abc'), queueItemId: 'item-abc' })).toEqual({
+            queueItemId: 'item-abc',
+        });
+        expect(queueReferenceFor(video('legacy'))).toEqual({ videoId: 'legacy' });
     });
 });

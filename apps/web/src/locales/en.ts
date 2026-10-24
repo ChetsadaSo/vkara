@@ -123,6 +123,7 @@ export default {
     'youtubePage.openSearch': 'Search videos',
     'youtubePage.playbackProgress': 'Playback progress',
     'youtubePage.liveNow': 'Live now',
+    'youtubePage.singer': 'Singer',
     'youtubePage.watching': 'watching',
     'youtubePage.tvEmptyTitle': 'Connect your phone to pick songs',
     'youtubePage.tvEmptySubtitle':
@@ -253,6 +254,9 @@ export default {
     'videoHistory.clearHistoryConfirm': 'Are you sure you want to clear the history?',
 
     'videoQueue.noVideos': 'Queue is empty',
+    'videoQueue.queueMode': 'Queue mode',
+    'videoQueue.fifo': 'FIFO',
+    'videoQueue.fair': 'Fair Queue',
     'videoQueue.noVideosHint':
         'Search for a song, then choose Add last or Play next. You can also import a YouTube playlist from the menu above.',
     'videoQueue.searchCta': 'Search songs',
@@ -417,6 +421,7 @@ export default {
     'tvPage.queueEmpty': 'Queue is empty. Add songs from your phone.',
     'tvPage.queueCount': '{count} videos',
     'tvPage.nowPlaying': 'Now playing',
+    'tvPage.singer': 'Singer',
     'tvPage.nextUpTitle': 'Up next',
     'tvPage.playNext': 'Play next',
     'tvPage.playNextHint': 'Press OK to play now',

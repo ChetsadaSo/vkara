@@ -26,8 +26,10 @@ describe('locale dictionaries', () => {
         expect(en['appearance.languageThai']).toBe('Thai');
         expect(vi['appearance.languageThai']).toBe('Tiếng Thái');
         expect(th['youtubePage.search']).toBe('ค้นหา');
+        expect(th['youtubePage.singer']).toBe('ผู้ร้อง');
         expect(th['roomSettings.createRoom']).toBe('สร้างห้อง');
         expect(th['videoQueue.noVideos']).toBe('คิวว่าง');
+        expect(th['videoQueue.queueMode']).toBe('โหมดคิว');
+        expect(th['tvPage.singer']).toBe('ผู้ร้อง');
     });
 });
-

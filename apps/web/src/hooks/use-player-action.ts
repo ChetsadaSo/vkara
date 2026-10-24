@@ -24,6 +24,9 @@ import {
 } from '@/lib/youtube-playback-sync';
 import { useYouTubeStore } from '@/store/youtubeStore';
 import { getTikTokPhotoMaxIndex } from '@vkara/tiktok';
+import { getOrCreateDeviceId } from '@/lib/device-id';
+import { queueReferenceFor } from '@/lib/room-queue';
+import type { QueueMode } from '@vkara/room';
 import type { YouTubeVideo } from '@vkara/youtube';
 
 const ACTION_FEEDBACK_DURATION_MS = 2000;
@@ -41,6 +44,7 @@ export type PlayerAction = {
     handleRemoveVideoFromQueue: (video: YouTubeVideo) => void;
     handleSetVideoVolume: (volume: number) => void;
     handleMoveVideoToTop: (video: YouTubeVideo) => void;
+    handleSetQueueMode: (mode: QueueMode) => void;
     handleShuffleQueue: () => void;
     handleClearQueue: () => void;
     handleClearHistory: () => void;
@@ -211,7 +215,7 @@ export const usePlayerAction = (): PlayerAction => {
     const handleRemoveVideoFromQueue = useCallback(
         async (video: YouTubeVideo) => {
             if (!(await ensureRoomReady())) return;
-            ensureConnectedAndSend({ type: 'removeVideoFromQueue', videoId: video.id });
+            ensureConnectedAndSend({ type: 'removeVideoFromQueue', ...queueReferenceFor(video) });
             toast({
                 title: t('toast.removeVideoHandler'),
                 description: truncateVideoTitle(video.title),
@@ -414,12 +418,37 @@ export const usePlayerAction = (): PlayerAction => {
     const handleMoveVideoToTop = useCallback(
         async (video: YouTubeVideo) => {
             if (!(await ensureRoomReady())) return;
-            ensureConnectedAndSend({ type: 'moveToTop', videoId: video.id });
+            ensureConnectedAndSend({ type: 'moveToTop', ...queueReferenceFor(video) });
             toast({
                 title: t('toast.moveVideoToTopHandler'),
                 description: truncateVideoTitle(video.title),
                 duration: ACTION_FEEDBACK_DURATION_MS,
             });
+        },
+        [ensureRoomReady, ensureConnectedAndSend, t],
+    );
+
+    const handleSetQueueMode = useCallback(
+        async (mode: QueueMode) => {
+            if (!(await ensureRoomReady())) return;
+
+            const currentRoom = useYouTubeStore.getState().room;
+            const deviceId = getOrCreateDeviceId();
+            const participant = deviceId ? currentRoom?.participants?.[deviceId] : undefined;
+            const isHost = Boolean(
+                deviceId &&
+                (currentRoom?.hostDeviceId === deviceId || participant?.role === 'host'),
+            );
+            if (!isHost) {
+                toast({
+                    title: t('toast.notHost'),
+                    description: t('toast.notHostDescription'),
+                    variant: 'warning',
+                });
+                return;
+            }
+
+            ensureConnectedAndSend({ type: 'setQueueMode', mode });
         },
         [ensureRoomReady, ensureConnectedAndSend, t],
     );
@@ -495,6 +524,7 @@ export const usePlayerAction = (): PlayerAction => {
         handleRemoveVideoFromQueue,
         handleSetVideoVolume,
         handleMoveVideoToTop,
+        handleSetQueueMode,
         handleShuffleQueue,
         handleClearQueue,
         handleClearHistory,

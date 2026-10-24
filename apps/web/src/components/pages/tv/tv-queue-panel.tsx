@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { YouTubeVideo } from '@vkara/youtube';
+import { queueItemIdOf, type KaraokeQueueItem } from '@vkara/room';
 
 import { useScopedI18n } from '@/locales/client';
 import { usePlayerAction } from '@/hooks/use-player-action';
@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { TvQueueVideoCard } from './tv-queue-video-card';
 import { TvSpatialOverlayShell } from './tv-spatial-overlay-shell';
 
-const EMPTY_VIDEO_QUEUE: YouTubeVideo[] = [];
+const EMPTY_VIDEO_QUEUE: KaraokeQueueItem[] = [];
 
 type TvQueuePanelProps = {
     embedded?: boolean;
@@ -38,15 +38,17 @@ export function TvQueuePanel({
     const allItems = useMemo(
         () => [
             ...(playingNow ? [playingNow] : []),
-            ...videoQueue.filter((v) => v.id !== playingNow?.id),
+            ...videoQueue.filter(
+                (v) => !playingNow || queueItemIdOf(v) !== queueItemIdOf(playingNow),
+            ),
         ],
         [playingNow, videoQueue],
     );
 
     const preferredFocusKey = playingNow
-        ? TV_FOCUS_KEYS.queueItem(playingNow.id)
+        ? TV_FOCUS_KEYS.queueItem(queueItemIdOf(playingNow))
         : allItems[0]
-          ? TV_FOCUS_KEYS.queueItem(allItems[0].id)
+          ? TV_FOCUS_KEYS.queueItem(queueItemIdOf(allItems[0]))
           : TV_FOCUS_KEYS.queuePanel;
 
     return (
@@ -84,14 +86,20 @@ export function TvQueuePanel({
                 <div className="tv-queue-track flex snap-x snap-mandatory snap-always overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {allItems.map((video) => (
                         <TvQueueVideoCard
-                            key={video.id}
+                            key={queueItemIdOf(video)}
                             video={video}
                             focusEnabled={focusEnabled}
-                            isNowPlaying={playingNow?.id === video.id}
+                            isNowPlaying={Boolean(
+                                playingNow && queueItemIdOf(playingNow) === queueItemIdOf(video),
+                            )}
                             nowPlayingLabel={t('nowPlaying')}
+                            singerLabel={t('singer')}
                             viewsLabel={tSearch('views')}
                             onPlayAction={() => {
-                                if (playingNow?.id !== video.id) {
+                                if (
+                                    !playingNow ||
+                                    queueItemIdOf(playingNow) !== queueItemIdOf(video)
+                                ) {
                                     handlePlayVideoNow(video);
                                 }
                             }}

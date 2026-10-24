@@ -16,6 +16,7 @@ import {
 import { usePlayerAction } from '@/hooks/use-player-action';
 import { useCountdownStore } from '@/store/countdownTimersStore';
 import { useYouTubeStore } from '@/store/youtubeStore';
+import { queueItemIdOf } from '@vkara/room';
 
 const HIDE_DELAY_MS = 5000;
 
@@ -112,14 +113,14 @@ export function useTvOverlayStack({
         setControlsVisible(true);
         setQueueExpanded(true);
         clearHideTimer();
-        const playingId = useYouTubeStore.getState().room?.playingNow?.id;
-        if (playingId) {
-            seedTvFocus(TV_FOCUS_KEYS.queueItem(playingId));
+        const playingNow = useYouTubeStore.getState().room?.playingNow;
+        if (playingNow) {
+            seedTvFocus(TV_FOCUS_KEYS.queueItem(queueItemIdOf(playingNow)));
             return;
         }
-        const firstQueued = useYouTubeStore.getState().room?.videoQueue?.[0]?.id;
+        const firstQueued = useYouTubeStore.getState().room?.videoQueue?.[0];
         if (firstQueued) {
-            seedTvFocus(TV_FOCUS_KEYS.queueItem(firstQueued));
+            seedTvFocus(TV_FOCUS_KEYS.queueItem(queueItemIdOf(firstQueued)));
             return;
         }
         seedTvFocus(TV_FOCUS_KEYS.queuePanel);

@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, type ReactNode } from 'react';
+import type { KaraokeQueueItem } from '@vkara/room';
 import { VideoChannels } from '@/components/video-channels';
 import { LiveBadge } from '@/components/youtube-live-badge';
 import { coerceViewCount, formatViewCount } from '@vkara/youtube';
@@ -28,7 +29,7 @@ export function getVideoListRowHeight(hasActions: boolean): number {
 }
 
 interface VideoListItemProps {
-    video: YouTubeVideo;
+    video: KaraokeQueueItem;
     viewsLabel: string;
     isActive?: boolean;
     actions?: ReactNode;
@@ -68,6 +69,8 @@ export const VideoListItem = memo(function VideoListItem({
         }
         return null;
     })();
+    const singerLine = video.singerName ? `${t('youtubePage.singer')}: ${video.singerName}` : null;
+    const detailsLine = [singerLine, metadataLine].filter(Boolean).join(' • ');
 
     return (
         <div
@@ -111,9 +114,9 @@ export const VideoListItem = memo(function VideoListItem({
                         {video.title}
                     </div>
                     <VideoChannels video={video} tone="muted" maxLines={2} />
-                    {metadataLine ? (
+                    {detailsLine ? (
                         <div className="line-clamp-1 text-xs text-muted-foreground">
-                            {metadataLine}
+                            {detailsLine}
                         </div>
                     ) : null}
                 </div>

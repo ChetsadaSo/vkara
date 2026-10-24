@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState, memo, useLayoutEffect, type ReactNode } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { queueItemIdOf } from '@vkara/room';
 import type { YouTubeVideo } from '@vkara/youtube';
 
 import { useInfiniteScrollSentinel } from '@/hooks/use-infinite-scroll-sentinel';
@@ -100,13 +101,18 @@ export const VideoList = memo(function VideoList({
     const estimateSize = useCallback(
         (index: number) => {
             const video = videos[index];
-            return getVideoListRowHeight(Boolean(video && menuVideo?.id === video.id));
+            return getVideoListRowHeight(
+                Boolean(video && menuVideo && queueItemIdOf(menuVideo) === queueItemIdOf(video)),
+            );
         },
-        [videos, menuVideo?.id],
+        [videos, menuVideo],
     );
 
     const getItemKey = useCallback(
-        (index: number) => videos[index]?.id ?? `row-${index}`,
+        (index: number) => {
+            const video = videos[index];
+            return video ? queueItemIdOf(video) || `row-${index}` : `row-${index}`;
+        },
         [videos],
     );
 
@@ -127,7 +133,7 @@ export const VideoList = memo(function VideoList({
     useLayoutEffect(() => {
         if (videos.length === 0) return;
         measureVirtualizerRef.current();
-    }, [menuVideo?.id, videos.length]);
+    }, [menuVideo, videos.length]);
 
     useInfiniteScrollSentinel({
         rootRef: scrollRef,
@@ -138,7 +144,9 @@ export const VideoList = memo(function VideoList({
     });
 
     const handleRowPress = useCallback((video: YouTubeVideo) => {
-        setMenuVideo((current) => (current?.id === video.id ? null : video));
+        setMenuVideo((current) =>
+            current && queueItemIdOf(current) === queueItemIdOf(video) ? null : video,
+        );
     }, []);
 
     const virtualItems = virtualizer.getVirtualItems();
@@ -179,7 +187,9 @@ export const VideoList = memo(function VideoList({
                             const video = videos[virtualRow.index];
                             if (!video) return null;
 
-                            const isMenuOpen = menuVideo?.id === video.id;
+                            const isMenuOpen =
+                                menuVideo !== null &&
+                                queueItemIdOf(menuVideo) === queueItemIdOf(video);
                             const rowHeight = getVideoListRowHeight(isMenuOpen);
 
                             return (
