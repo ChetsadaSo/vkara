@@ -93,6 +93,15 @@ describe('rankYoutubeSearchItems', () => {
         expect(scoreYoutubeSearchItem(clip, context('เพลง')).score).toBeLessThan(normalScore);
     });
 
+    it('does not treat live as a marker inside an unrelated Latin word', () => {
+        const ordinary = video('ordinary', 'เพลง Singer karaoke');
+        const artistNamedOliver = video('oliver', 'เพลง Oliver karaoke');
+
+        expect(
+            scoreYoutubeSearchItem(artistNamedOliver, context('เพลง')).score,
+        ).toBe(scoreYoutubeSearchItem(ordinary, context('เพลง')).score);
+    });
+
     it('keeps an Official MV as a valid lower-scored fallback', () => {
         const official = video('official', 'เพลง Official MV');
         const ranked = rankYoutubeSearchItems([official], context('เพลง'));

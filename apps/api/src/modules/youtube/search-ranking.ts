@@ -63,8 +63,23 @@ const tokenize = (value: string): string[] =>
         .split(/[^\p{L}\p{N}]+/u)
         .filter(Boolean);
 
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+
+const containsMarker = (text: string, marker: string): boolean => {
+    const normalizedMarker = normalizeText(marker);
+    if (/[\u0e00-\u0e7f]/u.test(normalizedMarker)) {
+        return text.includes(normalizedMarker);
+    }
+
+    const pattern = new RegExp(
+        `(?:^|[^\\p{L}\\p{N}])${escapeRegExp(normalizedMarker).replace(/ /gu, '\\s+')}(?=$|[^\\p{L}\\p{N}])`,
+        'u',
+    );
+    return pattern.test(text);
+};
+
 const hasAnyMarker = (text: string, markers: readonly string[]): boolean =>
-    markers.some((marker) => text.includes(normalizeText(marker)));
+    markers.some((marker) => containsMarker(text, marker));
 
 const addMarkerScore = (
     result: YoutubeSearchScore,
