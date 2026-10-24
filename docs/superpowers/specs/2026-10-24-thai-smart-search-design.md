@@ -1,6 +1,6 @@
 # Thai Smart Karaoke Search Design
 
-**Date:** 2026-10-24  
+**Date:** 2026-10-24
 **Scope:** Phase 2 — deterministic Thai-aware YouTube search ranking
 
 ## Intent

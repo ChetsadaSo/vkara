@@ -147,4 +147,3 @@ embed-skip/advance, TV restore, sanitization, and the three locale dictionaries.
 - Do not expose Redis, PostgreSQL, or admin interfaces publicly.
 - Do not alter existing Oracle/Cloudflare services until the actual VM, network, and running containers are inspected and the owner explicitly authorizes changes.
 - Keep upstream attribution and YouTube legal disclaimers in the Thai documentation.
-

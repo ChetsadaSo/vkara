@@ -38,4 +38,3 @@ describe('Thai SEO locale metadata', () => {
         expect(webSite.inLanguage).toEqual(['th-TH', 'vi-VN', 'en-US']);
     });
 });
-

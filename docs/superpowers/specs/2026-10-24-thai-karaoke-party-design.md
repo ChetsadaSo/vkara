@@ -1,6 +1,6 @@
 # Thai Karaoke Party Design
 
-**Date:** 2026-10-24  
+**Date:** 2026-10-24
 **Scope:** Phase 1 — Thai localization on the existing vkara application
 
 ## Intent
@@ -52,4 +52,3 @@ The language switcher remains a small data-driven list. Locale-specific browser 
 ## Later phases
 
 After this slice is green, continue as separate, testable phases: rule-based Thai YouTube search ranking and provider boundaries; singer-aware queue and fair scheduling; PostgreSQL favorites/history/playlists; rights-confirmed local-file AI processing; optional melody scoring; and ARM64 Oracle deployment hardening. Each phase gets its own design/plan and migration boundary.
-

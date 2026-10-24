@@ -425,4 +425,3 @@ export default {
     'seo.siteName': 'vkara',
     'seo.ogImageAlt': 'VKara — ห้องคาราโอเกะบนเบราว์เซอร์',
 } as const;
-

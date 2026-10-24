@@ -1,6 +1,6 @@
 # Thai Karaoke Queue Design
 
-**Date:** 2026-10-24  
+**Date:** 2026-10-24
 **Scope:** Phase 3 — queue items, singers, fair scheduling, permissions, and recovery
 
 ## Intent

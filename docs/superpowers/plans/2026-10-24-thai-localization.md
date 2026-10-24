@@ -105,4 +105,3 @@
 - [ ] **Step 5: Run `bun run build`** and verify `/`, `/th`, `/vi`, `/en` and TV static generation complete.
 - [ ] **Step 6: Review `git diff --check`, `git status`, and the generated route summary**; record any Docker/Oracle checks that remain blocked by the stopped local daemon.
 - [ ] **Step 7: Commit** with `git add README.md docs/README.md docs/architecture docs/superpowers && git commit -m "docs: record Thai karaoke architecture and phase plan"`.
-
