@@ -1,0 +1,7 @@
+tunnel: 01d1301e-6de7-45b6-82d0-38b0147be2e5
+credentials-file: /etc/cloudflared/credentials.json
+
+ingress:
+    - hostname: karaoke.surerod.com
+      service: http://vkara-aio:3000
+    - service: http_status:404

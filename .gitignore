@@ -3,6 +3,7 @@ node_modules
 .DS_Store
 .venv
 .env.sentry-build-plugin
+/cloudflared/credentials.json
 
 # Tizen packaging output
 apps/tizen/dist/
