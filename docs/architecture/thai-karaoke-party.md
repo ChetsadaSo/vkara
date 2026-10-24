@@ -52,6 +52,33 @@ Environment: Apple Silicon macOS, `arm64`, Bun `1.4.4`, Node `24.14.0`. Docker C
 5. **Rights-confirmed AI:** isolate upload validation, job state, worker processing, and local audio playback; YouTube playback remains iframe-only.
 6. **Oracle deployment:** keep PostgreSQL/Redis private, expose only the web edge through Cloudflare Tunnel, and separate any CPU-heavy worker.
 
+## Phase 2 implementation — Smart Karaoke Search
+
+The YouTube search path now keeps the original query and an explicit `general`/`karaoke` mode at the web/API boundary. The initial Karaoke request is expanded once with `karaoke` and `คาราโอเกะ`; pagination continues with YouTube's opaque continuation token and does not issue additional query variants.
+
+```text
+Web search service
+  └─ POST /search { query, mode, continuation? }
+      └─ SearchProvider
+          └─ InnerTube adapter
+              └─ raw VideoCompact rows + renderer metadata
+                  └─ deterministic Thai-aware ranker
+                      └─ existing mapper/channel/live/embed pipeline
+                          └─ YouTubeVideo response → room/queue
+```
+
+- `apps/api/src/modules/youtube/search-ranking.ts` ranks exact title phrases, token coverage, channel/description matches, karaoke/instrumental/backing/lyrics markers, useful duration, verified/view metadata, and negative live/Shorts/clip signals. Equal scores preserve provider order. The score is an ordering signal, not a calibrated probability or a claim that lyrics are available.
+- `apps/api/src/modules/youtube/search-provider.ts` isolates the current InnerTube implementation behind a provider interface so a future official YouTube Data API adapter can be added without changing the route response.
+- `apps/api/src/modules/youtube/search-result-cache.ts` stores completed first-page responses in a local 30-second, 100-entry cache. A cached page with a continuation is returned only while the existing in-memory continuation shell is active; otherwise the API refreshes from the provider. `postInnertube` remains the in-flight upstream deduplication layer.
+- Queue insertion, play-now, list embed prefiltering, and queue advance keep their existing embeddability checks. Search ranking does not bypass YouTube restrictions and does not download or transform media.
+- Local personalization already records play/queue selections; the ranker now gives an exact previously selected video a small ID-based preference while allowing a stronger current title match to win.
+
+### Phase 2 limits
+
+- Ranking is deterministic heuristic ordering and is not a guarantee that a video is truly karaoke, contains synchronized lyrics, or is authorized by its uploader.
+- InnerTube remains an unofficial upstream transport with possible response-shape instability. The provider boundary allows migration later; this phase does not add a Data API key or attempt to bypass quota/rate limits.
+- The cache is process-local and disposable, so a restart loses it. Redis remains the room and embed-playability store; no PostgreSQL data model is introduced in this phase.
+
 ## Operational guardrails
 
 - Never commit real `.env` files or credentials.
