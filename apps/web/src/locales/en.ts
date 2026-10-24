@@ -10,7 +10,7 @@ export default {
     'appearance.light': 'Light',
     'appearance.system': 'System',
     'appearance.language': 'Language',
-    'appearance.languageThai': 'ไทย',
+    'appearance.languageThai': 'Thai',
     'appearance.languageEnglish': 'English',
     'appearance.languageVietnamese': 'Tiếng Việt',
 

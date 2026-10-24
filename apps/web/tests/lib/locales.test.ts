@@ -23,6 +23,8 @@ describe('locale dictionaries', () => {
 
     it('provides Thai labels for the main user-facing controls', () => {
         expect(th['appearance.languageThai']).toBe('ภาษาไทย');
+        expect(en['appearance.languageThai']).toBe('Thai');
+        expect(vi['appearance.languageThai']).toBe('Tiếng Thái');
         expect(th['youtubePage.search']).toBe('ค้นหา');
         expect(th['roomSettings.createRoom']).toBe('สร้างห้อง');
         expect(th['videoQueue.noVideos']).toBe('คิวว่าง');
