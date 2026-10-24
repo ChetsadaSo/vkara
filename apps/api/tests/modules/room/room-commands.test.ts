@@ -81,6 +81,10 @@ describe('addVideoToRoom', () => {
 
     it('rejects active duplicates but allows a song that exists only in history', async () => {
         await addVideoToRoom('4821', video('repeat'));
+        expect(roomState.current.playingNow).toMatchObject({
+            singerName: 'Guest',
+            singerDeviceId: 'legacy:4821',
+        });
 
         await expect(addVideoToRoom('4821', video('repeat'))).rejects.toMatchObject({
             code: ErrorCode.ALREADY_IN_QUEUE,

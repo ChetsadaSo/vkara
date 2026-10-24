@@ -31,13 +31,14 @@ function broadcastRoomState(roomId: string, room: Room): void {
 }
 
 function createRoomQueueItem(
+    roomId: string,
     video: YouTubeVideo,
     actor?: QueueActor,
     priority = false,
 ) {
     return createQueueItem(video, {
-        singerDeviceId: actor?.deviceId,
-        singerName: actor?.singerName,
+        singerDeviceId: actor?.deviceId ?? `legacy:${roomId}`,
+        singerName: actor?.singerName ?? 'Guest',
         priority,
     });
 }
@@ -56,7 +57,7 @@ export async function addVideoToRoom(
             throw new RoomError(ErrorCode.VIDEO_NOT_EMBEDDABLE, 'Video is not embeddable');
         }
 
-        const queueItem = createRoomQueueItem(video, actor);
+        const queueItem = createRoomQueueItem(roomId, video, actor);
         const room = await mutateRoom(roomId, (room) => {
             if (isVideoAlreadyInRoom(room, video.id)) {
                 throw new RoomError(ErrorCode.ALREADY_IN_QUEUE);
@@ -104,7 +105,7 @@ export async function playVideoNowInRoom(
         }
 
         const existingQueueItem = room.videoQueue.find((item) => item.id === video.id);
-        const queueItem = existingQueueItem ?? createRoomQueueItem(video, actor);
+        const queueItem = existingQueueItem ?? createRoomQueueItem(roomId, video, actor);
 
         room.historyQueue = room.historyQueue.filter((v) => v.id !== video.id);
         room.videoQueue = room.videoQueue.filter((v) => v.id !== video.id);
