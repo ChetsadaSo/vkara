@@ -113,6 +113,28 @@ describe('cleanUpRoomField', () => {
         expect(cleaned.videoQueue[0]?.channels[0]?.name).toBe('Legacy');
     });
 
+    it('preserves queue item metadata while sanitizing video fields', () => {
+        const room = createTestRoom({
+            id: '1234',
+            videoQueue: [
+                {
+                    ...video('q1'),
+                    queueItemId: 'item-q1',
+                    singerName: 'Alice',
+                    singerDeviceId: 'device-a',
+                    priority: true,
+                },
+            ],
+        });
+
+        expect(cleanUpRoomField(room).videoQueue[0]).toMatchObject({
+            queueItemId: 'item-q1',
+            singerName: 'Alice',
+            singerDeviceId: 'device-a',
+            priority: true,
+        });
+    });
+
     it('omits password from client payloads', () => {
         const room = createTestRoom({
             id: '1234',

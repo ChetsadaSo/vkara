@@ -1,4 +1,8 @@
-import type { Room } from '@vkara/room';
+import {
+    normalizeQueueItem,
+    normalizeQueueItems,
+    type Room,
+} from '@vkara/room';
 import type { TvRoomRestoreState } from '@vkara/validators/ws/client-message';
 
 const MAX_RESTORE_QUEUE_LENGTH = 200;
@@ -8,6 +12,7 @@ export function clampRestoreState(restore: TvRoomRestoreState): TvRoomRestoreSta
     return {
         videoQueue: restore.videoQueue.slice(0, MAX_RESTORE_QUEUE_LENGTH),
         playingNow: restore.playingNow,
+        queueMode: restore.queueMode,
         isPlaying: restore.isPlaying,
         currentTime: Math.max(0, restore.currentTime),
         volume: Math.min(100, Math.max(0, restore.volume)),
@@ -23,9 +28,16 @@ export function clampRestoreState(restore: TvRoomRestoreState): TvRoomRestoreSta
 
 export function applyTvRestoreToRoom(room: Room, restore: TvRoomRestoreState): void {
     const clamped = clampRestoreState(restore);
-    room.videoQueue = clamped.videoQueue;
+    room.videoQueue = normalizeQueueItems(
+        clamped.videoQueue,
+        room.id,
+        'restore-queue',
+    );
     room.historyQueue = [];
-    room.playingNow = clamped.playingNow;
+    room.playingNow = clamped.playingNow
+        ? normalizeQueueItem(clamped.playingNow, room.id, 'restore-playing', 0)
+        : null;
+    room.queueMode = clamped.queueMode ?? 'fifo';
     room.isPlaying = clamped.isPlaying;
     room.currentTime = clamped.currentTime;
     room.volume = clamped.volume;

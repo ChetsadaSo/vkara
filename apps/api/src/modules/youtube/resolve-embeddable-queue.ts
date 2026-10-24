@@ -6,17 +6,17 @@ import { checkEmbeddable } from './resolve-embed-playability';
 
 const MAX_EMBED_SKIP = 25;
 
-export type ResolveEmbeddableQueueResult = {
-    video: YouTubeVideo | null;
-    remainingQueue: YouTubeVideo[];
+export type ResolveEmbeddableQueueResult<T extends YouTubeVideo> = {
+    video: T | null;
+    remainingQueue: T[];
     skippedCount: number;
 };
 
 /** Pops queue head until an embeddable video is found or the queue is exhausted. */
-export async function resolveNextEmbeddableFromQueue(
+export async function resolveNextEmbeddableFromQueue<T extends YouTubeVideo>(
     redisClient: Redis,
-    queue: YouTubeVideo[],
-): Promise<ResolveEmbeddableQueueResult> {
+    queue: T[],
+): Promise<ResolveEmbeddableQueueResult<T>> {
     const remainingQueue = [...queue];
     let skippedCount = 0;
 

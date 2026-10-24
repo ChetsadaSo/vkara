@@ -1,4 +1,5 @@
 import type { YouTubeVideo } from '@vkara/youtube';
+import { createQueueItem, type KaraokeQueueItem } from '@vkara/room';
 import { describe, expect, it } from 'vitest';
 
 import { mergeQueueAfterAdvance } from '@/modules/room/merge-queue-after-advance';
@@ -77,5 +78,17 @@ describe('mergeQueueAfterAdvance', () => {
         const current = [video('a'), video('c')];
 
         expect(mergeQueueAfterAdvance(snapshot, remaining, current)).toEqual([video('c')]);
+    });
+
+    it('uses queue item identity when the same video has distinct queue entries', () => {
+        const snapshot = [
+            createQueueItem(video('same'), { queueItemId: 'item-a', singerDeviceId: 'a' }),
+        ];
+        const remaining: KaraokeQueueItem[] = [];
+        const current = [
+            createQueueItem(video('same'), { queueItemId: 'item-b', singerDeviceId: 'b' }),
+        ];
+
+        expect(mergeQueueAfterAdvance(snapshot, remaining, current)).toEqual(current);
     });
 });

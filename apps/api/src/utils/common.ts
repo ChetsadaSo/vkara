@@ -4,7 +4,11 @@ import {
     type YouTubeVideo,
 } from '@vkara/youtube';
 import { isTikTokVideo, normalizeTikTokThumbnails } from '@vkara/tiktok';
-import { type Room } from '@vkara/room';
+import {
+    normalizePersistedRoom,
+    type KaraokeQueueItem,
+    type Room,
+} from '@vkara/room';
 
 /**
  * Generates a random number with a specified number of digits.
@@ -78,20 +82,33 @@ export function sanitizeVideoForClient(video: VideoWithLegacyChannel): YouTubeVi
 }
 
 export function cleanUpRoomField(room: Room): Omit<Room, 'clients'> {
-    const { clients: roomClients, password: _password, ...cleanedRoom } = room;
+    const normalized = normalizePersistedRoom(room);
+    const source = normalized ? { ...room, ...normalized } : room;
+    const { clients: roomClients, password: _password, ...cleanedRoom } = source;
     void roomClients;
     void _password;
     return {
         ...cleanedRoom,
         hasPassword: Boolean(room.password),
         playingNow: cleanedRoom.playingNow
-            ? sanitizeVideoForClient(cleanedRoom.playingNow as VideoWithLegacyChannel)
+            ? sanitizeQueueItemForClient(cleanedRoom.playingNow as KaraokeQueueItem)
             : null,
         videoQueue: cleanedRoom.videoQueue.map((video) =>
-            sanitizeVideoForClient(video as VideoWithLegacyChannel),
+            sanitizeQueueItemForClient(video as KaraokeQueueItem),
         ),
         historyQueue: cleanedRoom.historyQueue.map((video) =>
-            sanitizeVideoForClient(video as VideoWithLegacyChannel),
+            sanitizeQueueItemForClient(video as KaraokeQueueItem),
         ),
+    };
+}
+
+function sanitizeQueueItemForClient(item: KaraokeQueueItem): KaraokeQueueItem {
+    const sanitized = sanitizeVideoForClient(item as VideoWithLegacyChannel);
+    return {
+        ...sanitized,
+        queueItemId: item.queueItemId,
+        singerName: item.singerName,
+        singerDeviceId: item.singerDeviceId,
+        priority: item.priority,
     };
 }

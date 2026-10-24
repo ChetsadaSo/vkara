@@ -24,6 +24,7 @@ export function cleanRoomForAgentHttp(room: Room) {
         hasPassword: cleaned.hasPassword,
         videoQueue: cleaned.videoQueue,
         historyQueue: cleaned.historyQueue,
+        queueMode: cleaned.queueMode,
         volume: cleaned.volume,
         showQRInPlayer: cleaned.showQRInPlayer,
         captionsEnabled: cleaned.captionsEnabled,

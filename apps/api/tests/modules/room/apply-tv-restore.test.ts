@@ -39,7 +39,13 @@ describe('apply-tv-restore', () => {
 
         applyTvRestoreToRoom(room, {
             videoQueue: [{ id: 'q1' } as Room['videoQueue'][0]],
-            playingNow: { id: 'now' } as Room['playingNow'],
+            playingNow: {
+                id: 'now',
+                queueItemId: 'item-now',
+                singerName: 'Alice',
+                singerDeviceId: 'device-a',
+            } as Room['playingNow'],
+            queueMode: 'fair',
             isPlaying: true,
             currentTime: 12,
             volume: 80,
@@ -54,7 +60,17 @@ describe('apply-tv-restore', () => {
 
         expect(room.historyQueue).toEqual([]);
         expect(room.videoQueue).toHaveLength(1);
+        expect(room.videoQueue[0]).toMatchObject({
+            queueItemId: 'legacy:1234:restore-queue:0:q1',
+            singerName: 'Guest',
+        });
         expect(room.playingNow?.id).toBe('now');
+        expect(room.playingNow).toMatchObject({
+            queueItemId: 'item-now',
+            singerName: 'Alice',
+            singerDeviceId: 'device-a',
+        });
+        expect(room.queueMode).toBe('fair');
         expect(room.isPlaying).toBe(true);
         expect(room.currentTime).toBe(12);
         expect(room.volume).toBe(80);

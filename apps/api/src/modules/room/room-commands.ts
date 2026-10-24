@@ -1,6 +1,12 @@
 import { isTikTokVideo } from '@vkara/tiktok';
 import type { YouTubeVideo } from '@vkara/youtube';
-import { createQueueItem, ErrorCode, RoomError, type Room } from '@vkara/room';
+import {
+    createQueueItem,
+    ErrorCode,
+    orderQueueForPlayback,
+    RoomError,
+    type Room,
+} from '@vkara/room';
 
 import { publishToRoom } from '@/modules/room/room-broadcast';
 import {
@@ -143,7 +149,10 @@ export async function nextVideoInRoom(
             return;
         }
 
-        const snapshotQueue = snapshot.videoQueue;
+        const snapshotQueue = orderQueueForPlayback(
+            snapshot.videoQueue,
+            snapshot.queueMode ?? 'fifo',
+        );
         const { video: nextPlayable, remainingQueue } = await resolveNextEmbeddableFromQueue(
             redis,
             snapshotQueue,
