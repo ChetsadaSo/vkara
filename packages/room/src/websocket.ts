@@ -1,7 +1,8 @@
 import type { ClientMessage } from '@vkara/validators/ws/client-message';
-import type { CaptionTrack, YouTubeVideo } from '@vkara/youtube';
+import type { CaptionTrack } from '@vkara/youtube';
 
 import type { ErrorCode } from './errors';
+import type { KaraokeQueueItem, QueueMode } from './karaoke-queue';
 
 export interface ClientInfo {
     id: string;
@@ -36,8 +37,10 @@ export interface Room {
     /** Client-safe flag — password plaintext is never broadcast. */
     hasPassword?: boolean;
     clients: string[];
-    videoQueue: YouTubeVideo[];
-    historyQueue: YouTubeVideo[];
+    videoQueue: KaraokeQueueItem[];
+    historyQueue: KaraokeQueueItem[];
+    /** FIFO is the runtime default for rooms created before Fair Queue existed. */
+    queueMode?: QueueMode;
     volume: number;
     /** Corner QR overlay on the TV player (synced across clients). */
     showQRInPlayer: boolean;
@@ -48,7 +51,7 @@ export interface Room {
     /** Tracks reported by the TV player for `captionTracksVideoId` (empty = none). */
     captionTracks: CaptionTrack[];
     captionTracksVideoId: string | null;
-    playingNow: YouTubeVideo | null;
+    playingNow: KaraokeQueueItem | null;
     lastActivity: number;
     /** Set when the last client leaves; used to release empty rooms after a grace period. */
     emptySince?: number;

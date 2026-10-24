@@ -15,11 +15,13 @@ describe('normalizePersistedRoom', () => {
         const normalized = normalizePersistedRoom({
             id: '1234',
             volume: 150,
+            videoQueue: [{ id: 'legacy-song' } as never],
+            playingNow: { id: 'legacy-now' } as never,
         });
 
         expect(normalized).toMatchObject({
             id: '1234',
-            videoQueue: [],
+            queueMode: 'fifo',
             historyQueue: [],
             volume: 100,
             showQRInPlayer: true,
@@ -27,7 +29,6 @@ describe('normalizePersistedRoom', () => {
             captionsLanguage: DEFAULT_CAPTION_LANGUAGE,
             captionTracks: [],
             captionTracksVideoId: null,
-            playingNow: null,
             isPlaying: false,
             currentTime: 0,
             tiktokPhotoIndex: 0,
@@ -36,6 +37,18 @@ describe('normalizePersistedRoom', () => {
             locked: false,
             participants: {},
             hostDeviceId: '',
+        });
+        expect(normalized?.videoQueue[0]).toMatchObject({
+            id: 'legacy-song',
+            queueItemId: 'legacy:1234:queue:0:legacy-song',
+            singerName: 'Guest',
+            singerDeviceId: 'legacy:1234',
+            priority: false,
+        });
+        expect(normalized?.playingNow).toMatchObject({
+            id: 'legacy-now',
+            queueItemId: 'legacy:1234:playing:0:legacy-now',
+            singerName: 'Guest',
         });
         expect(normalized?.lastActivity).toEqual(expect.any(Number));
     });

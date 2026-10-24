@@ -7,6 +7,7 @@ export function createTestPersistedRoom(overrides: Partial<PersistedRoom> = {}):
         id: '1234',
         videoQueue: [],
         historyQueue: [],
+        queueMode: 'fifo',
         volume: 100,
         showQRInPlayer: true,
         captionsEnabled: false,

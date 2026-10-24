@@ -1,4 +1,9 @@
 import { DEFAULT_CAPTION_LANGUAGE } from '@vkara/youtube';
+import {
+    normalizeQueueItem,
+    normalizeQueueItems,
+    type KaraokeQueueItem,
+} from './karaoke-queue';
 import type { Participant, Room } from './websocket';
 
 /** Room snapshot persisted in the browser (no `clients`). */
@@ -18,18 +23,30 @@ export function normalizePersistedRoom(
         return null;
     }
 
+    const rawVideoQueue = Array.isArray(room.videoQueue)
+        ? (room.videoQueue as KaraokeQueueItem[])
+        : [];
+    const rawHistoryQueue = Array.isArray(room.historyQueue)
+        ? (room.historyQueue as KaraokeQueueItem[])
+        : [];
+    const rawPlayingNow =
+        room.playingNow && typeof room.playingNow === 'object'
+            ? (room.playingNow as KaraokeQueueItem)
+            : null;
+
     return {
         ...room,
         id: room.id,
-        videoQueue: Array.isArray(room.videoQueue) ? room.videoQueue : [],
-        historyQueue: Array.isArray(room.historyQueue) ? room.historyQueue : [],
+        videoQueue: normalizeQueueItems(rawVideoQueue, room.id, 'queue'),
+        historyQueue: normalizeQueueItems(rawHistoryQueue, room.id, 'history'),
+        queueMode: room.queueMode === 'fair' ? 'fair' : 'fifo',
         volume: typeof room.volume === 'number' ? Math.min(100, Math.max(0, room.volume)) : 100,
         showQRInPlayer: room.showQRInPlayer ?? true,
         captionsEnabled: room.captionsEnabled ?? false,
         captionsLanguage: room.captionsLanguage || DEFAULT_CAPTION_LANGUAGE,
         captionTracks: Array.isArray(room.captionTracks) ? room.captionTracks : [],
         captionTracksVideoId: room.captionTracksVideoId ?? null,
-        playingNow: room.playingNow ?? null,
+        playingNow: rawPlayingNow ? normalizeQueueItem(rawPlayingNow, room.id, 'playing', 0) : null,
         isPlaying: room.isPlaying ?? false,
         currentTime: typeof room.currentTime === 'number' ? room.currentTime : 0,
         tiktokPhotoIndex:
