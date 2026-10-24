@@ -7,6 +7,8 @@ import { getTikTokPhotoMaxIndex, isTikTokVideo } from '@vkara/tiktok';
 import {
     ErrorCode,
     RoomError,
+    createQueueItem,
+    type QueueMode,
     shouldBroadcastPlaybackTime,
     acceptSyncPlaybackPositionTime,
     type ClientInfo,
@@ -22,6 +24,15 @@ import { assignHostOnJoin } from '@/modules/room/assign-host';
 import { upsertParticipant } from '@/modules/room/upsert-participant';
 import { publishToRoom } from '@/modules/room/room-broadcast';
 import { addVideoToRoom, nextVideoInRoom, playVideoNowInRoom } from '@/modules/room/room-commands';
+import {
+    applyQueueItemMove,
+    applyQueueReorder,
+    canManageQueue,
+    canRemoveQueueItem,
+    resolveQueueItemIndex,
+    type QueueActor,
+    type QueueReference,
+} from '@/modules/room/queue-permissions';
 import {
     lastPlaybackBroadcastByRoom,
     resetTikTokPhotoIndex,
@@ -461,6 +472,7 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
             clients: [ws.id],
             videoQueue: [],
             historyQueue: [],
+            queueMode: 'fifo',
             volume: 100,
             showQRInPlayer: true,
             captionsEnabled: false,
@@ -912,9 +924,36 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
         await closeRoom(roomId);
     }
 
-    async function addVideo(ws: ElysiaWS, video: YouTubeVideo): Promise<void> {
+    async function resolveQueueActor(
+        ws: ElysiaWS,
+        requestedSingerName?: string,
+    ): Promise<{ roomId: string; actor: QueueActor }> {
         const roomId = await validateClientInRoom(ws);
-        await addVideoToRoom(roomId, video);
+        const deviceId = await resolveDeviceIdForWs(ws);
+        if (!deviceId) {
+            throw new RoomError(ErrorCode.NOT_IN_ROOM);
+        }
+        const room = await requireRoom(roomId);
+        const participant = room.participants[deviceId];
+        if (!participant) {
+            throw new RoomError(ErrorCode.NOT_IN_ROOM);
+        }
+        return {
+            roomId,
+            actor: {
+                deviceId,
+                singerName: sanitizeDisplayName(requestedSingerName, participant.displayName),
+            },
+        };
+    }
+
+    async function addVideo(
+        ws: ElysiaWS,
+        video: YouTubeVideo,
+        singerName?: string,
+    ): Promise<void> {
+        const { roomId, actor } = await resolveQueueActor(ws, singerName);
+        await addVideoToRoom(roomId, video, actor);
     }
 
     async function restartPlayingNow(ws: ElysiaWS): Promise<void> {
@@ -934,9 +973,9 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
         publishToRoom(roomId, { type: 'replay' });
     }
 
-    async function playVideoNow(ws: ElysiaWS, video: YouTubeVideo) {
-        const roomId = await validateClientInRoom(ws);
-        await playVideoNowInRoom(roomId, video);
+    async function playVideoNow(ws: ElysiaWS, video: YouTubeVideo, singerName?: string) {
+        const { roomId, actor } = await resolveQueueActor(ws, singerName);
+        await playVideoNowInRoom(roomId, video, actor);
     }
 
     async function advanceToNextPlayable(
@@ -1191,77 +1230,171 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
         await restartPlayingNow(ws);
     }
 
-    async function moveVideoToTop(ws: ElysiaWS, videoId: string) {
+    async function requireQueueManager(ws: ElysiaWS): Promise<{
+        roomId: string;
+        deviceId: string;
+    }> {
         const roomId = await validateClientInRoom(ws);
+        const deviceId = await resolveDeviceIdForWs(ws);
+        if (!deviceId) {
+            throw new RoomError(ErrorCode.NOT_IN_ROOM);
+        }
+        const room = await requireRoom(roomId);
+        if (!canManageQueue(room, deviceId)) {
+            throw new RoomError(ErrorCode.NOT_HOST);
+        }
+        return { roomId, deviceId };
+    }
+
+    async function moveVideoToTop(ws: ElysiaWS, reference: QueueReference) {
+        const { roomId, deviceId } = await requireQueueManager(ws);
 
         const room = await mutateRoom(roomId, (room) => {
-            const videoForMove = room.videoQueue.find((v) => v.id === videoId);
-            if (!videoForMove) {
+            if (!canManageQueue(room, deviceId)) {
+                throw new RoomError(ErrorCode.NOT_HOST);
+            }
+            const moved = applyQueueItemMove(room.videoQueue, reference, 0);
+            if (!moved) {
                 throw new RoomError(ErrorCode.VIDEO_NOT_FOUND, 'Video not found in queue');
             }
-            room.videoQueue = room.videoQueue.filter((v) => v.id !== videoId);
-            room.videoQueue.unshift(videoForMove);
+            const first = moved[0];
+            room.videoQueue = first ? [{ ...first, priority: true }, ...moved.slice(1)] : moved;
         });
 
         broadcastRoomState(roomId, room);
     }
 
-    async function shuffleQueue(ws: ElysiaWS) {
-        const roomId = await validateClientInRoom(ws);
+    async function moveQueueItem(ws: ElysiaWS, reference: QueueReference, toIndex: number) {
+        const { roomId, deviceId } = await requireQueueManager(ws);
         const room = await mutateRoom(roomId, (room) => {
+            if (!canManageQueue(room, deviceId)) {
+                throw new RoomError(ErrorCode.NOT_HOST);
+            }
+            const moved = applyQueueItemMove(room.videoQueue, reference, toIndex);
+            if (!moved) {
+                throw new RoomError(ErrorCode.VIDEO_NOT_FOUND, 'Video not found in queue');
+            }
+            room.videoQueue = moved;
+        });
+        broadcastRoomState(roomId, room);
+    }
+
+    async function reorderQueue(ws: ElysiaWS, queueItemIds: string[]) {
+        const { roomId, deviceId } = await requireQueueManager(ws);
+        const room = await mutateRoom(roomId, (room) => {
+            if (!canManageQueue(room, deviceId)) {
+                throw new RoomError(ErrorCode.NOT_HOST);
+            }
+            const reordered = applyQueueReorder(room.videoQueue, queueItemIds);
+            if (!reordered) {
+                throw new RoomError(ErrorCode.INVALID_MESSAGE, 'Invalid queue order');
+            }
+            room.videoQueue = reordered;
+        });
+        broadcastRoomState(roomId, room);
+    }
+
+    async function setQueueMode(ws: ElysiaWS, mode: QueueMode) {
+        const { roomId, deviceId } = await requireQueueManager(ws);
+        const room = await mutateRoom(roomId, (room) => {
+            if (!canManageQueue(room, deviceId)) {
+                throw new RoomError(ErrorCode.NOT_HOST);
+            }
+            room.queueMode = mode;
+        });
+        broadcastRoomState(roomId, room);
+    }
+
+    async function shuffleQueue(ws: ElysiaWS) {
+        const { roomId, deviceId } = await requireQueueManager(ws);
+        const room = await mutateRoom(roomId, (room) => {
+            if (!canManageQueue(room, deviceId)) {
+                throw new RoomError(ErrorCode.NOT_HOST);
+            }
             room.videoQueue = shuffleArray(room.videoQueue);
         });
         broadcastRoomState(roomId, room);
     }
 
     async function clearQueue(ws: ElysiaWS) {
-        const roomId = await validateClientInRoom(ws);
+        const { roomId, deviceId } = await requireQueueManager(ws);
         const room = await mutateRoom(roomId, (room) => {
+            if (!canManageQueue(room, deviceId)) {
+                throw new RoomError(ErrorCode.NOT_HOST);
+            }
             room.videoQueue = [];
         });
         broadcastRoomState(roomId, room);
     }
 
     async function clearHistory(ws: ElysiaWS) {
-        const roomId = await validateClientInRoom(ws);
+        const { roomId, deviceId } = await requireQueueManager(ws);
         const room = await mutateRoom(roomId, (room) => {
+            if (!canManageQueue(room, deviceId)) {
+                throw new RoomError(ErrorCode.NOT_HOST);
+            }
             room.historyQueue = [];
         });
         broadcastRoomState(roomId, room);
     }
 
-    async function removeVideoFromQueue(ws: ElysiaWS, videoId: string) {
-        const roomId = await validateClientInRoom(ws);
+    async function removeVideoFromQueue(ws: ElysiaWS, reference: QueueReference) {
+        const { roomId, actor } = await resolveQueueActor(ws);
         const room = await mutateRoom(roomId, (room) => {
-            room.videoQueue = room.videoQueue.filter((v) => v.id !== videoId);
+            const index = resolveQueueItemIndex(room.videoQueue, reference);
+            const item = index >= 0 ? room.videoQueue[index] : undefined;
+            if (!item) {
+                throw new RoomError(ErrorCode.VIDEO_NOT_FOUND, 'Video not found in queue');
+            }
+            if (!canRemoveQueueItem(item, actor.deviceId, canManageQueue(room, actor.deviceId))) {
+                throw new RoomError(ErrorCode.NOT_HOST);
+            }
+            room.videoQueue = room.videoQueue.filter((_, itemIndex) => itemIndex !== index);
         });
         broadcastRoomState(roomId, room);
     }
 
-    async function addVideoAndMoveToTop(ws: ElysiaWS, video: YouTubeVideo) {
-        const roomId = await validateClientInRoom(ws);
+    async function addVideoAndMoveToTop(
+        ws: ElysiaWS,
+        video: YouTubeVideo,
+        singerName?: string,
+    ) {
+        const { roomId, actor } = await resolveQueueActor(ws, singerName);
+        const roomSnapshot = await requireRoom(roomId);
+        if (!canManageQueue(roomSnapshot, actor.deviceId)) {
+            throw new RoomError(ErrorCode.NOT_HOST);
+        }
 
         if (!isTikTokVideo(video) && !(await checkEmbeddable(redis, video.id))) {
             throw new RoomError(ErrorCode.VIDEO_NOT_EMBEDDABLE, 'Video is not embeddable');
         }
 
         const room = await mutateRoom(roomId, (room) => {
+            if (!canManageQueue(room, actor.deviceId)) {
+                throw new RoomError(ErrorCode.NOT_HOST);
+            }
             if (room.playingNow?.id === video.id) {
                 return;
             }
 
-            if (isVideoAlreadyInRoom(room, video.id)) {
-                room.videoQueue = room.videoQueue.filter((v) => v.id !== video.id);
-            }
+            const existingQueueItem = room.videoQueue.find((item) => item.id === video.id);
+            const queueItem = existingQueueItem
+                ? { ...existingQueueItem, priority: true }
+                : createQueueItem(video, {
+                      singerDeviceId: actor.deviceId,
+                      singerName: actor.singerName,
+                      priority: true,
+                  });
+            room.videoQueue = room.videoQueue.filter((item) => item.id !== video.id);
 
             if (!room.playingNow && room.videoQueue.length <= 0) {
-                room.playingNow = video;
+                room.playingNow = { ...queueItem, priority: false };
                 room.isPlaying = true;
                 room.currentTime = 0;
                 resetTikTokPhotoIndex(room);
                 lastPlaybackBroadcastByRoom.delete(roomId);
             } else {
-                room.videoQueue = [video, ...room.videoQueue];
+                room.videoQueue = [queueItem, ...room.videoQueue];
             }
         });
 
@@ -1269,7 +1402,7 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
     }
 
     async function importPlaylist(ws: ElysiaWS, playlistUrlOrId: string) {
-        const roomId = await validateClientInRoom(ws);
+        const { roomId, actor } = await resolveQueueActor(ws);
 
         let videos: YouTubeVideo[];
         try {
@@ -1311,7 +1444,14 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
                 ...room.videoQueue.map((v) => v.id),
                 ...(room.playingNow?.id ? [room.playingNow.id] : []),
             ]);
-            const newVideos = embeddableVideos.filter((video) => !existingIds.has(video.id));
+            const newVideos = embeddableVideos
+                .filter((video) => !existingIds.has(video.id))
+                .map((video) =>
+                    createQueueItem(video, {
+                        singerDeviceId: actor.deviceId,
+                        singerName: actor.singerName,
+                    }),
+                );
 
             room.videoQueue = [...room.videoQueue, ...newVideos];
         });
@@ -1442,13 +1582,13 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
                 if (!message.video) {
                     throw new RoomError(ErrorCode.INVALID_MESSAGE, 'Missing video data');
                 }
-                await addVideo(ws, message.video);
+                await addVideo(ws, message.video, message.singerName);
                 break;
             case 'playNow':
                 if (!message.video) {
                     throw new RoomError(ErrorCode.INVALID_MESSAGE, 'Missing video data');
                 }
-                await playVideoNow(ws, message.video);
+                await playVideoNow(ws, message.video, message.singerName);
                 break;
             case 'nextVideo':
                 await nextVideo(ws);
@@ -1541,10 +1681,26 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
                 await skipUnplayableVideo(ws, message.videoId);
                 break;
             case 'moveToTop':
-                if (!message.videoId || typeof message.videoId !== 'string') {
-                    throw new RoomError(ErrorCode.INVALID_MESSAGE, 'Invalid video ID');
-                }
-                await moveVideoToTop(ws, message.videoId);
+                await moveVideoToTop(ws, {
+                    queueItemId: message.queueItemId,
+                    videoId: message.videoId,
+                });
+                break;
+            case 'moveQueueItem':
+                await moveQueueItem(
+                    ws,
+                    {
+                        queueItemId: message.queueItemId,
+                        videoId: message.videoId,
+                    },
+                    message.toIndex,
+                );
+                break;
+            case 'reorderQueue':
+                await reorderQueue(ws, message.queueItemIds);
+                break;
+            case 'setQueueMode':
+                await setQueueMode(ws, message.mode);
                 break;
             case 'shuffleQueue':
                 await shuffleQueue(ws);
@@ -1556,16 +1712,16 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
                 await clearHistory(ws);
                 break;
             case 'removeVideoFromQueue':
-                if (!message.videoId || typeof message.videoId !== 'string') {
-                    throw new RoomError(ErrorCode.INVALID_MESSAGE, 'Invalid video ID');
-                }
-                await removeVideoFromQueue(ws, message.videoId);
+                await removeVideoFromQueue(ws, {
+                    queueItemId: message.queueItemId,
+                    videoId: message.videoId,
+                });
                 break;
             case 'addVideoAndMoveToTop':
                 if (!message.video) {
                     throw new RoomError(ErrorCode.INVALID_MESSAGE, 'Missing video data');
                 }
-                await addVideoAndMoveToTop(ws, message.video);
+                await addVideoAndMoveToTop(ws, message.video, message.singerName);
                 break;
             case 'importPlaylist':
                 if (!message.playlistUrlOrId || typeof message.playlistUrlOrId !== 'string') {

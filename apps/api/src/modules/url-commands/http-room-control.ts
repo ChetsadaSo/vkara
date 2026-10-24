@@ -251,7 +251,10 @@ export async function httpQueue(
     if (!video) {
         throw new VideoUnresolvedError();
     }
-    const room = await addVideoToRoom(session.roomId, video);
+    const room = await addVideoToRoom(session.roomId, video, {
+        deviceId: session.deviceId,
+        singerName: session.displayName,
+    });
     await refreshAgentPresence(session);
     return { bind: echoBind(input.bind), room: cleanRoomForAgentHttp(room) };
 }
@@ -274,7 +277,10 @@ export async function httpPlay(
     if (!video) {
         throw new VideoUnresolvedError();
     }
-    const room = await playVideoNowInRoom(session.roomId, video);
+    const room = await playVideoNowInRoom(session.roomId, video, {
+        deviceId: session.deviceId,
+        singerName: session.displayName,
+    });
     await refreshAgentPresence(session);
     return { bind: echoBind(input.bind), room: cleanRoomForAgentHttp(room) };
 }

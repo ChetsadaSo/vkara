@@ -1,6 +1,6 @@
 import { isTikTokVideo } from '@vkara/tiktok';
 import type { YouTubeVideo } from '@vkara/youtube';
-import { ErrorCode, RoomError, type Room } from '@vkara/room';
+import { createQueueItem, ErrorCode, RoomError, type Room } from '@vkara/room';
 
 import { publishToRoom } from '@/modules/room/room-broadcast';
 import {
@@ -16,6 +16,7 @@ import { redis } from '@/redis';
 import { isVideoAlreadyInRoom, mutateRoom, requireRoom } from '@/utils/room-store';
 import { cleanUpRoomField } from '@/utils/common';
 import { createContextLogger } from '@/utils/logger';
+import type { QueueActor } from '@/modules/room/queue-permissions';
 
 const logger = createContextLogger('RoomCommands');
 
@@ -23,7 +24,23 @@ function broadcastRoomState(roomId: string, room: Room): void {
     publishToRoom(roomId, { type: 'roomUpdate', room: cleanUpRoomField(room) });
 }
 
-export async function addVideoToRoom(roomId: string, video: YouTubeVideo): Promise<Room> {
+function createRoomQueueItem(
+    video: YouTubeVideo,
+    actor?: QueueActor,
+    priority = false,
+) {
+    return createQueueItem(video, {
+        singerDeviceId: actor?.deviceId,
+        singerName: actor?.singerName,
+        priority,
+    });
+}
+
+export async function addVideoToRoom(
+    roomId: string,
+    video: YouTubeVideo,
+    actor?: QueueActor,
+): Promise<Room> {
     if (!video?.id) {
         throw new RoomError(ErrorCode.INVALID_MESSAGE, 'Invalid video data');
     }
@@ -33,20 +50,21 @@ export async function addVideoToRoom(roomId: string, video: YouTubeVideo): Promi
             throw new RoomError(ErrorCode.VIDEO_NOT_EMBEDDABLE, 'Video is not embeddable');
         }
 
+        const queueItem = createRoomQueueItem(video, actor);
         const room = await mutateRoom(roomId, (room) => {
             if (isVideoAlreadyInRoom(room, video.id)) {
                 throw new RoomError(ErrorCode.ALREADY_IN_QUEUE);
             }
 
             if (!room.playingNow && room.videoQueue.length <= 0) {
-                room.playingNow = video;
+                room.playingNow = queueItem;
                 room.isPlaying = true;
                 room.currentTime = 0;
                 resetTikTokPhotoIndex(room);
                 markCaptionTracksPending(room, video.id);
                 lastPlaybackBroadcastByRoom.delete(roomId);
             } else {
-                room.videoQueue = [...room.videoQueue, video];
+                room.videoQueue = [...room.videoQueue, queueItem];
             }
         });
 
@@ -59,7 +77,11 @@ export async function addVideoToRoom(roomId: string, video: YouTubeVideo): Promi
     }
 }
 
-export async function playVideoNowInRoom(roomId: string, video: YouTubeVideo): Promise<Room> {
+export async function playVideoNowInRoom(
+    roomId: string,
+    video: YouTubeVideo,
+    actor?: QueueActor,
+): Promise<Room> {
     if (!isTikTokVideo(video) && !(await checkEmbeddable(redis, video.id))) {
         throw new RoomError(ErrorCode.VIDEO_NOT_EMBEDDABLE, 'Video is not embeddable');
     }
@@ -75,6 +97,9 @@ export async function playVideoNowInRoom(roomId: string, video: YouTubeVideo): P
             return;
         }
 
+        const existingQueueItem = room.videoQueue.find((item) => item.id === video.id);
+        const queueItem = existingQueueItem ?? createRoomQueueItem(video, actor);
+
         room.historyQueue = room.historyQueue.filter((v) => v.id !== video.id);
         room.videoQueue = room.videoQueue.filter((v) => v.id !== video.id);
 
@@ -85,7 +110,7 @@ export async function playVideoNowInRoom(roomId: string, video: YouTubeVideo): P
             ];
         }
 
-        room.playingNow = video;
+        room.playingNow = queueItem;
         room.isPlaying = true;
         room.currentTime = 0;
         resetTikTokPhotoIndex(room);

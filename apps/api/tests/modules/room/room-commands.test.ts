@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createTestRoom } from '@vkara/room/test-fixtures';
 import type { YouTubeVideo } from '@vkara/youtube';
+import { ErrorCode } from '@vkara/room';
 
 const { roomState, publishToRoom } = vi.hoisted(() => ({
     roomState: {
@@ -55,8 +56,13 @@ describe('addVideoToRoom', () => {
 
     it('starts playback when the queue is empty and publishes roomUpdate', async () => {
         const song = video('abc');
-        await addVideoToRoom('4821', song);
+        await addVideoToRoom('4821', song, { deviceId: 'device-a', singerName: 'Alice' });
         expect(roomState.current.playingNow?.id).toBe('abc');
+        expect(roomState.current.playingNow).toMatchObject({
+            queueItemId: expect.any(String),
+            singerDeviceId: 'device-a',
+            singerName: 'Alice',
+        });
         expect(publishToRoom).toHaveBeenCalledWith(
             '4821',
             expect.objectContaining({ type: 'roomUpdate' }),
@@ -65,8 +71,26 @@ describe('addVideoToRoom', () => {
 
     it('appends when something is already playing', async () => {
         roomState.current.playingNow = video('now');
-        await addVideoToRoom('4821', video('next'));
+        await addVideoToRoom('4821', video('next'), { deviceId: 'device-b', singerName: 'Bob' });
         expect(roomState.current.videoQueue.map((item) => item.id)).toEqual(['next']);
+        expect(roomState.current.videoQueue[0]).toMatchObject({
+            singerDeviceId: 'device-b',
+            singerName: 'Bob',
+        });
+    });
+
+    it('rejects active duplicates but allows a song that exists only in history', async () => {
+        await addVideoToRoom('4821', video('repeat'));
+
+        await expect(addVideoToRoom('4821', video('repeat'))).rejects.toMatchObject({
+            code: ErrorCode.ALREADY_IN_QUEUE,
+        });
+
+        roomState.current.playingNow = null;
+        roomState.current.videoQueue = [];
+        roomState.current.historyQueue = [video('repeat') as never];
+
+        await expect(addVideoToRoom('4821', video('repeat'))).resolves.toBe(roomState.current);
     });
 });
 
