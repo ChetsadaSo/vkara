@@ -8,6 +8,7 @@ import {
     ErrorCode,
     RoomError,
     createQueueItem,
+    shuffleFairQueue,
     type QueueMode,
     shouldBroadcastPlaybackTime,
     acceptSyncPlaybackPositionTime,
@@ -1311,7 +1312,10 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
             if (!canManageQueue(room, deviceId)) {
                 throw new RoomError(ErrorCode.NOT_HOST);
             }
-            room.videoQueue = shuffleArray(room.videoQueue);
+            room.videoQueue =
+                room.queueMode === 'fair'
+                    ? shuffleFairQueue(room.videoQueue)
+                    : shuffleArray(room.videoQueue);
         });
         broadcastRoomState(roomId, room);
     }

@@ -147,3 +147,33 @@ export function orderQueueForPlayback(
 
     return fairItems;
 }
+
+/** Shuffle Fair Queue singer groups while preserving each singer's song order. */
+export function shuffleFairQueue(
+    queue: KaraokeQueueItem[],
+    random: () => number = Math.random,
+): KaraokeQueueItem[] {
+    const priority = queue.filter((item) => item.priority);
+    const groups = new Map<string, KaraokeQueueItem[]>();
+    for (const item of queue) {
+        if (item.priority) continue;
+        const singerKey = item.singerDeviceId || item.singerName || item.id;
+        const group = groups.get(singerKey);
+        if (group) {
+            group.push(item);
+        } else {
+            groups.set(singerKey, [item]);
+        }
+    }
+
+    const shuffledGroups = [...groups.values()];
+    for (let index = shuffledGroups.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(random() * (index + 1));
+        [shuffledGroups[index], shuffledGroups[swapIndex]] = [
+            shuffledGroups[swapIndex]!,
+            shuffledGroups[index]!,
+        ];
+    }
+
+    return [...priority, ...shuffledGroups.flat()];
+}

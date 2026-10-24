@@ -4,6 +4,7 @@ import {
     createQueueItem,
     normalizeQueueItem,
     orderQueueForPlayback,
+    shuffleFairQueue,
     type KaraokeQueueItem,
 } from '../src/karaoke-queue';
 
@@ -113,5 +114,24 @@ describe('orderQueueForPlayback', () => {
 
         expect(ordered).not.toBe(queue);
         expect(queue.map((entry) => entry.id)).toEqual(['a1', 'b1']);
+    });
+
+    it('shuffles singer groups without changing each singer sequence', () => {
+        const queue = [
+            item('a1', 'a'),
+            item('a2', 'a'),
+            item('b1', 'b'),
+            item('priority', 'c', { priority: true }),
+            item('b2', 'b'),
+        ];
+
+        expect(shuffleFairQueue(queue, () => 0).map((entry) => entry.id)).toEqual([
+            'priority',
+            'b1',
+            'b2',
+            'a1',
+            'a2',
+        ]);
+        expect(queue.map((entry) => entry.id)).toEqual(['a1', 'a2', 'b1', 'priority', 'b2']);
     });
 });
