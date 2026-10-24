@@ -79,6 +79,68 @@ Web search service
 - InnerTube remains an unofficial upstream transport with possible response-shape instability. The provider boundary allows migration later; this phase does not add a Data API key or attempt to bypass quota/rate limits.
 - The cache is process-local and disposable, so a restart loses it. Redis remains the room and embed-playability store; no PostgreSQL data model is introduced in this phase.
 
+## Phase 3 implementation — Singer-aware karaoke queue
+
+Queue entries remain flat, `YouTubeVideo`-compatible objects. Runtime room items add:
+
+- `queueItemId`: identity for one queue entry, distinct from the YouTube `video.id`.
+- `singerName` and `singerDeviceId`: the participant label and server-bound device identity.
+- `priority`: whether the host moved the item to the front.
+- `queueMode`: room-level `fifo` (legacy/default) or `fair`.
+
+`packages/room/src/karaoke-queue.ts` is the shared boundary for creation and migration.
+New entries get a platform UUID; old entries are normalized with deterministic
+`legacy:<room>:<collection>:<index>:<videoId>` IDs and `Guest` metadata. The room
+normalizer applies this to current playback, active queue, and history, so old Redis
+rooms and TV restore payloads remain readable. The client keeps `video.id` for active
+duplicate prevention, while queue commands and web/TV list/focus keys use
+`queueItemId` whenever it is present and only fall back to `videoId` for old clients.
+
+FIFO preserves the stored order. Fair Queue keeps priority entries first, then rotates
+singer groups round-robin without changing any singer's internal song order. Host
+shuffle in Fair mode shuffles singer groups rather than individual songs, so it cannot
+break that invariant. Queue advance schedules before embed checks and merges concurrent
+adds by queue-item identity; skipped or unembeddable entries do not discard other
+singers' remaining order.
+
+The server derives singer/device identity from the joined participant record. Members
+may add songs and remove their own queue items; hosts may remove any item, priority-move,
+reorder, shuffle, clear, or change the queue mode. These checks run inside the existing
+Redis `WATCH`/`MULTI` mutation boundary, not only in the UI. Reorder messages require a
+complete unique queue-item ID set, and stale queue-item references do not silently fall
+back to another video when an explicit ID was supplied.
+
+Remote and TV surfaces show singer names for queue rows, current playback, and next-up
+views. The host-only queue-mode selector is localized in English, Vietnamese, and Thai.
+TV recovery and HTTP room snapshots carry queue metadata; the player remains the
+existing YouTube iframe and no audio is downloaded, proxied, split, remixed, or
+stitched.
+
+### Phase 3 limits
+
+- Singer identity is anonymous and device-scoped; the participant display name is the
+  default singer label. There is no account-backed singer profile or per-song voting.
+- The UI keeps the existing compact queue controls. Explicit server reorder support is
+  present, but drag-and-drop and a visual queue editor are deferred.
+- Queue metadata is bounded and normalized at the validator/server boundary. Legacy
+  clients can continue using `videoId`, but they cannot address two same-video entries
+  independently until they adopt `queueItemId`.
+- Redis remains the live room store. PostgreSQL, billing, public network changes, and
+  Oracle deployment were intentionally not touched in this phase.
+
+## Phase 3 verification
+
+| Check | Result |
+| --- | --- |
+| `bun run test` | Pass; 138 files / 766 tests |
+| `bun run typecheck` | Pass; API + web |
+| `bun run lint` | Pass; 13 workspace tasks |
+| `bunx turbo run build --force` | Pass; API + web build, 17 static pages, TV verification OK |
+
+The Fair Queue implementation and recovery paths have focused tests for legacy
+normalization, queue-item identity, singer rotation, concurrent additions, permissions,
+embed-skip/advance, TV restore, sanitization, and the three locale dictionaries.
+
 ## Operational guardrails
 
 - Never commit real `.env` files or credentials.
