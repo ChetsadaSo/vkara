@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     buildSearchPageCacheKey,
     createSearchPageCache,
+    getUsableSearchPageCacheEntry,
     type SearchPageResponse,
 } from '@/modules/youtube/search-result-cache';
 
@@ -64,5 +65,15 @@ describe('createSearchPageCache', () => {
         expect(buildSearchPageCacheKey(' เพลงรัก ', 'general')).toBe(
             buildSearchPageCacheKey('เพลงรัก', 'general'),
         );
+    });
+
+    it('rejects a cached page after its continuation is no longer active', () => {
+        const cache = createSearchPageCache();
+        const key = buildSearchPageCacheKey('เพลงรัก', 'karaoke');
+        const value = { ...response('cached'), continuation: 'next-token' };
+        cache.set(key, value);
+
+        expect(getUsableSearchPageCacheEntry(cache, key, new Set(['next-token']))).toEqual(value);
+        expect(getUsableSearchPageCacheEntry(cache, key, new Set())).toBeUndefined();
     });
 });

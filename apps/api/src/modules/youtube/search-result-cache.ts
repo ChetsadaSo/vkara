@@ -16,6 +16,13 @@ type CacheEntry = {
     expiresAt: number;
 };
 
+export type SearchPageCache = {
+    get(key: string): SearchPageResponse | undefined;
+    set(key: string, value: SearchPageResponse): void;
+    clear(): void;
+    size(): number;
+};
+
 const DEFAULT_TTL_MS = 30_000;
 const DEFAULT_MAX_ENTRIES = 100;
 
@@ -26,7 +33,7 @@ export function buildSearchPageCacheKey(query: string, mode: YoutubeSearchMode):
     return `${mode}:${normalizeCachePart(query)}`;
 }
 
-export function createSearchPageCache(options: SearchPageCacheOptions = {}) {
+export function createSearchPageCache(options: SearchPageCacheOptions = {}): SearchPageCache {
     const ttlMs = Math.max(1, options.ttlMs ?? DEFAULT_TTL_MS);
     const maxEntries = Math.max(1, options.maxEntries ?? DEFAULT_MAX_ENTRIES);
     const entries = new Map<string, CacheEntry>();
@@ -78,4 +85,18 @@ export function createSearchPageCache(options: SearchPageCacheOptions = {}) {
             return entries.size;
         },
     };
+}
+
+/** A cached continuation is usable only while its in-memory search shell is still active. */
+export function getUsableSearchPageCacheEntry(
+    cache: SearchPageCache,
+    key: string,
+    activeContinuations: ReadonlySet<string>,
+): SearchPageResponse | undefined {
+    const cached = cache.get(key);
+    if (!cached || (cached.continuation && !activeContinuations.has(cached.continuation))) {
+        return undefined;
+    }
+
+    return cached;
 }

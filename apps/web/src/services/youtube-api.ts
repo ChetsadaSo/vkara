@@ -34,7 +34,8 @@ export async function searchYoutube({
     }>(
         '/search',
         {
-            query: `${isKaraoke ? 'karaoke ' : ''}${query}`,
+            query,
+            mode: isKaraoke ? 'karaoke' : 'general',
             ...(continuation ? { continuation } : {}),
         },
         signal,

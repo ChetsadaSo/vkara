@@ -6,6 +6,7 @@ import {
     youtubeSearchBodySchema,
     youtubeSearchSuggestionsBodySchema,
 } from '@vkara/validators/youtube/http';
+import type { YoutubeSearchMode } from '@vkara/validators/youtube/http';
 import Redis from 'ioredis';
 import { Queue, Worker } from 'bullmq';
 import { type VideoCompact, type SearchResult } from 'youtubei';
@@ -36,20 +37,26 @@ import {
     createRelatedContinuationCache,
     fetchRelatedContinuationPage,
 } from './modules/youtube/fetch-related-page';
-import {
-    fetchSearchContinuationPage,
-    fetchSearchInitialPage,
-} from './modules/youtube/fetch-search-page';
 import { loadVideoFromNextResponses } from './modules/youtube/load-video-from-next';
 import { resolveRelatedShelf } from './modules/youtube/safe-parse-related';
 import { prepareYoutubeVideos } from './modules/youtube/prepare-youtube-videos';
 import { resolvePlaylistDetails } from './modules/youtube/fetch-playlist-details-cached';
 import { getYoutubeiClient } from './modules/youtube/youtubei-client';
+import { buildYoutubeSearchQuery, resolveYoutubeSearchMode } from './modules/youtube/search-query';
+import { createInnertubeSearchProvider } from './modules/youtube/search-provider';
+import {
+    buildSearchPageCacheKey,
+    createSearchPageCache,
+    getUsableSearchPageCacheEntry,
+} from './modules/youtube/search-result-cache';
+import { rankYoutubeSearchItems } from './modules/youtube/search-ranking';
 
 const logger = createContextLogger('Search-Youtubei');
 const youtubeiLogger = createContextLogger('Queue/Youtubei');
 
 const youtubei = getYoutubeiClient();
+const youtubeSearchProvider = createInnertubeSearchProvider(youtubei);
+const searchPageCache = createSearchPageCache();
 
 const YOUTUBEI_CLEANUP_CRON = '*/5 * * * *';
 
@@ -131,7 +138,7 @@ export const searchYoutubeiElysia = new Elysia({})
     .post(
         '/search',
         async ({
-            body: { query, continuation },
+            body: { query, continuation, mode: requestedMode },
             store: {
                 youtubeiClient,
                 redisClient,
@@ -146,31 +153,60 @@ export const searchYoutubeiElysia = new Elysia({})
                 const processedVideoIds = new Set<string>();
                 const prefix = redisKeyPrefixes.SEARCH;
                 const activeSearchInstances = stateSearchInstances || searchInstances;
+                const mode: YoutubeSearchMode = resolveYoutubeSearchMode(requestedMode, query);
+                const searchCacheKey = buildSearchPageCacheKey(query, mode);
+
+                if (!continuation) {
+                    recordSearchRequest(query, false);
+                    const cached = getUsableSearchPageCacheEntry(
+                        searchPageCache,
+                        searchCacheKey,
+                        new Set(activeSearchInstances.keys()),
+                    );
+                    if (cached) {
+                        logger.debug(`Search cache hit: "${query}"`, { mode });
+                        return cached;
+                    }
+                }
 
                 if (continuation) {
                     recordSearchRequest(query, true);
                     logger.info(`Continuing search: "${query}"`);
                     const cachedResult = activeSearchInstances.get(continuation)?.instance;
 
-                    const page = await fetchSearchContinuationPage(
-                        youtubeiClient,
+                    const page = await youtubeSearchProvider.searchContinuation(
                         continuation,
                         cachedResult,
                     );
 
-                    newItems = collectUniqueNewItems(page.items, processedVideoIds);
                     searchMetadata = page.metadata;
                     results = page.searchResult;
+                    newItems = collectUniqueNewItems(
+                        rankYoutubeSearchItems(page.items, {
+                            query,
+                            mode,
+                            metadata: searchMetadata,
+                        }),
+                        processedVideoIds,
+                    );
 
                     activeSearchInstances.delete(continuation);
                     await redisClient.del(getRedisKey(prefix, continuation));
                 } else {
-                    recordSearchRequest(query, false);
                     logger.info(`New search: "${query}"`);
-                    const page = await fetchSearchInitialPage(youtubeiClient, query);
-                    newItems = collectUniqueNewItems(page.items, processedVideoIds);
+                    const page = await youtubeSearchProvider.searchInitial(
+                        buildYoutubeSearchQuery(query, mode),
+                    );
                     searchMetadata = page.metadata;
                     results = page.searchResult;
+                    newItems = collectUniqueNewItems(
+                        rankYoutubeSearchItems(page.items, {
+                            query,
+                            mode,
+                            metadata: searchMetadata,
+                        }),
+                        processedVideoIds,
+                    );
                 }
 
                 if (results?.continuation) {
@@ -192,10 +228,16 @@ export const searchYoutubeiElysia = new Elysia({})
 
                 logger.debug(`Current search instances cache size: ${activeSearchInstances.size}`);
 
-                return {
+                const response = {
                     items,
-                    continuation: results?.continuation,
+                    continuation: results?.continuation ?? null,
                 };
+
+                if (!continuation) {
+                    searchPageCache.set(searchCacheKey, response);
+                }
+
+                return response;
             } catch (error) {
                 logger.error('Failed to search YouTube', { error, query, continuation });
                 captureUnexpected(error, {
