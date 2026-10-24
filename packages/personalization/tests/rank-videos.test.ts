@@ -50,6 +50,35 @@ describe('rankVideos', () => {
         expect(ranked[0]?.id).toBe('2');
     });
 
+    test('prefers a previously selected exact version without overriding a strong title match', () => {
+        const selected = baseVideo('selected', 'เพลง karaoke', 'Channel A');
+        const candidate = baseVideo('candidate', 'เพลง karaoke', 'Channel B');
+        let profile: PersonalizationProfile = {
+            searchHistory: [],
+            channelScores: {},
+            recentVideos: [],
+        };
+
+        profile = recordVideoEngagement(profile, selected, 'queue');
+
+        expect(
+            rankVideos([candidate, selected], profile, {
+                query: 'เพลง',
+                isKaraoke: true,
+            })[0]?.id,
+        ).toBe('selected');
+
+        const unrelatedSelected = baseVideo('unrelated', 'คนละเพลง', 'Channel B');
+        profile = recordVideoEngagement(profile, unrelatedSelected, 'play');
+
+        expect(
+            rankVideos([unrelatedSelected, candidate], profile, {
+                query: 'เพลง karaoke',
+                isKaraoke: true,
+            })[0]?.id,
+        ).toBe('candidate');
+    });
+
     test('records engagement and increases channel affinity score', () => {
         let profile: PersonalizationProfile = {
             searchHistory: [],

@@ -9,6 +9,7 @@ const SCORE = {
     queryRelevance: 2,
     karaokeMode: 1,
     roomContext: 1,
+    selectedVersion: 1,
 } as const;
 
 const tokenize = (text: string): string[] =>
@@ -58,6 +59,10 @@ const scoreVideo = (
 
     if (channelKey && roomChannelKeys.has(channelKey)) {
         score += SCORE.roomContext;
+    }
+
+    if (profile.recentVideos.some((recentVideo) => recentVideo.id === video.id)) {
+        score += SCORE.selectedVersion;
     }
 
     return score;
