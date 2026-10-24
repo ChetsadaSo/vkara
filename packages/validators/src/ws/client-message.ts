@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { queueItemInputSchema } from '../youtube/queue-item';
 import { youtubeVideoSchema } from '../youtube/video';
 
 const messageBaseSchema = z.object({
@@ -16,9 +17,18 @@ const captionTrackSchema = z.object({
     kind: z.string().optional(),
 });
 
+export const queueModeSchema = z.enum(['fifo', 'fair']);
+
+const queueReferenceString = z.string().trim().min(1).max(128).optional();
+const queueItemIdsSchema = z
+    .array(z.string().trim().min(1).max(128))
+    .max(200)
+    .refine((ids) => new Set(ids).size === ids.length, 'queue item IDs must be unique');
+
 export const tvRoomRestoreSchema = z.object({
-    videoQueue: z.array(youtubeVideoSchema),
-    playingNow: youtubeVideoSchema.nullable(),
+    videoQueue: z.array(queueItemInputSchema).max(200),
+    playingNow: queueItemInputSchema.nullable(),
+    queueMode: queueModeSchema.optional(),
     isPlaying: z.boolean(),
     currentTime: z.number(),
     volume: z.number(),
@@ -41,7 +51,7 @@ export const displayNameSchema = z.string().trim().max(40);
 
 const withBase = <T extends z.ZodRawShape>(shape: T) => messageBaseSchema.extend(shape);
 
-export const wsClientMessageSchema = z.discriminatedUnion('type', [
+const wsClientMessageShapeSchema = z.discriminatedUnion('type', [
     withBase({ type: z.literal('ping') }),
     withBase({
         type: z.literal('createRoom'),
@@ -92,9 +102,21 @@ export const wsClientMessageSchema = z.discriminatedUnion('type', [
     }),
     withBase({ type: z.literal('setDisplayName'), displayName: displayNameSchema }),
     withBase({ type: z.literal('sendMessage'), message: z.string() }),
-    withBase({ type: z.literal('addVideo'), video: youtubeVideoSchema }),
-    withBase({ type: z.literal('removeVideoFromQueue'), videoId: z.string() }),
-    withBase({ type: z.literal('playNow'), video: youtubeVideoSchema }),
+    withBase({
+        type: z.literal('addVideo'),
+        video: youtubeVideoSchema,
+        singerName: displayNameSchema.optional(),
+    }),
+    withBase({
+        type: z.literal('removeVideoFromQueue'),
+        queueItemId: queueReferenceString,
+        videoId: queueReferenceString,
+    }),
+    withBase({
+        type: z.literal('playNow'),
+        video: youtubeVideoSchema,
+        singerName: displayNameSchema.optional(),
+    }),
     withBase({ type: z.literal('nextVideo') }),
     withBase({ type: z.literal('setVolume'), volume: z.number() }),
     withBase({ type: z.literal('setShowQRInPlayer'), show: z.boolean() }),
@@ -118,11 +140,27 @@ export const wsClientMessageSchema = z.discriminatedUnion('type', [
     }),
     withBase({ type: z.literal('videoFinished') }),
     withBase({ type: z.literal('skipUnplayableVideo'), videoId: z.string() }),
-    withBase({ type: z.literal('moveToTop'), videoId: z.string() }),
+    withBase({
+        type: z.literal('moveToTop'),
+        queueItemId: queueReferenceString,
+        videoId: queueReferenceString,
+    }),
+    withBase({
+        type: z.literal('moveQueueItem'),
+        queueItemId: queueReferenceString,
+        videoId: queueReferenceString,
+        toIndex: z.number().int().nonnegative().max(200),
+    }),
+    withBase({ type: z.literal('reorderQueue'), queueItemIds: queueItemIdsSchema }),
+    withBase({ type: z.literal('setQueueMode'), mode: queueModeSchema }),
     withBase({ type: z.literal('shuffleQueue') }),
     withBase({ type: z.literal('clearQueue') }),
     withBase({ type: z.literal('clearHistory') }),
-    withBase({ type: z.literal('addVideoAndMoveToTop'), video: youtubeVideoSchema }),
+    withBase({
+        type: z.literal('addVideoAndMoveToTop'),
+        video: youtubeVideoSchema,
+        singerName: displayNameSchema.optional(),
+    }),
     withBase({ type: z.literal('importPlaylist'), playlistUrlOrId: z.string() }),
     withBase({
         type: z.literal('tiktokNavigatePhoto'),
@@ -136,6 +174,25 @@ export const wsClientMessageSchema = z.discriminatedUnion('type', [
         videoId: z.string(),
     }),
 ]);
+
+/** Cross-field queue-reference validation stays outside the discriminated object shapes. */
+export const wsClientMessageSchema = wsClientMessageShapeSchema.superRefine(
+    (message, context) => {
+        if (
+            (message.type === 'removeVideoFromQueue' ||
+                message.type === 'moveToTop' ||
+                message.type === 'moveQueueItem') &&
+            !message.queueItemId &&
+            !message.videoId
+        ) {
+            context.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: 'queueItemId or videoId is required',
+                path: ['queueItemId'],
+            });
+        }
+    },
+);
 
 export type ClientMessage = z.infer<typeof wsClientMessageSchema>;
 export type TvRoomRestoreState = z.infer<typeof tvRoomRestoreSchema>;
