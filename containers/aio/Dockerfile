@@ -74,6 +74,9 @@ COPY packages/curated-playlists ./packages/curated-playlists
 
 ENV VKARA_AIO=1
 ENV NEXT_PUBLIC_API_URL=/api/vkara
+# Keep the browser-side experiment mirror defined when experiments are disabled.
+# Without this, the client fallback reads the server-only VKARA_EXPERIMENTS proxy.
+ENV NEXT_PUBLIC_VKARA_EXPERIMENTS=0
 
 ARG NEXT_PUBLIC_TIKTOK_API_URL
 ENV NEXT_PUBLIC_TIKTOK_API_URL=${NEXT_PUBLIC_TIKTOK_API_URL}
