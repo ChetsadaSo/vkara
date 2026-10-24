@@ -11,4 +11,11 @@ if [ -z "${PUBLIC_APP_URL:-}" ]; then
     export PUBLIC_APP_URL
 fi
 
+# Keep local quick-start compatibility, but allow production to inject a unique
+# Redis password without baking it into the image or Compose file.
+if [ -z "${REDIS_PASSWORD:-}" ]; then
+    REDIS_PASSWORD="giang"
+    export REDIS_PASSWORD
+fi
+
 exec /usr/bin/supervisord -c /app/supervisord.conf

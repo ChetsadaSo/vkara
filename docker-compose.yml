@@ -83,6 +83,16 @@ services:
               required: false
         ports:
             - ${AIO_PORT:-3000}:3000
+        volumes:
+            - vkara_aio_data:/data
+        healthcheck:
+            test:
+                - CMD-SHELL
+                - wget -q -O - http://127.0.0.1:3000/api/vkara/health | grep -q '"status":"ok"'
+            interval: 30s
+            timeout: 5s
+            retries: 5
+            start_period: 30s
         restart: unless-stopped
 
     whisper_stt:
@@ -104,4 +114,5 @@ networks:
     vkara_net:
 
 volumes:
+    vkara_aio_data:
     whisper_stt_cache:

@@ -37,6 +37,7 @@ Build context is the **repository root** (`.`) for vkara app/bundle images, incl
 ```bash
 cp containers/aio/.env.example containers/aio/.env
 # edit PUBLIC_APP_URL if not localhost
+# set REDIS_PASSWORD to a unique value for production
 
 docker compose --profile aio up --build
 # → http://localhost:3000
@@ -157,6 +158,11 @@ curl http://localhost:3000/api/vkara/health
 curl -I http://localhost:3000/
 ```
 
+The AIO service includes a Docker healthcheck that requires the API health response to report
+`status: ok`. Redis is bound to loopback inside the container and persists to the named
+`vkara_aio_data` volume using AOF plus periodic snapshots. Do not publish Redis or reuse the
+default `giang` password in production.
+
 ---
 
 ## FAQ
@@ -214,7 +220,8 @@ See `containers/aio/.env.example`:
 | `PUBLIC_APP_URL` | Public URL (default `http://localhost:3000`) |
 | `VKARA_AIO`      | Must stay `1` in this image                  |
 
-Redis credentials are fixed inside the image (`127.0.0.1:6379`, password `giang`).
+Redis listens only inside the image (`127.0.0.1:6379`). Set `REDIS_PASSWORD` in the AIO env file;
+the local quick-start fallback remains `giang` for compatibility.
 
 ---
 
