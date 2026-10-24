@@ -1,8 +1,12 @@
 import { z } from 'zod';
 
+export const youtubeSearchModeSchema = z.enum(['general', 'karaoke']);
+export type YoutubeSearchMode = z.infer<typeof youtubeSearchModeSchema>;
+
 export const youtubeSearchBodySchema = z.object({
     query: z.string(),
     continuation: z.string().optional(),
+    mode: youtubeSearchModeSchema.optional(),
 });
 
 export const youtubeSearchSuggestionsBodySchema = z.object({

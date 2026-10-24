@@ -12,6 +12,12 @@ describe('youtube HTTP body schemas', () => {
     it('accepts search and related bodies', () => {
         expect(youtubeSearchBodySchema.safeParse({ query: 'karaoke' }).success).toBe(true);
         expect(
+            youtubeSearchBodySchema.safeParse({ query: 'เพลง', mode: 'karaoke' }).success,
+        ).toBe(true);
+        expect(
+            youtubeSearchBodySchema.safeParse({ query: 'song', mode: 'general' }).success,
+        ).toBe(true);
+        expect(
             youtubeSearchBodySchema.safeParse({ query: 'x', continuation: 'token' }).success,
         ).toBe(true);
         expect(youtubeRelatedBodySchema.safeParse({ videoId: 'dQw4w9WgXcQ' }).success).toBe(true);
@@ -39,6 +45,9 @@ describe('youtube HTTP body schemas', () => {
 
     it('rejects wrong types', () => {
         expect(youtubeSearchBodySchema.safeParse({ query: 1 }).success).toBe(false);
+        expect(youtubeSearchBodySchema.safeParse({ query: 'song', mode: 'other' }).success).toBe(
+            false,
+        );
         expect(youtubeCheckEmbeddableBodySchema.safeParse({ videoIds: 'x' }).success).toBe(false);
         expect(
             youtubePlaylistDetailsBodySchema.safeParse({ playlistUrlOrId: 'x', videoLimit: '10' })
