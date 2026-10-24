@@ -90,11 +90,10 @@ export function TvQueueVideoCard({
                 return true;
             }}
             onFocusAction={() => {
-                scrollCardIntoView(
-                    document.querySelector(
-                        `[data-tv-queue-item="${queueItemId}"]`,
-                    ) as HTMLElement | null,
-                );
+                const queueCard = Array.from(
+                    document.querySelectorAll<HTMLElement>('[data-tv-queue-item]'),
+                ).find((node) => node.dataset.tvQueueItem === queueItemId);
+                scrollCardIntoView(queueCard ?? null);
             }}
             className={({ focused }) => cn('shrink-0 snap-center', tvFocusShellRect(focused))}
         >

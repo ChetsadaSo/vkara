@@ -54,17 +54,21 @@ export function VideoQueue() {
         (video: YouTubeVideo, { closeMenu }: VideoListActionHelpers) => (
             <VideoListActionBar
                 actions={[
-                    {
-                        id: 'priority',
-                        label: t('moveToTop'),
-                        buttonText: t('moveToTopShort'),
-                        icon: <MoveUp />,
-                        tone: 'priority',
-                        onClick: () => {
-                            closeMenu();
-                            handleMoveVideoToTop(video);
-                        },
-                    },
+                    ...(isHost
+                        ? [
+                              {
+                                  id: 'priority',
+                                  label: t('moveToTop'),
+                                  buttonText: t('moveToTopShort'),
+                                  icon: <MoveUp />,
+                                  tone: 'priority' as const,
+                                  onClick: () => {
+                                      closeMenu();
+                                      handleMoveVideoToTop(video);
+                                  },
+                              },
+                          ]
+                        : []),
                     {
                         id: 'remove',
                         label: t('remove'),
@@ -79,7 +83,7 @@ export function VideoQueue() {
                 ]}
             />
         ),
-        [t, handleMoveVideoToTop, handleRemoveVideoFromQueue],
+        [isHost, t, handleMoveVideoToTop, handleRemoveVideoFromQueue],
     );
 
     return (
@@ -112,7 +116,7 @@ export function VideoQueue() {
                                 onConfirm={() => setImportPlaylistPanelOpen(true)}
                             />
                         ) : null}
-                        {(room?.videoQueue?.length || 0) > 2 ? (
+                        {isHost && (room?.videoQueue?.length || 0) > 2 ? (
                             <TooltipButton
                                 tooltipContent={t('shuffle')}
                                 buttonText={t('shuffle')}
@@ -123,7 +127,7 @@ export function VideoQueue() {
                     </>
                 }
                 trailing={
-                    (room?.videoQueue?.length || 0) > 0 ? (
+                    isHost && (room?.videoQueue?.length || 0) > 0 ? (
                         <TooltipButton
                             tooltipContent={t('clearQueue')}
                             buttonText={t('clearQueue')}
