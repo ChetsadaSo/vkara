@@ -47,7 +47,6 @@ import { redis } from '@/redis';
 import { consumeJoinToken, mintJoinToken } from '@/modules/url-commands/join-token';
 import { assertWsMintBudget, RateLimitedError } from '@/modules/url-commands/http-guardrails';
 import {
-    isVideoAlreadyInRoom,
     loadRoom,
     mutateRoom,
     requireRoom,
