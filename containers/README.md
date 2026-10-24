@@ -146,7 +146,7 @@ Build-time (in `containers/aio/Dockerfile`):
 
 - `NEXT_PUBLIC_API_URL=/api/vkara` - browser calls same-origin REST
 - `NEXT_PUBLIC_TIKTOK_API_URL` - optional; defaults to `NEXT_PUBLIC_API_URL` (same `/api/vkara` in AIO)
-- `VKARA_AIO=1` - middleware skips `/vi` redirect (Caddy handles it at the edge)
+- `VKARA_AIO=1` - enables the all-in-one runtime; locale routing is handled by Next middleware
 
 Runtime processes (supervisord): `redis` → `api` → `web` → `caddy`.
 

@@ -10,6 +10,7 @@ export default {
     'appearance.light': 'Sáng',
     'appearance.system': 'Theo hệ thống',
     'appearance.language': 'Ngôn ngữ',
+    'appearance.languageThai': 'ภาษาไทย',
     'appearance.languageEnglish': 'English',
     'appearance.languageVietnamese': 'Tiếng Việt',
 

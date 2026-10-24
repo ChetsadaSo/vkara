@@ -6,12 +6,6 @@
 :3000 {
 	encode gzip zstd
 
-	# Legacy /vi URLs → / (browser only; internal Next rewrites to /vi stay in-app)
-	redir /vi / 301
-	handle_path /vi/* {
-		redir {path} 301
-	}
-
 	# REST API → Elysia (same paths as NEXT_PUBLIC_API_URL=/api/vkara)
 	handle_path /api/vkara/* {
 		reverse_proxy 127.0.0.1:8000 {

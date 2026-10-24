@@ -23,6 +23,8 @@ describe('isAppLocale', () => {
 describe('getLocalePublicPath', () => {
     it('omits prefix for default locale', () => {
         expect(getLocalePublicPath(DEFAULT_APP_LOCALE)).toBe('/');
+        expect(getLocalePublicPath('th')).toBe('/');
+        expect(getLocalePublicPath('vi')).toBe('/vi');
         expect(getLocalePublicPath('en')).toBe('/en');
     });
 });
@@ -31,6 +33,10 @@ describe('stripLocaleFromPath', () => {
     it('strips single locale prefix', () => {
         expect(stripLocaleFromPath('/en/search')).toEqual({
             locale: 'en',
+            cleanPath: '/search',
+        });
+        expect(stripLocaleFromPath('/th/search')).toEqual({
+            locale: 'th',
             cleanPath: '/search',
         });
         expect(stripLocaleFromPath('/vi')).toEqual({ locale: 'vi', cleanPath: '/' });
@@ -52,8 +58,18 @@ describe('stripLocaleFromPath', () => {
 });
 
 describe('buildLocalePrefixedPath', () => {
-    it('maps vi paths without prefix', () => {
-        expect(buildLocalePrefixedPath('/en/foo', 'vi')).toBe('/foo');
+    it('maps vi paths with its explicit prefix', () => {
+        expect(buildLocalePrefixedPath('/en/foo', 'vi')).toBe('/vi/foo');
+    });
+
+    it('maps Thai paths without prefix', () => {
+        expect(buildLocalePrefixedPath('/en/foo', 'th')).toBe('/foo');
+        expect(buildLocalePrefixedPath('/', 'th')).toBe('/');
+    });
+
+    it('preserves the room path while switching locale', () => {
+        expect(buildLocalePrefixedPath('/th', 'vi')).toBe('/vi');
+        expect(buildLocalePrefixedPath('/vi', 'th')).toBe('/');
     });
 
     it('prefixes en paths', () => {
@@ -64,7 +80,8 @@ describe('buildLocalePrefixedPath', () => {
 
 describe('buildLocaleSharePath', () => {
     it('matches public locale root', () => {
-        expect(buildLocaleSharePath('vi')).toBe('/');
+        expect(buildLocaleSharePath('th')).toBe('/');
+        expect(buildLocaleSharePath('vi')).toBe('/vi');
         expect(buildLocaleSharePath('en')).toBe('/en');
     });
 });

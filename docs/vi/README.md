@@ -82,7 +82,7 @@
 
 ### Chủ phòng, dùng TV hoặc laptop
 
-1. Mở [vkara](https://vkara.vercel.app/) bằng Chrome hoặc Edge trên màn hình lớn.
+1. Mở [vkara](https://vkara.vercel.app/vi) bằng Chrome hoặc Edge trên màn hình lớn.
 2. Chia sẻ **mã phòng** hoặc **mã QR** cho mọi người.
 3. Bật toàn màn hình và để danh sách bài hát chạy.
 
@@ -98,7 +98,7 @@
 |------------|------------|
 | Trình duyệt trên TV yếu hoặc quá cũ | Cắm laptop vào TV qua HDMI |
 | Muốn tìm bản karaoke | Bật bộ lọc karaoke khi tìm kiếm |
-| Giao diện app · Tiếng Việt | Mở [`/`](https://vkara.vercel.app/) |
+| Giao diện app · Tiếng Việt | Mở [`/vi`](https://vkara.vercel.app/vi) |
 | Giao diện app · Tiếng Anh | Mở [`/en`](https://vkara.vercel.app/en) |
 
 ## FAQ

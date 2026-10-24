@@ -4,6 +4,7 @@ import { QRCode } from 'react-qrcode-logo';
 import { motion, useReducedMotion } from 'framer-motion';
 
 import { generateShareableUrl } from '@/lib/room-share';
+import type { AppLocale } from '@/lib/locale-path';
 import { resolveRoomPasswordForShare } from '@vkara/room';
 import { useScopedI18n } from '@/locales/client';
 import { cn } from '@/lib/utils';
@@ -18,7 +19,7 @@ const CORNER_QR_SIZE = 72;
 type TvPlayerQrZoneProps = {
     roomId: string;
     roomPassword?: string | null;
-    locale: 'vi' | 'en';
+    locale: AppLocale;
     showQR: boolean;
     isIdle: boolean;
     /** Side-by-side “this device” layout: smaller QR, no phone-only steps. */

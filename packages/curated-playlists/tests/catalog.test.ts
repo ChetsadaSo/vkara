@@ -102,7 +102,7 @@ describe('filterCatalogsByLocale', () => {
     });
 
     it('merges shipped duplicate karaoke rows for each UI locale', () => {
-        for (const locale of ['vi', 'en'] as const) {
+        for (const locale of ['th', 'vi', 'en'] as const) {
             const catalogs = filterCatalogsByLocale(loadCatalogs(), locale);
             const karaoke = catalogs.find((catalog) => catalog.id === 'karaoke');
             expect(catalogs.filter((catalog) => catalog.id === 'karaoke')).toHaveLength(1);

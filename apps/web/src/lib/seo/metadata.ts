@@ -18,6 +18,12 @@ export type SeoTranslations = {
     ogImageAlt: string;
 };
 
+const OPEN_GRAPH_LOCALE: Record<AppLocale, string> = {
+    th: 'th_TH',
+    vi: 'vi_VN',
+    en: 'en_US',
+};
+
 function buildLanguageAlternates(): Record<string, string> {
     const languages: Record<string, string> = {
         'x-default': getLocalePublicPath(DEFAULT_APP_LOCALE),
@@ -36,6 +42,9 @@ export function buildPageMetadata(locale: AppLocale, t: SeoTranslations): Metada
         .split(',')
         .map((keyword) => keyword.trim())
         .filter(Boolean);
+    const alternateLocale = APP_LOCALES
+        .filter((appLocale) => appLocale !== locale)
+        .map((appLocale) => OPEN_GRAPH_LOCALE[appLocale]);
 
     return {
         metadataBase: getSiteUrl(),
@@ -65,8 +74,8 @@ export function buildPageMetadata(locale: AppLocale, t: SeoTranslations): Metada
         },
         openGraph: {
             type: 'website',
-            locale: locale === 'vi' ? 'vi_VN' : 'en_US',
-            alternateLocale: locale === 'vi' ? ['en_US'] : ['vi_VN'],
+            locale: OPEN_GRAPH_LOCALE[locale],
+            alternateLocale,
             url: canonicalPath,
             title: t.title,
             description: t.description,

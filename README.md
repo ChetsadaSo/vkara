@@ -31,6 +31,8 @@
 <p align="center">
   <a href="README.md"><strong>English</strong></a>
   ·
+  <a href="https://vkara.vercel.app/th"><strong>ภาษาไทย</strong></a>
+  ·
   <a href="docs/vi/README.md">Tiếng Việt</a>
   <!-- · <a href="docs/xx/README.md">Language</a> -->
 </p>
@@ -82,7 +84,7 @@
 
 ### Host (TV / laptop)
 
-1. Open [vkara](https://vkara.vercel.app/en) in Chrome or Edge on the big screen.
+1. Open [vkara](https://vkara.vercel.app/) in Chrome or Edge on the big screen. The Thai UI is the default for this installation.
 2. Share the **code** or **QR** with friends.
 3. Hit fullscreen and let the queue run.
 
@@ -99,7 +101,8 @@
 | Old or slow TV browser | Plug in a laptop via HDMI                 |
 | Want karaoke versions  | Turn on the karaoke filter when searching |
 | App UI · English       | Open [/en](https://vkara.vercel.app/en)   |
-| App UI · Vietnamese    | Open [`/`](https://vkara.vercel.app/)     |
+| App UI · Thai          | Open [`/`](https://vkara.vercel.app/) or [/th](https://vkara.vercel.app/th) |
+| App UI · Vietnamese    | Open [/vi](https://vkara.vercel.app/vi)   |
 
 ## FAQ
 

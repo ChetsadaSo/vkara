@@ -2,6 +2,7 @@ import type { AppLocale } from '@/lib/locale-path';
 
 /** YouTube iframe `hl` values aligned with app locales. */
 const YOUTUBE_EMBED_HL: Record<AppLocale, string> = {
+    th: 'th',
     vi: 'vi_vn',
     en: 'en_us',
 };

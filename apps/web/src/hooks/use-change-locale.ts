@@ -7,6 +7,7 @@ import { useCurrentLocale, type SUPPORTED_LOCALES } from '@/locales/client';
 import { LOCALE_COOKIE_NAME, buildLocalePrefixedPath, type AppLocale } from '@/lib/locale-path';
 
 const localeLoaders: Record<SUPPORTED_LOCALES, () => Promise<{ default: unknown }>> = {
+    th: () => import('@/locales/th'),
     vi: () => import('@/locales/vi'),
     en: () => import('@/locales/en'),
 };
@@ -15,7 +16,7 @@ type UseChangeLocaleOptions = {
     preserveSearchParams?: boolean;
 };
 
-/** Switch locale: vi stays at `/`, en navigates to `/en`. */
+/** Switch locale: th stays at `/`, vi navigates to `/vi`, en navigates to `/en`. */
 export function useChangeLocale(options: UseChangeLocaleOptions = {}) {
     const { preserveSearchParams = true } = options;
     const router = useRouter();

@@ -8,8 +8,10 @@ import {
 
 describe('speech locale helpers', () => {
     it('maps known app locales', () => {
+        expect(localeToSpeechLanguage('th')).toBe('th');
         expect(localeToSpeechLanguage('vi')).toBe('vi');
         expect(localeToSpeechLanguage('en')).toBe('en');
+        expect(localeToSpeechRecognitionLang('th')).toBe('th-TH');
         expect(localeToSpeechRecognitionLang('vi')).toBe('vi-VN');
         expect(localeToSpeechRecognitionLang('en')).toBe('en-US');
     });

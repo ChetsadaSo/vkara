@@ -1,9 +1,9 @@
-export const APP_LOCALES = ['vi', 'en'] as const;
+export const APP_LOCALES = ['th', 'vi', 'en'] as const;
 export type AppLocale = (typeof APP_LOCALES)[number];
-export const DEFAULT_APP_LOCALE: AppLocale = 'vi';
+export const DEFAULT_APP_LOCALE: AppLocale = 'th';
 export const LOCALE_COOKIE_NAME = 'Next-Locale';
 
-/** Public URL for a locale. Default locale (vi) has no prefix. */
+/** Public URL for a locale. Default locale (th) has no prefix. */
 export function getLocalePublicPath(locale: AppLocale): string {
     return locale === DEFAULT_APP_LOCALE ? '/' : `/${locale}`;
 }
@@ -20,7 +20,7 @@ function parseConcatenatedLocalePrefix(pathname: string): {
     locale: AppLocale | null;
     cleanPath: string;
 } | null {
-    const match = pathname.match(/^\/((?:vi|en)+)(\/.*)?$/);
+    const match = pathname.match(/^\/((?:th|vi|en)+)(\/.*)?$/);
     if (!match) {
         return null;
     }
@@ -30,13 +30,18 @@ function parseConcatenatedLocalePrefix(pathname: string): {
     const segments: AppLocale[] = [];
 
     for (let i = 0; i < blob.length; ) {
-        if (blob.startsWith('vi', i)) {
-            segments.push('vi');
+        if (blob.startsWith('en', i)) {
+            segments.push('en');
             i += 2;
             continue;
         }
-        if (blob.startsWith('en', i)) {
-            segments.push('en');
+        if (blob.startsWith('th', i)) {
+            segments.push('th');
+            i += 2;
+            continue;
+        }
+        if (blob.startsWith('vi', i)) {
+            segments.push('vi');
             i += 2;
             continue;
         }
@@ -98,7 +103,7 @@ export function stripLocaleFromPath(pathname: string): {
     return { locale: detectedLocale, cleanPath: path };
 }
 
-/** Visible path when switching locale. Vi uses `/`, en uses `/en`. */
+/** Visible path when switching locale. Thai uses `/`, vi uses `/vi`, en uses `/en`. */
 export function buildLocalePrefixedPath(pathname: string, locale: AppLocale): string {
     const { cleanPath } = stripLocaleFromPath(pathname);
     const localeRoot = getLocalePublicPath(locale);

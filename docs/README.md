@@ -3,6 +3,7 @@
 | Language | README | Legal disclaimer |
 |----------|--------|------------------|
 | English | [README](../README.md) | [DISCLAIMER.md](DISCLAIMER.md) |
+| ภาษาไทย | [Thai UI route](https://vkara.vercel.app/th) | [DISCLAIMER.md](DISCLAIMER.md) |
 | Tiếng Việt | [README](vi/README.md) | [DISCLAIMER.md](vi/DISCLAIMER.md) |
 
 <!-- Add a row here when a new translation lands in docs/<locale>/README.md -->

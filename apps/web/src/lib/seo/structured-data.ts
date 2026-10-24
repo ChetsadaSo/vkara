@@ -9,6 +9,12 @@ type StructuredDataInput = {
     siteName: string;
 };
 
+const SCHEMA_LOCALE: Record<AppLocale, string> = {
+    th: 'th-TH',
+    vi: 'vi-VN',
+    en: 'en-US',
+};
+
 export function buildStructuredData({ locale, title, description, siteName }: StructuredDataInput) {
     const siteUrl = getSiteUrl().origin;
     const pageUrl = `${siteUrl}${getLocalePublicPath(locale)}`;
@@ -20,7 +26,7 @@ export function buildStructuredData({ locale, title, description, siteName }: St
         headline: title,
         description,
         url: pageUrl,
-        inLanguage: locale === 'vi' ? 'vi-VN' : 'en-US',
+        inLanguage: SCHEMA_LOCALE[locale],
         applicationCategory: 'MultimediaApplication',
         operatingSystem: 'Web',
         browserRequirements: 'Requires JavaScript. Requires HTML5.',
@@ -39,7 +45,7 @@ export function buildStructuredData({ locale, title, description, siteName }: St
         name: siteName,
         description,
         url: siteUrl,
-        inLanguage: APP_LOCALES.map((appLocale) => (appLocale === 'vi' ? 'vi-VN' : 'en-US')),
+        inLanguage: APP_LOCALES.map((appLocale) => SCHEMA_LOCALE[appLocale]),
         potentialAction: {
             '@type': 'SearchAction',
             target: {

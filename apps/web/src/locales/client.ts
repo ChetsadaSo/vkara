@@ -1,17 +1,18 @@
 'use client';
 
 import { createI18nClient } from 'next-international/client';
-import vi from './vi';
+import th from './th';
 
 export const { useI18n, useScopedI18n, I18nProviderClient, useCurrentLocale } = createI18nClient(
     {
+        th: () => import('./th'),
         vi: () => import('./vi'),
         en: () => import('./en'),
     },
     {
-        fallbackLocale: vi,
+        fallbackLocale: th,
         segmentName: 'locale',
     },
 );
 
-export type SUPPORTED_LOCALES = 'vi' | 'en';
+export type SUPPORTED_LOCALES = 'th' | 'vi' | 'en';

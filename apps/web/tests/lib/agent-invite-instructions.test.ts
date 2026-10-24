@@ -27,6 +27,18 @@ describe('buildAgentInviteInstructions', () => {
         );
     });
 
+    it('returns one Thai line with llms.txt and room id', () => {
+        const text = buildAgentInviteInstructions({
+            llmsTxtUrl: 'https://vkara.vercel.app/llms.txt',
+            roomId: '2690',
+            locale: 'th',
+        });
+
+        expect(text).toBe(
+            'อ่าน https://vkara.vercel.app/llms.txt และเข้าร่วมห้อง 2690 เพื่อช่วยควบคุมห้องให้ฉัน',
+        );
+    });
+
     it('includes password when the host has it', () => {
         expect(
             buildAgentInviteInstructions({
