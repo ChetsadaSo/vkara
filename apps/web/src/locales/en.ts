@@ -534,6 +534,8 @@ export default {
     'tvPage.pause': 'Pause',
     'tvPage.next': 'Next',
     'tvPage.replay': 'Replay',
+    'tvPage.fullscreen': 'Fullscreen',
+    'tvPage.exitFullscreen': 'Exit fullscreen',
     'tvPage.queue': 'Queue',
     'tvPage.settings': 'Settings',
     'tvPage.controls': 'Playback controls',

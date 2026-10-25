@@ -10,6 +10,7 @@ export const TV_FOCUS_KEYS = {
     ctrlReplay: 'TV_CTRL_REPLAY',
     ctrlPlayPause: 'TV_CTRL_PLAY_PAUSE',
     ctrlNext: 'TV_CTRL_NEXT',
+    ctrlFullscreen: 'TV_CTRL_FULLSCREEN',
     ctrlSettings: 'TV_CTRL_SETTINGS',
     idleQr: 'TV_IDLE_QR',
     queuePanel: 'TV_QUEUE_PANEL',

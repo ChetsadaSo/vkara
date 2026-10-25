@@ -1,11 +1,20 @@
 'use client';
 
-import { Pause, Play, RotateCcw, SkipForward, Settings } from 'lucide-react';
+import {
+    Maximize2,
+    Minimize2,
+    Pause,
+    Play,
+    RotateCcw,
+    Settings,
+    SkipForward,
+} from 'lucide-react';
 import { FocusContext, useFocusable } from '@noriginmedia/norigin-spatial-navigation-react';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { useScopedI18n } from '@/locales/client';
 import { usePlayerAction } from '@/hooks/use-player-action';
+import { toggleDocumentFullscreen } from '@/lib/tv-fullscreen';
 import { useYouTubeStore } from '@/store/youtubeStore';
 import { seedTvFocus, TV_FOCUS_KEYS } from '@/lib/tv-spatial-nav';
 import { tvTransportButton, tvTransportIconClass } from '@/lib/tv-focus-styles';
@@ -74,6 +83,7 @@ export function TvTransportControls({
     const t = useScopedI18n('tvPage');
     const roomIsPlaying = useYouTubeStore((s) => s.room?.isPlaying ?? false);
     const hasPlaying = Boolean(useYouTubeStore((s) => s.room?.playingNow));
+    const [isFullscreen, setIsFullscreen] = useState(false);
 
     const { handlePlayerPlay, handlePlayerPause, handleReplayVideo, handlePlayNextVideo } =
         usePlayerAction();
@@ -94,6 +104,14 @@ export function TvTransportControls({
         direction === 'down' ? focusQueueFromControls() : true;
 
     useEffect(() => {
+        const syncFullscreenState = () => setIsFullscreen(Boolean(document.fullscreenElement));
+
+        syncFullscreenState();
+        document.addEventListener('fullscreenchange', syncFullscreenState);
+        return () => document.removeEventListener('fullscreenchange', syncFullscreenState);
+    }, []);
+
+    useEffect(() => {
         if (visible && !settingsOpen) {
             focusSelf();
             seedTvFocus(TV_FOCUS_KEYS.ctrlPlayPause);
@@ -101,6 +119,7 @@ export function TvTransportControls({
     }, [visible, settingsOpen, focusSelf]);
 
     const playPauseLabel = roomIsPlaying ? t('pause') : t('play');
+    const fullscreenLabel = isFullscreen ? t('exitFullscreen') : t('fullscreen');
     const transportDisabled = !hasPlaying || !visible;
 
     return (
@@ -174,7 +193,26 @@ export function TvTransportControls({
                     />
                 </div>
 
-                <div className="col-start-3 flex items-center justify-end">
+                <div className="tv-transport-cluster col-start-3 flex items-center justify-end">
+                    <TransportControl
+                        focusKey={TV_FOCUS_KEYS.ctrlFullscreen}
+                        label={fullscreenLabel}
+                        disabled={!visible || settingsOpen}
+                        variant="secondary"
+                        onRevealAction={onRevealAction}
+                        onArrowPress={queueDown}
+                        onEnterPress={() => {
+                            void toggleDocumentFullscreen().then(setIsFullscreen);
+                        }}
+                        icon={
+                            isFullscreen ? (
+                                <Minimize2 className={tvTransportIconClass()} strokeWidth={2.5} />
+                            ) : (
+                                <Maximize2 className={tvTransportIconClass()} strokeWidth={2.5} />
+                            )
+                        }
+                    />
+
                     <TransportControl
                         focusKey={TV_FOCUS_KEYS.ctrlSettings}
                         label={t('settings')}

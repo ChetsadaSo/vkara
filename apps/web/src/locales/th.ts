@@ -515,6 +515,8 @@ export default {
     'tvPage.pause': 'หยุดชั่วคราว',
     'tvPage.next': 'ถัดไป',
     'tvPage.replay': 'เล่นซ้ำ',
+    'tvPage.fullscreen': 'เต็มจอ',
+    'tvPage.exitFullscreen': 'ออกจากเต็มจอ',
     'tvPage.queue': 'คิว',
     'tvPage.settings': 'การตั้งค่า',
     'tvPage.controls': 'ตัวควบคุมการเล่น',
