@@ -182,6 +182,6 @@ creation, WebSocket reconnect, queue add, and YouTube playback after rollback.
 - No reference catalog is bundled. The exact-reference API flag remains off;
   ordinary songs use the browser-local performance fallback.
 - The runtime image was built for Oracle Linux AArch64 and deployed as
-  `lehuygiang28/vkara-aio:kararod-572ac56`. External HTTPS/API/WSS and the
+  `lehuygiang28/vkara-aio:kararod-100cc99`. External HTTPS/API/WSS and the
   fresh mobile settings panel passed; external microphone permission/scoring QA
   still requires a human to grant microphone access and sing.

@@ -12,9 +12,9 @@
 ## Deployed release
 
 - Git branch: `codex/release-oracle`
-- Deployed runtime source/image tag: `572ac56`
-- Image: `lehuygiang28/vkara-aio:kararod-572ac56` (Linux ARM64)
-- Previous rollback image retained: `lehuygiang28/vkara-aio:kararod-6cdea38`
+- Deployed runtime source/image tag: `100cc99`
+- Image: `lehuygiang28/vkara-aio:kararod-100cc99` (Linux ARM64)
+- Previous rollback image retained: `lehuygiang28/vkara-aio:kararod-572ac56`
 - Phase 4 guest persistence: enabled against the private PostgreSQL service
   `vkara-user-data-db`; the database has no host-published port.
 - Browser singing-score flag: enabled at build time (`NEXT_PUBLIC_VKARA_SINGING_SCORE=true`)
@@ -24,8 +24,6 @@
 - Starter catalog now contains Thai singer-first music playlists only; the retired
   Vietnamese starter playlists and karaoke-only starter catalog are no longer shipped.
 - TV playback controls now include a browser/TV fullscreen toggle beside settings.
-- Player mode now shows an explicit `เปิดคิว` / `Open queue` button, including on
-  touch devices, so the queue panel can be opened without switching layouts.
 - The player overlay now has explicit `ปิดคิว` / `Close queue` and
   `เต็มจอ` / `Fullscreen` controls for touch devices.
 - Fullscreen now targets only the player surface, so the right-side playlist is
@@ -35,7 +33,8 @@
 - Narrow player surfaces use icon-only queue/fullscreen controls to prevent the
   right-corner controls from colliding with each other or the QR marker.
 - Exiting fullscreen now selects and opens the playlist panel automatically;
-  the separate `เปิดคิว` button was removed from the player overlay.
+  the duplicate empty-state `เปิดคิว` shortcut is also removed; empty state keeps
+  only the primary `ค้นหาวิดีโอ` action.
 - TV/QR lobby copy now uses theme-aware foreground colors so it remains readable
   on both light and dark browser surfaces.
 - First-use guide: enabled in the TV and phone room lobbies; it opens once per browser and remains available from `วิธีใช้งาน` / `How it works`.
@@ -60,7 +59,7 @@ and unrelated containers were not stopped or removed.
 ## Current containers
 
 ```text
-vkara-aio              lehuygiang28/vkara-aio:kararod-572ac56    healthy
+vkara-aio              lehuygiang28/vkara-aio:kararod-100cc99    healthy
 vkara-user-data-db     postgres:16-alpine                        healthy
 vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
 ```
@@ -104,6 +103,13 @@ vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
 - Release `572ac56` passed the full local gate (`bun run ci`: 157 test files / 837
   tests, API and web typecheck, lint, production build, and TV verification), was
   built as an ARM64 image, and was deployed by recreating only `vkara-aio`.
+- Release `100cc99` passed the full local gate (`bun run ci`: 158 test files / 838
+  tests, API and web typecheck, lint, production build, and TV verification), was
+  built as an ARM64 image, and was deployed by recreating only `vkara-aio`.
+- Fresh production QA after `100cc99` found no `เปิดคิว` button in the empty
+  remote state (one `ค้นหาวิดีโอ` action remains), no browser console errors or
+  warnings, and fullscreen controls had separate hit areas with no overlap at the
+  tested desktop size. Exiting fullscreen reopened the queue panel as designed.
 - After the switch, the public site returned HTTP 200, API health reported
   `status: ok` with Redis and PostgreSQL guest data up, and an external WSS client
   received `pong`.
@@ -152,12 +158,12 @@ sudo -n docker compose --profile aio --profile user-data \
 
 ## Rollback
 
-The previous image retained for this release is `kararod-6cdea38`. To roll back
+The previous image retained for this release is `kararod-572ac56`. To roll back
 only the AIO application while keeping the private guest-data volume:
 
 ```bash
-cd /home/opc/vkara-release-6cdea38
-sudo -n env COMPOSE_TAG=kararod-6cdea38 NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com NEXT_PUBLIC_VKARA_SINGING_SCORE=true \
+cd /home/opc/vkara-release-572ac56
+sudo -n env COMPOSE_TAG=kararod-572ac56 NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com NEXT_PUBLIC_VKARA_SINGING_SCORE=true \
   docker compose --profile aio --profile user-data \
   -f docker-compose.yml -f docker-compose.oracle.yml -f docker-compose.user-data.yml \
   up -d --no-build --no-deps vkara_aio
