@@ -12,13 +12,16 @@
 ## Deployed release
 
 - Git branch: `codex/release-oracle`
-- Deployed runtime source/image tag: `3f50d7c`
-- Image: `lehuygiang28/vkara-aio:kararod-3f50d7c` (Linux ARM64)
+- Deployed runtime source/image tag: `3b1101d`
+- Image: `lehuygiang28/vkara-aio:kararod-3b1101d` (Linux ARM64)
 - Previous rollback image retained: `lehuygiang28/vkara-aio:kararod-d607396`
 - Phase 4 guest persistence: enabled against the private PostgreSQL service
   `vkara-user-data-db`; the database has no host-published port.
 - Singing-score/API and experiment flags: disabled; no reference catalog is mounted
 - AI/Whisper worker: not started
+- Starter catalog now contains Thai singer-first music playlists only; the retired
+  Vietnamese starter playlists and karaoke-only starter catalog are no longer shipped.
+- TV playback controls now include a browser/TV fullscreen toggle beside settings.
 - First-use guide: enabled in the TV and phone room lobbies; it opens once per browser and remains available from `วิธีใช้งาน` / `How it works`.
 
 The release includes the production browser environment mirror for the disabled experiments flag. This prevents the client bundle from reading the server-only flag at runtime.
@@ -41,7 +44,7 @@ and unrelated containers were not stopped or removed.
 ## Current containers
 
 ```text
-vkara-aio              lehuygiang28/vkara-aio:kararod-3f50d7c    healthy
+vkara-aio              lehuygiang28/vkara-aio:kararod-3b1101d    healthy
 vkara-user-data-db     postgres:16-alpine                        healthy
 vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
 ```
@@ -77,6 +80,11 @@ vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
   `/home/opc/backups/vkara-user-data-20261025T134808Z.dump` with mode `600`.
 - After the final image deploy, `vkara-aio` was restarted and returned to
   `healthy`; public HTTPS, API health, and WSS recovered.
+- Follow-up release `3b1101d` was built for Linux ARM64 and deployed by recreating
+  only `vkara-aio`; the existing PostgreSQL, Redis data volume, and Cloudflare
+  Tunnel containers were left in place. Public HTTPS/API/WSS checks passed after
+  the switch, and the fresh TV page showed Thai singer-first playback plus the
+  fullscreen control.
 
 Physical phone-camera QR scanning and waiting for a full YouTube video to reach
 its natural end were not performed by the automation environment. The QR share
@@ -89,7 +97,7 @@ right, while TV playback exposes its queue shelf through the TV controls.
 Run on the VM:
 
 ```bash
-cd /home/opc/vkara-release-3f50d7c
+cd /home/opc/vkara-release-3b1101d
 
 # Status
 sudo -n docker compose --profile aio --profile user-data \
