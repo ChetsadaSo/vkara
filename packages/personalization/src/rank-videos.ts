@@ -8,6 +8,7 @@ const SCORE = {
     channelAffinity: 3,
     queryRelevance: 2,
     karaokeMode: 1,
+    nonVocalGeneral: -6,
     roomContext: 1,
     selectedVersion: 1,
 } as const;
@@ -55,6 +56,12 @@ const scoreVideo = (
 
     if (ctx.isKaraoke && KARAOKE_TITLE_PATTERN.test(video.title)) {
         score += SCORE.karaokeMode;
+    }
+
+    // The API already ranks sung/lyrics-first in general mode. Keep local
+    // history and channel affinity from undoing that product policy.
+    if (!ctx.isKaraoke && KARAOKE_TITLE_PATTERN.test(video.title)) {
+        score += SCORE.nonVocalGeneral;
     }
 
     if (channelKey && roomChannelKeys.has(channelKey)) {

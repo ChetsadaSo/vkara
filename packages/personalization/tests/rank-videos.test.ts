@@ -50,6 +50,31 @@ describe('rankVideos', () => {
         expect(ranked[0]?.id).toBe('2');
     });
 
+    test('keeps vocal results ahead of learned karaoke preferences in general mode', () => {
+        const karaoke = baseVideo(
+            'karaoke',
+            'คาราโอเกะ ใจสั่งมา (Jai-Sung-Mah) - LOSO [ Original Karaoke ]',
+            'GMM Karaoke',
+        );
+        const sung = baseVideo(
+            'sung',
+            'ใจสั่งมา - LOSO【เกิดทัน Lyrics Audio 】',
+            'GMM GRAMMY OFFICIAL',
+        );
+        const profile: PersonalizationProfile = {
+            searchHistory: [],
+            channelScores: { 'gmm karaoke': 6 },
+            recentVideos: [karaoke],
+        };
+
+        expect(
+            rankVideos([karaoke, sung], profile, {
+                query: 'ใจสั่งมา LOSO',
+                isKaraoke: false,
+            })[0]?.id,
+        ).toBe('sung');
+    });
+
     test('prefers a previously selected exact version without overriding a strong title match', () => {
         const selected = baseVideo('selected', 'เพลง karaoke', 'Channel A');
         const candidate = baseVideo('candidate', 'เพลง karaoke', 'Channel B');
