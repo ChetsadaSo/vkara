@@ -122,4 +122,4 @@
 - [x] **Step 4: Run `bun run lint` and record the fresh result.
 - [x] **Step 5: Run `bunx turbo run build --force` and record the fresh result.
 - [x] **Step 6: Run Compose/config checks and `git diff --check`; inspect the complete diff against the design and mark any deferred limitations.
-- [ ] **Step 7: Commit `docs(score): document Phase 6 operations and limits`.
+- [x] **Step 7: Commit `docs(score): document Phase 6 operations and limits`.
