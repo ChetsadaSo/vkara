@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
-import { ListVideo, Maximize2, Minimize2, Settings } from 'lucide-react';
+import { Maximize2, Minimize2, Settings } from 'lucide-react';
 import { LayoutGroup } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -133,6 +133,8 @@ function PlayerColumnInner({
     const [youtubeEmbedMounted, setYoutubeEmbedMounted] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const playerSurfaceRef = useRef<HTMLDivElement | null>(null);
+    const wasFullscreenRef = useRef(false);
+    const fullscreenExitActionRef = useRef<(() => void) | null>(null);
 
     const showsPlayer = effectiveLayoutMode === 'player' || effectiveLayoutMode === 'both';
     const isTvPlayerIdle = Boolean(isTvViewport && showsPlayer && !playingNow);
@@ -140,10 +142,6 @@ function PlayerColumnInner({
     const isBothIdleLayout = effectiveLayoutMode === 'both' && isTvIdle;
     const showPlayerSettingsButton =
         effectiveLayoutMode === 'player' && !isTvPlayerIdle && hasFinePointer;
-    const showPlayerQueueButton =
-        (effectiveLayoutMode === 'player' || (effectiveLayoutMode === 'both' && isFullscreen)) &&
-        !isTvPlayerIdle &&
-        Boolean(roomId);
     const showPlayerFullscreenButton =
         effectiveLayoutMode !== 'remote' && !isTvPlayerIdle && Boolean(playingNow);
 
@@ -158,24 +156,42 @@ function PlayerColumnInner({
         isTvPlayerIdle && hasFinePointer && !isNarrowViewport && !needsModeRecovery;
 
     useEffect(() => {
-        const syncFullscreenState = () => setIsFullscreen(Boolean(document.fullscreenElement));
+        const syncFullscreenState = () => {
+            const nextIsFullscreen = Boolean(document.fullscreenElement);
+            const didExitFullscreen = wasFullscreenRef.current && !nextIsFullscreen;
+
+            wasFullscreenRef.current = nextIsFullscreen;
+            setIsFullscreen(nextIsFullscreen);
+
+            if (didExitFullscreen) {
+                const openAction = fullscreenExitActionRef.current ?? onOpenQueueAction;
+                fullscreenExitActionRef.current = null;
+                openAction();
+            }
+        };
 
         syncFullscreenState();
         document.addEventListener('fullscreenchange', syncFullscreenState);
         return () => document.removeEventListener('fullscreenchange', syncFullscreenState);
-    }, []);
+    }, [onOpenQueueAction]);
 
     const openPanelAfterFullscreenExit = useCallback((openAction: () => void) => {
         if (document.fullscreenElement) {
-            void toggleDocumentFullscreen().then(openAction);
+            fullscreenExitActionRef.current = openAction;
+            void toggleDocumentFullscreen().then((isFullscreenAfterToggle) => {
+                if (
+                    !isFullscreenAfterToggle &&
+                    !document.fullscreenElement &&
+                    fullscreenExitActionRef.current === openAction
+                ) {
+                    fullscreenExitActionRef.current = null;
+                    openAction();
+                }
+            });
             return;
         }
         openAction();
     }, []);
-
-    const handleOpenQueue = useCallback(() => {
-        openPanelAfterFullscreenExit(onOpenQueueAction);
-    }, [onOpenQueueAction, openPanelAfterFullscreenExit]);
 
     const handleOpenSettings = useCallback(() => {
         openPanelAfterFullscreenExit(onOpenSettingsAction);
@@ -183,11 +199,25 @@ function PlayerColumnInner({
 
     const handleToggleFullscreen = useCallback(() => {
         const playerSurface = playerSurfaceRef.current;
+        const isCurrentlyFullscreen = Boolean(document.fullscreenElement);
+
+        fullscreenExitActionRef.current = isCurrentlyFullscreen ? onOpenQueueAction : null;
+
         const toggle = playerSurface
             ? toggleElementFullscreen(playerSurface)
             : toggleDocumentFullscreen();
-        void toggle.then(setIsFullscreen);
-    }, []);
+        void toggle.then((isFullscreenAfterToggle) => {
+            setIsFullscreen(isFullscreenAfterToggle);
+            if (
+                !isFullscreenAfterToggle &&
+                !document.fullscreenElement &&
+                fullscreenExitActionRef.current === onOpenQueueAction
+            ) {
+                fullscreenExitActionRef.current = null;
+                onOpenQueueAction();
+            }
+        });
+    }, [onOpenQueueAction]);
 
     useEffect(() => {
         resetCountdown();
@@ -641,23 +671,8 @@ function PlayerColumnInner({
                     )}
             </div>
 
-            {(showPlayerQueueButton || showPlayerFullscreenButton || showPlayerSettingsButton) && (
+            {(showPlayerFullscreenButton || showPlayerSettingsButton) && (
                 <div className="pointer-events-auto absolute right-[max(var(--safe-right),0.375rem)] top-safe-offset z-20 flex items-center gap-2">
-                    {showPlayerQueueButton && (
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            size={useCompactPlayerControls || hasFinePointer ? 'icon' : 'default'}
-                            className="rounded-full border-0 bg-black/55 text-white shadow-md backdrop-blur-sm hover:bg-black/75"
-                            onClick={handleOpenQueue}
-                            onMouseEnter={onSettingsPrefetch}
-                            onFocus={onSettingsPrefetch}
-                            aria-label={t('openQueue')}
-                        >
-                            <ListVideo className="h-5 w-5" />
-                            {!useCompactPlayerControls ? <span>{t('openQueue')}</span> : null}
-                        </Button>
-                    )}
                     {showPlayerFullscreenButton && (
                         <Button
                             type="button"

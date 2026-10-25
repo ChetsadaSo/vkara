@@ -114,14 +114,14 @@ export function TvRoomLobby({
             }
         >
             <div className="space-y-2 text-center">
-                <h2 className="text-2xl font-semibold tracking-tight text-zinc-100 sm:text-3xl">
+                <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                     {t('title')}
                 </h2>
-                <p className="text-sm text-zinc-400 sm:text-base">{t('subtitle')}</p>
+                <p className="text-sm text-muted-foreground sm:text-base">{t('subtitle')}</p>
                 <div className="flex justify-center pt-1">
                     <GettingStartedGuide
                         defaultRole="tv"
-                        className="text-zinc-400 hover:text-zinc-100"
+                        className="text-muted-foreground hover:text-foreground"
                     />
                 </div>
             </div>
@@ -162,7 +162,7 @@ export function TvRoomLobby({
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="w-full text-zinc-400 hover:text-zinc-200"
+                            className="w-full text-muted-foreground hover:text-foreground"
                             onClick={onOpenSettingsAction}
                         >
                             {t('openSettings')}
@@ -176,13 +176,13 @@ export function TvRoomLobby({
                     <span className="w-full border-t border-zinc-800" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase tracking-wide">
-                    <span className="bg-background px-3 text-zinc-500">{t('or')}</span>
+                    <span className="bg-background px-3 text-muted-foreground">{t('or')}</span>
                 </div>
             </div>
 
             <form className="space-y-4" autoComplete="off" onSubmit={handleJoin}>
                 <div className="space-y-2">
-                    <Label htmlFor="tv-lobby-room-id" className="text-zinc-300">
+                    <Label htmlFor="tv-lobby-room-id" className="text-muted-foreground">
                         {t('roomIdLabel')}
                     </Label>
                     <div className="flex justify-center">
@@ -205,7 +205,7 @@ export function TvRoomLobby({
                 </div>
 
                 <div className="space-y-2">
-                    <Label htmlFor="tv-lobby-room-password" className="text-zinc-300">
+                    <Label htmlFor="tv-lobby-room-password" className="text-muted-foreground">
                         {t('passwordLabel')}
                     </Label>
                     <Input

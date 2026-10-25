@@ -147,7 +147,7 @@ export function TvPlayerQrZone({
             {...shellMotionProps}
             {...(staticLayout ? {} : { layoutId: 'tv-player-room-label' })}
             className={cn(
-                'mt-4 text-center font-semibold tabular-nums text-white',
+                'mt-4 text-center font-semibold tabular-nums text-foreground',
                 !staticLayout && 'drop-shadow-sm',
                 compact ? 'text-2xl' : 'text-3xl sm:text-4xl',
             )}
@@ -159,7 +159,7 @@ export function TvPlayerQrZone({
             {...shellMotionProps}
             {...(staticLayout ? {} : { layoutId: 'tv-player-room-label' })}
             className={cn(
-                'mt-1 grid grid-cols-4 font-mono text-2xl font-semibold leading-none tabular-nums text-white',
+                'mt-1 grid grid-cols-4 font-mono text-2xl font-semibold leading-none tabular-nums text-foreground',
                 !staticLayout && 'drop-shadow-sm',
             )}
             style={{ width: CORNER_QR_SIZE }}
@@ -202,9 +202,7 @@ export function TvPlayerQrZone({
                 focusOnMount={spatialFocusOnMount}
                 accessibilityLabel={t('tvEmptyQrAria')}
                 onEnterPress={onOpenSettings}
-                className={({ focused }) =>
-                    tvDefaultFocusLeaf(focused, 'mt-0 rounded-2xl p-2')
-                }
+                className={({ focused }) => tvDefaultFocusLeaf(focused, 'mt-0 rounded-2xl p-2')}
             >
                 {idleQrAnchor}
             </TvFocusable>
@@ -216,7 +214,7 @@ export function TvPlayerQrZone({
             <p
                 className={cn(
                     'mt-5 max-w-xs text-center text-xs leading-relaxed',
-                    staticLayout ? 'text-zinc-300' : 'text-zinc-500',
+                    'text-muted-foreground',
                 )}
             >
                 {t('tvIdleBothInvite')}
@@ -225,13 +223,13 @@ export function TvPlayerQrZone({
             <ShellList className="mt-5 w-full max-w-md space-y-3 text-left tv-wide-short:mt-2 tv-wide-short:space-y-3 sm:mt-10 sm:space-y-5">
                 {steps.map((step, index) => (
                     <li key={step} className="flex items-start gap-3 sm:gap-4">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-zinc-700/90 text-sm font-medium text-zinc-300">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-sm font-medium text-muted-foreground">
                             {index + 1}
                         </span>
                         <span
                             className={cn(
                                 'pt-1 text-sm leading-relaxed sm:text-base',
-                                staticLayout ? 'text-zinc-300' : 'text-zinc-400',
+                                'text-muted-foreground',
                             )}
                         >
                             {step}
@@ -272,7 +270,9 @@ export function TvPlayerQrZone({
                         'relative z-[1] flex w-full flex-col items-center text-center',
                         twoColEnabled &&
                             'tv-wide-short:flex-row tv-wide-short:items-center tv-wide-short:justify-center tv-wide-short:text-left',
-                        compact ? 'max-w-sm py-2 sm:max-w-none lg:py-0' : 'max-w-xl py-2 sm:max-w-4xl sm:py-0',
+                        compact
+                            ? 'max-w-sm py-2 sm:max-w-none lg:py-0'
+                            : 'max-w-xl py-2 sm:max-w-4xl sm:py-0',
                     )}
                 >
                     {/* ── 1-col only: title + subtitle above QR ── */}
@@ -285,7 +285,7 @@ export function TvPlayerQrZone({
                     >
                         <h1
                             className={cn(
-                                'text-balance font-semibold leading-tight tracking-tight text-zinc-50',
+                                'text-balance font-semibold leading-tight tracking-tight text-foreground',
                                 compact
                                     ? 'max-w-[20ch] text-xl sm:text-2xl lg:text-[1.65rem]'
                                     : 'max-w-[22ch] text-2xl sm:max-w-none sm:text-4xl',
@@ -296,7 +296,7 @@ export function TvPlayerQrZone({
                         <p
                             className={cn(
                                 'max-w-sm text-pretty leading-relaxed sm:max-w-md',
-                                staticLayout ? 'text-base text-zinc-300' : 'text-zinc-400',
+                                'text-muted-foreground',
                                 compact
                                     ? 'text-sm lg:text-[0.9375rem]'
                                     : 'text-sm sm:text-base lg:text-lg',
@@ -313,10 +313,10 @@ export function TvPlayerQrZone({
 
                     {/* ── Right column (2-col only): title + instructions stacked ── */}
                     {twoColEnabled ? (
-                        <div className="hidden flex-col items-start justify-center border-l border-white/10 pl-8 tv-wide-short:flex">
+                        <div className="hidden flex-col items-start justify-center border-l border-border/60 pl-8 tv-wide-short:flex">
                             <h1
                                 className={cn(
-                                    'text-balance font-semibold leading-tight tracking-tight text-zinc-50',
+                                    'text-balance font-semibold leading-tight tracking-tight text-foreground',
                                     'mb-5 max-w-md text-2xl sm:text-3xl lg:text-4xl',
                                 )}
                             >
@@ -325,7 +325,7 @@ export function TvPlayerQrZone({
                             <p
                                 className={cn(
                                     'mb-5 max-w-md text-pretty leading-relaxed',
-                                    staticLayout ? 'text-base text-zinc-300' : 'text-zinc-400',
+                                    'text-muted-foreground',
                                     'text-sm sm:text-base lg:text-lg',
                                 )}
                             >
