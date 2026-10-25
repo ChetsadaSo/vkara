@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { X } from 'lucide-react';
 
 import { useYouTubeStore } from '@/store/youtubeStore';
 import { useScopedI18n } from '@/locales/client';
@@ -16,6 +17,7 @@ import { useTikTokPhotoIndexSync } from '@/hooks/use-tiktok-photo-index-sync';
 import { useWebSocketStore } from '@/store/websocketStore';
 
 import { ConnectionStatusToast } from '@/components/connection-status-toast';
+import { Button } from '@/components/ui/button';
 import {
     PlayerColumnSkeleton,
     RemoteShellSkeleton,
@@ -43,9 +45,11 @@ function getFinePointerSnapshot() {
 
 export default function YoutubePlayerPage() {
     const playingNow = useYouTubeStore((s) => s.room?.playingNow);
+    const currentTab = useYouTubeStore((s) => s.currentTab);
     const setCurrentTab = useYouTubeStore((s) => s.setCurrentTab);
 
     const t_Toast = useScopedI18n('toast');
+    const t = useScopedI18n('youtubePage');
     const [showRemotePanel, setShowRemotePanel] = useState(false);
     const { effectiveLayoutMode, isTvViewport, needsLayoutBootstrap } = useEffectiveLayoutMode();
     const hasFinePointer = useSyncExternalStore(
@@ -172,7 +176,25 @@ export default function YoutubePlayerPage() {
                             onClick={() => setShowRemotePanel(false)}
                         />
                         <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col bg-background pt-safe-offset pr-safe-offset shadow-xl motion-reduce:transition-none animate-in slide-in-from-right duration-300 motion-reduce:animate-none motion-reduce:duration-0">
-                            <RemoteShell />
+                            <div className="flex shrink-0 items-center justify-end border-b bg-background px-3 py-2">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setShowRemotePanel(false)}
+                                    aria-label={
+                                        currentTab === 'queue' ? t('closeQueue') : t('closePanel')
+                                    }
+                                >
+                                    <X className="h-4 w-4" />
+                                    <span>
+                                        {currentTab === 'queue' ? t('closeQueue') : t('closePanel')}
+                                    </span>
+                                </Button>
+                            </div>
+                            <div className="min-h-0 flex-1">
+                                <RemoteShell />
+                            </div>
                         </div>
                     </>
                 ) : null}

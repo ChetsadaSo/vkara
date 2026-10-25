@@ -115,6 +115,8 @@ export default {
     'youtubePage.controlsEmptyTitle': 'ยังไม่มีเพลงที่เล่น',
     'youtubePage.controlsEmptyDescription': 'ค้นหาวิดีโอหรือเลือกจากคิวเพื่อเริ่มเล่นบนทีวี',
     'youtubePage.openQueue': 'เปิดคิว',
+    'youtubePage.closeQueue': 'ปิดคิว',
+    'youtubePage.closePanel': 'ปิด',
     'youtubePage.openSearch': 'ค้นหาวิดีโอ',
     'youtubePage.playbackProgress': 'ความคืบหน้าการเล่น',
     'youtubePage.liveNow': 'กำลังถ่ายทอดสด',

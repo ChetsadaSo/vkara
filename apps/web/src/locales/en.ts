@@ -119,6 +119,8 @@ export default {
     'youtubePage.controlsEmptyDescription':
         'Search for a video or pick one from the queue to start playback on the TV.',
     'youtubePage.openQueue': 'Open queue',
+    'youtubePage.closeQueue': 'Close queue',
+    'youtubePage.closePanel': 'Close',
     'youtubePage.openSearch': 'Search videos',
     'youtubePage.playbackProgress': 'Playback progress',
     'youtubePage.liveNow': 'Live now',
