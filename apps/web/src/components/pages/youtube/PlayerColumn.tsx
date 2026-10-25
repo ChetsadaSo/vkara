@@ -48,7 +48,7 @@ import { TvIdleLayoutSwitch } from './TvIdleLayoutSwitch';
 import { TvPlayerQrZone } from './TvPlayerQrZone';
 import { TvRoomLobby } from './TvRoomLobby';
 import { PlayerEmbedSurfaceMemo } from '@/components/player/player-embed-surface';
-import { toggleDocumentFullscreen } from '@/lib/tv-fullscreen';
+import { toggleDocumentFullscreen, toggleElementFullscreen } from '@/lib/tv-fullscreen';
 
 /** Stable fallbacks — `?? []` in selectors creates new refs and loops with useShallow. */
 const EMPTY_VIDEO_QUEUE: KaraokeQueueItem[] = [];
@@ -132,6 +132,7 @@ function PlayerColumnInner({
     /** Keep the YouTube iframe mounted (hidden) while TikTok plays so mixed queues can resume. */
     const [youtubeEmbedMounted, setYoutubeEmbedMounted] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
+    const playerSurfaceRef = useRef<HTMLDivElement | null>(null);
 
     const showsPlayer = effectiveLayoutMode === 'player' || effectiveLayoutMode === 'both';
     const isTvPlayerIdle = Boolean(isTvViewport && showsPlayer && !playingNow);
@@ -140,7 +141,9 @@ function PlayerColumnInner({
     const showPlayerSettingsButton =
         effectiveLayoutMode === 'player' && !isTvPlayerIdle && hasFinePointer;
     const showPlayerQueueButton =
-        effectiveLayoutMode === 'player' && !isTvPlayerIdle && Boolean(roomId);
+        (effectiveLayoutMode === 'player' || (effectiveLayoutMode === 'both' && isFullscreen)) &&
+        !isTvPlayerIdle &&
+        Boolean(roomId);
     const showPlayerFullscreenButton =
         effectiveLayoutMode !== 'remote' && !isTvPlayerIdle && Boolean(playingNow);
 
@@ -159,6 +162,30 @@ function PlayerColumnInner({
         syncFullscreenState();
         document.addEventListener('fullscreenchange', syncFullscreenState);
         return () => document.removeEventListener('fullscreenchange', syncFullscreenState);
+    }, []);
+
+    const openPanelAfterFullscreenExit = useCallback((openAction: () => void) => {
+        if (document.fullscreenElement) {
+            void toggleDocumentFullscreen().then(openAction);
+            return;
+        }
+        openAction();
+    }, []);
+
+    const handleOpenQueue = useCallback(() => {
+        openPanelAfterFullscreenExit(onOpenQueueAction);
+    }, [onOpenQueueAction, openPanelAfterFullscreenExit]);
+
+    const handleOpenSettings = useCallback(() => {
+        openPanelAfterFullscreenExit(onOpenSettingsAction);
+    }, [onOpenSettingsAction, openPanelAfterFullscreenExit]);
+
+    const handleToggleFullscreen = useCallback(() => {
+        const playerSurface = playerSurfaceRef.current;
+        const toggle = playerSurface
+            ? toggleElementFullscreen(playerSurface)
+            : toggleDocumentFullscreen();
+        void toggle.then(setIsFullscreen);
     }, []);
 
     useEffect(() => {
@@ -444,7 +471,7 @@ function PlayerColumnInner({
     );
 
     const playerSurface = (
-        <div className="relative h-full w-full">
+        <div ref={playerSurfaceRef} className="relative h-full w-full">
             {playingNow ? (
                 <PlayerEmbedSurfaceMemo
                     playingNowId={playingNow.id}
@@ -597,17 +624,20 @@ function PlayerColumnInner({
             )}
 
             <div className="absolute left-safe-offset top-safe-offset z-10 flex flex-col items-start gap-2.5">
-                {!isTvPlayerIdle && roomId && isTvViewport && showQRInPlayer && (
-                    <TvPlayerQrZone
-                        roomId={roomId}
-                        roomPassword={roomPassword}
-                        locale={locale}
-                        showQR={showQRInPlayer}
-                        isIdle={false}
-                        disableLayoutMorph
-                        onOpenSettingsAction={onOpenSettingsAction}
-                    />
-                )}
+                {!isTvPlayerIdle &&
+                    roomId &&
+                    effectiveLayoutMode !== 'remote' &&
+                    showQRInPlayer && (
+                        <TvPlayerQrZone
+                            roomId={roomId}
+                            roomPassword={roomPassword}
+                            locale={locale}
+                            showQR={showQRInPlayer}
+                            isIdle={false}
+                            disableLayoutMorph
+                            onOpenSettingsAction={handleOpenSettings}
+                        />
+                    )}
             </div>
 
             {(showPlayerQueueButton || showPlayerFullscreenButton || showPlayerSettingsButton) && (
@@ -618,7 +648,7 @@ function PlayerColumnInner({
                             variant="secondary"
                             size={hasFinePointer ? 'sm' : 'default'}
                             className="rounded-full border-0 bg-black/55 text-white shadow-md backdrop-blur-sm hover:bg-black/75"
-                            onClick={onOpenQueueAction}
+                            onClick={handleOpenQueue}
                             onMouseEnter={onSettingsPrefetch}
                             onFocus={onSettingsPrefetch}
                             aria-label={t('openQueue')}
@@ -633,9 +663,7 @@ function PlayerColumnInner({
                             variant="secondary"
                             size={hasFinePointer ? 'icon' : 'default'}
                             className="rounded-full border-0 bg-black/55 text-white shadow-md backdrop-blur-sm hover:bg-black/75"
-                            onClick={() => {
-                                void toggleDocumentFullscreen().then(setIsFullscreen);
-                            }}
+                            onClick={handleToggleFullscreen}
                             aria-label={t(isFullscreen ? 'exitFullscreen' : 'fullscreen')}
                         >
                             {isFullscreen ? (
@@ -653,7 +681,7 @@ function PlayerColumnInner({
                         variant="secondary"
                         size="icon"
                         className="h-10 w-10 rounded-full border-0 bg-black/55 text-white shadow-md backdrop-blur-sm hover:bg-black/75"
-                        onClick={onOpenSettingsAction}
+                        onClick={handleOpenSettings}
                         onMouseEnter={onSettingsPrefetch}
                         onFocus={onSettingsPrefetch}
                         aria-label={t('settings')}
