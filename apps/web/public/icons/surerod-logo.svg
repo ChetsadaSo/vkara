@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">ชัวร์รถ</title>
+  <desc id="desc">ชัวร์รถ karaoke logo</desc>
+  <defs>
+    <linearGradient id="brand" x1="72" y1="40" x2="438" y2="474" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff4f9a"/>
+      <stop offset="0.52" stop-color="#a855f7"/>
+      <stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="128" y1="84" x2="384" y2="352" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="#0f0f18"/>
+  <circle cx="256" cy="196" r="137" fill="url(#brand)"/>
+  <circle cx="256" cy="196" r="137" fill="url(#glow)"/>
+  <path d="M207 174v42a49 49 0 0 0 98 0v-42" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="22"/>
+  <path d="M256 266v31M216 306h80" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="22"/>
+  <path d="M171 188h-23M364 188h-23M181 235l-20 11M331 235l20 11" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="12" opacity="0.78"/>
+  <text x="256" y="394" fill="#fff" font-family="'Noto Sans Thai', 'Arial', sans-serif" font-size="62" font-weight="800" text-anchor="middle">ชัวร์รถ</text>
+  <text x="256" y="438" fill="#cbd5e1" font-family="Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="5" text-anchor="middle">KARAOKE</text>
+</svg>

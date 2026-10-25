@@ -6,8 +6,8 @@ import '@/app/tv-tokens.css';
 import { TvRootScale } from '@/components/pages/tv/tv-root-scale';
 
 export const metadata: Metadata = {
-    title: 'vkara TV',
-    description: 'Smart TV display for vkara karaoke rooms',
+    title: 'คารารถ TV',
+    description: 'Smart TV display for คารารถ karaoke rooms',
     robots: { index: false, follow: false },
 };
 

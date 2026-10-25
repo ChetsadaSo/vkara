@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">คารารถ — ชัวร์รถ</title>
+  <desc id="desc">ร้องคาราโอเกะออนไลน์ด้วยกันบน YouTube</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#090914"/>
+      <stop offset="1" stop-color="#1b1030"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="160" y1="80" x2="1010" y2="560" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff4f9a"/>
+      <stop offset="0.5" stop-color="#a855f7"/>
+      <stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+    <filter id="blur"><feGaussianBlur stdDeviation="55"/></filter>
+  </defs>
+  <rect width="1200" height="630" fill="url(#background)"/>
+  <circle cx="1020" cy="80" r="210" fill="#a855f7" opacity="0.25" filter="url(#blur)"/>
+  <circle cx="190" cy="570" r="250" fill="#ff4f9a" opacity="0.18" filter="url(#blur)"/>
+  <rect x="72" y="74" width="1056" height="482" rx="40" fill="#fff" fill-opacity="0.06" stroke="#fff" stroke-opacity="0.14"/>
+  <circle cx="188" cy="218" r="96" fill="url(#accent)"/>
+  <path d="M154 202v31a34 34 0 0 0 68 0v-31M188 257v23M160 287h56" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="15"/>
+  <text x="330" y="190" fill="#f9a8d4" font-family="'Noto Sans Thai', 'Arial', sans-serif" font-size="32" font-weight="700">ชัวร์รถ</text>
+  <text x="330" y="315" fill="#fff" font-family="'Noto Sans Thai', 'Arial', sans-serif" font-size="92" font-weight="800">คารารถ</text>
+  <text x="334" y="382" fill="#cbd5e1" font-family="'Noto Sans Thai', 'Arial', sans-serif" font-size="30">ร้องคาราโอเกะออนไลน์ด้วยกัน</text>
+  <text x="334" y="468" fill="#94a3b8" font-family="Arial, sans-serif" font-size="22" letter-spacing="2">TV PLAYER  •  MOBILE REMOTE  •  YOUTUBE</text>
+</svg>

@@ -57,12 +57,8 @@ export function buildPageMetadata(locale: AppLocale, t: SeoTranslations): Metada
         authors: [{ name: CREATOR_LEGAL_NAME, url: CREATOR_GITHUB_URL }],
         creator: CREATOR_LEGAL_NAME,
         icons: {
-            icon: [
-                { url: '/icons/icon-32.png', sizes: '32x32', type: 'image/png' },
-                { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-                { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-            ],
-            apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+            icon: [{ url: '/icons/surerod-logo.svg', sizes: 'any', type: 'image/svg+xml' }],
+            apple: [{ url: '/icons/surerod-logo.svg', sizes: 'any', type: 'image/svg+xml' }],
         },
         formatDetection: {
             telephone: false,
@@ -81,7 +77,7 @@ export function buildPageMetadata(locale: AppLocale, t: SeoTranslations): Metada
             siteName: t.siteName,
             images: [
                 {
-                    url: '/og-image.png',
+                    url: '/og-image.svg',
                     width: 1200,
                     height: 630,
                     alt: t.ogImageAlt,
@@ -92,7 +88,7 @@ export function buildPageMetadata(locale: AppLocale, t: SeoTranslations): Metada
             card: 'summary_large_image',
             title: t.title,
             description: t.description,
-            images: ['/og-image.png'],
+            images: ['/og-image.svg'],
         },
         robots: {
             index: true,

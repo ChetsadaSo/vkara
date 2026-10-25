@@ -82,7 +82,7 @@ export default {
     'youtubePage.queueBadgeLabel': 'Queue, {count} songs',
     'youtubePage.nowPlaying': 'Now playing',
     'youtubePage.layout': 'Device mode',
-    'youtubePage.selectLayoutMode': 'Using vkara on',
+    'youtubePage.selectLayoutMode': 'Using คารารถ on',
     'youtubePage.layoutAuto': 'Automatic',
     'youtubePage.layoutAutoDesc': 'Phone → remote. Large screen → TV (full-screen video).',
     'youtubePage.layoutRemote': 'Mobile · Remote',
@@ -437,8 +437,8 @@ export default {
     'sharedPlaylist.itemCount': '{count} songs',
     'sharedPlaylist.noItems': 'This playlist has no songs yet.',
     'sharedPlaylist.unknownChannel': 'Unknown channel',
-    'sharedPlaylist.openApp': 'Open vkara',
-    'sharedPlaylist.backToApp': 'Back to vkara',
+    'sharedPlaylist.openApp': 'Open คารารถ',
+    'sharedPlaylist.backToApp': 'Back to คารารถ',
     'sharedPlaylist.queueAll': 'Add all to queue',
     'sharedPlaylist.permissionView': 'View only',
     'sharedPlaylist.permissionEdit': 'Can edit',
@@ -527,11 +527,11 @@ export default {
     'credit.bylinePrefix': 'Made by',
     'credit.tagline': 'Made with love ❤️',
 
-    'seo.title': 'vkara - Sing karaoke together online',
+    'seo.title': 'คารารถ - Sing karaoke together online',
     'seo.description':
-        'vkara is a free online karaoke app. Create a room, invite friends, and sing together anytime with YouTube videos.',
+        'คารารถ is a free online karaoke app. Create a room, invite friends, and sing together anytime with YouTube videos.',
     'seo.keywords':
-        'online karaoke,sing together,karaoke app,YouTube karaoke,karaoke room,group karaoke,vkara',
-    'seo.siteName': 'vkara',
-    'seo.ogImageAlt': 'VKara — karaoke room in the browser',
+        'online karaoke,sing together,karaoke app,YouTube karaoke,karaoke room,group karaoke,คารารถ',
+    'seo.siteName': 'คารารถ',
+    'seo.ogImageAlt': 'คารารถ — karaoke room in the browser',
 } as const;

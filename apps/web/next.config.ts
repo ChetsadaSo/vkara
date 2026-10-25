@@ -63,15 +63,20 @@ const nextConfig: NextConfig = {
     },
     async redirects() {
         return [
+            {
+                source: '/favicon.ico',
+                destination: '/icons/surerod-logo.svg',
+                permanent: false,
+            },
             // iOS Safari requests these at the site root (bypasses i18n middleware due to `.` in path).
             {
                 source: '/apple-touch-icon.png',
-                destination: '/icons/apple-touch-icon.png',
+                destination: '/icons/surerod-logo.svg',
                 permanent: false,
             },
             {
                 source: '/apple-touch-icon-precomposed.png',
-                destination: '/icons/apple-touch-icon.png',
+                destination: '/icons/surerod-logo.svg',
                 permanent: false,
             },
         ];

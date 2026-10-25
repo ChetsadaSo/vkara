@@ -85,7 +85,7 @@ function launch() {
     // surface the error UI so OK-to-retry works.
     clearTimeout(handoffTimer);
     handoffTimer = setTimeout(function () {
-        showError('vkara is taking too long to load.');
+        showError('คารารถ is taking too long to load.');
     }, HANDOFF_TIMEOUT_MS);
 
     // Cache-bust the HTML document: the Tizen app's private browser cache

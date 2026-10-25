@@ -14,7 +14,7 @@ describe('llms.txt route content', () => {
             apiOrigin: 'https://api.test',
         });
 
-        expect(text.startsWith('# vkara')).toBe(true);
+        expect(text.startsWith('# คารารถ')).toBe(true);
         expect(text).toContain('**App origin:** https://app.test');
         expect(text).toContain('**API origin:** https://api.test');
         expect(text).toContain('**Factory base:** https://api.test/url-commands');

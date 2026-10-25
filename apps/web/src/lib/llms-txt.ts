@@ -58,11 +58,11 @@ export function buildLlmsTxtContent({ appOrigin, apiOrigin }: LlmsTxtOrigins): s
     const factory = `${api}/url-commands`;
     const llmsUrl = `${app}/llms.txt`;
 
-    return `# vkara
+    return `# คารารถ
 
 > Shared karaoke rooms: one TV or laptop is the player, phones are remotes. No account. Guests scan a QR or type a 4-digit room code. Optional URL commands and an HTTP factory exist for power users and AI agents only.
 
-vkara is a party app. Keep the guest path short: open the site, create or join, search, add a song. Do not ask non-technical people to edit query strings, mint tokens, or open MCP tools.
+คารารถ is a party app. Keep the guest path short: open the site, create or join, search, add a song. Do not ask non-technical people to edit query strings, mint tokens, or open MCP tools.
 
 ## This deployment
 
