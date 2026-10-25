@@ -5,23 +5,8 @@
             "id": "music",
             "suggestLocales": ["th", "en"],
             "playlists": [
-                "https://www.youtube.com/watch?v=HX3UcwUYMjM&list=PLRH1bes7ddmWZCJsf02s3WLhtMV2dXbWO"
-            ]
-        },
-        {
-            "id": "karaoke",
-            "suggestLocales": ["th", "en"],
-            "playlists": [
-                "https://www.youtube.com/watch?v=B4_ooSM3HDw&list=PLRH1bes7ddmVMYRkmPNJY4lFZsGlAAXbC",
-                "https://www.youtube.com/watch?v=sT49aWnNDpA&list=PLRH1bes7ddmVp0Cpe2OWJxK6zqA2h8CrD",
-                "https://www.youtube.com/watch?v=EmE4Fc67IIM&list=PLRH1bes7ddmWyHL0CVqETM7p3mVwdFXFx"
-            ]
-        },
-        {
-            "id": "karaoke",
-            "suggestLocales": ["en", "th"],
-            "playlists": [
-                "https://www.youtube.com/watch?v=o71_MatpYV0&list=PLRH1bes7ddmWO-sNw14I-FxKKvxMujKoc"
+                "https://www.youtube.com/playlist?list=PL4QNnZJr8sRPBDlr3IIOlQjn0s99efDYG",
+                "https://www.youtube.com/playlist?list=PLfvoLC68l41l3xONL6zGJhrQC423tEYlJ"
             ]
         }
     ]

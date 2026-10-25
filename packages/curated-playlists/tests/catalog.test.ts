@@ -48,14 +48,31 @@ const duplicateIdFile: CuratedPlaylistsFile = {
     ],
 };
 
+const retiredVietnamesePlaylistIds = [
+    'PLRH1bes7ddmWZCJsf02s3WLhtMV2dXbWO',
+    'PLRH1bes7ddmVMYRkmPNJY4lFZsGlAAXbC',
+    'PLRH1bes7ddmVp0Cpe2OWJxK6zqA2h8CrD',
+    'PLRH1bes7ddmWyHL0CVqETM7p3mVwdFXFx',
+    'PLRH1bes7ddmWO-sNw14I-FxKKvxMujKoc',
+];
+
 describe('loadCatalogs', () => {
+    it('does not ship retired Vietnamese starter playlists', () => {
+        const playlistUrls = loadCatalogs().flatMap((catalog) => catalog.playlists);
+
+        for (const playlistId of retiredVietnamesePlaylistIds) {
+            expect(playlistUrls.some((url) => url.includes(playlistId))).toBe(false);
+        }
+    });
+
     it('loads shipped curated starters from playlists.json', () => {
         const catalogs = loadCatalogs();
         const karaoke = catalogs.find((catalog) => catalog.id === 'karaoke');
         const music = catalogs.find((catalog) => catalog.id === 'music');
-        expect(karaoke?.playlists).toHaveLength(3);
-        expect(music?.playlists).toHaveLength(1);
-        expect(music?.playlists[0]).toContain('PLRH1bes7ddmWZCJsf02s3WLhtMV2dXbWO');
+        expect(karaoke).toBeUndefined();
+        expect(music?.playlists).toHaveLength(2);
+        expect(music?.playlists[0]).toContain('PL4QNnZJr8sRPBDlr3IIOlQjn0s99efDYG');
+        expect(music?.playlists[1]).toContain('PLfvoLC68l41l3xONL6zGJhrQC423tEYlJ');
     });
 
     it('rejects invalid playlist URLs', () => {
@@ -101,17 +118,16 @@ describe('filterCatalogsByLocale', () => {
         ]);
     });
 
-    it('merges shipped duplicate karaoke rows for each UI locale', () => {
+    it('ships one vocal-first music catalog for each UI locale', () => {
         for (const locale of ['th', 'en'] as const) {
             const catalogs = filterCatalogsByLocale(loadCatalogs(), locale);
-            const karaoke = catalogs.find((catalog) => catalog.id === 'karaoke');
-            expect(catalogs.filter((catalog) => catalog.id === 'karaoke')).toHaveLength(1);
-            expect(karaoke?.playlists).toHaveLength(4);
+            expect(catalogs.map((catalog) => catalog.id)).toEqual(['music']);
+            expect(catalogs[0]?.playlists).toHaveLength(2);
         }
 
         const enKaraoke = getCuratedCatalogsForLocale('en').find(
             (catalog) => catalog.id === 'karaoke',
         );
-        expect(enKaraoke?.playlists[0]).toContain('PLRH1bes7ddmWO-sNw14I-FxKKvxMujKoc');
+        expect(enKaraoke).toBeUndefined();
     });
 });
