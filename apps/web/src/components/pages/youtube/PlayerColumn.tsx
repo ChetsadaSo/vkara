@@ -148,6 +148,7 @@ function PlayerColumnInner({
         effectiveLayoutMode !== 'remote' && !isTvPlayerIdle && Boolean(playingNow);
 
     const viewportWidth = useViewportWidth();
+    const useCompactPlayerControls = viewportWidth > 0 && viewportWidth < 520;
     const isNarrowViewport = viewportWidth > 0 && viewportWidth < TV_MIN_WIDTH_PX;
     const needsModeRecovery =
         effectiveLayoutMode === 'player' && (isNarrowViewport || !hasFinePointer);
@@ -646,7 +647,7 @@ function PlayerColumnInner({
                         <Button
                             type="button"
                             variant="secondary"
-                            size={hasFinePointer ? 'sm' : 'default'}
+                            size={useCompactPlayerControls || hasFinePointer ? 'icon' : 'default'}
                             className="rounded-full border-0 bg-black/55 text-white shadow-md backdrop-blur-sm hover:bg-black/75"
                             onClick={handleOpenQueue}
                             onMouseEnter={onSettingsPrefetch}
@@ -654,14 +655,14 @@ function PlayerColumnInner({
                             aria-label={t('openQueue')}
                         >
                             <ListVideo className="h-5 w-5" />
-                            <span>{t('openQueue')}</span>
+                            {!useCompactPlayerControls ? <span>{t('openQueue')}</span> : null}
                         </Button>
                     )}
                     {showPlayerFullscreenButton && (
                         <Button
                             type="button"
                             variant="secondary"
-                            size={hasFinePointer ? 'icon' : 'default'}
+                            size={useCompactPlayerControls || hasFinePointer ? 'icon' : 'default'}
                             className="rounded-full border-0 bg-black/55 text-white shadow-md backdrop-blur-sm hover:bg-black/75"
                             onClick={handleToggleFullscreen}
                             aria-label={t(isFullscreen ? 'exitFullscreen' : 'fullscreen')}
@@ -671,7 +672,7 @@ function PlayerColumnInner({
                             ) : (
                                 <Maximize2 className="h-5 w-5" />
                             )}
-                            {!hasFinePointer ? (
+                            {!hasFinePointer && !useCompactPlayerControls ? (
                                 <span>{t(isFullscreen ? 'exitFullscreen' : 'fullscreen')}</span>
                             ) : null}
                         </Button>
