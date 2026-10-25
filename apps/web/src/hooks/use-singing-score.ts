@@ -30,7 +30,9 @@ type AudioContextWithState = AudioContext & {
     resume?: () => Promise<void>;
 };
 
-const MAX_SAMPLES = 20_000;
+// At the analyser's requestAnimationFrame cadence this covers roughly 16
+// minutes, matching the package's 15-minute reference safety bound.
+const MAX_SAMPLES = 60_000;
 
 type StoppableMediaStream = {
     getTracks: () => Array<{ stop: () => void }>;

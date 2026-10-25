@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
-import { Settings } from 'lucide-react';
+import { ListVideo, Settings } from 'lucide-react';
 import { LayoutGroup } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -57,6 +57,7 @@ type PlayerColumnProps = {
     effectiveLayoutMode: YouTubeStoreLayoutMode;
     isTvViewport: boolean;
     hasFinePointer: boolean;
+    onOpenQueueAction: () => void;
     onOpenSettingsAction: () => void;
     onSettingsPrefetchAction?: () => void;
 };
@@ -65,6 +66,7 @@ function PlayerColumnInner({
     effectiveLayoutMode,
     isTvViewport,
     hasFinePointer,
+    onOpenQueueAction,
     onOpenSettingsAction,
     onSettingsPrefetchAction: onSettingsPrefetch,
 }: PlayerColumnProps) {
@@ -135,6 +137,8 @@ function PlayerColumnInner({
     const isBothIdleLayout = effectiveLayoutMode === 'both' && isTvIdle;
     const showPlayerSettingsButton =
         effectiveLayoutMode === 'player' && !isTvPlayerIdle && hasFinePointer;
+    const showPlayerQueueButton =
+        effectiveLayoutMode === 'player' && !isTvPlayerIdle && Boolean(roomId);
 
     const viewportWidth = useViewportWidth();
     const isNarrowViewport = viewportWidth > 0 && viewportWidth < TV_MIN_WIDTH_PX;
@@ -593,8 +597,23 @@ function PlayerColumnInner({
                 )}
             </div>
 
-            {showPlayerSettingsButton && (
-                <div className="player-settings-button pointer-events-auto absolute right-[max(var(--safe-right),0.375rem)] top-safe-offset z-20">
+            {(showPlayerQueueButton || showPlayerSettingsButton) && (
+                <div className="pointer-events-auto absolute right-[max(var(--safe-right),0.375rem)] top-safe-offset z-20 flex items-center gap-2">
+                    {showPlayerQueueButton && (
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            size={hasFinePointer ? 'sm' : 'default'}
+                            className="rounded-full border-0 bg-black/55 text-white shadow-md backdrop-blur-sm hover:bg-black/75"
+                            onClick={onOpenQueueAction}
+                            onMouseEnter={onSettingsPrefetch}
+                            onFocus={onSettingsPrefetch}
+                            aria-label={t('openQueue')}
+                        >
+                            <ListVideo className="h-5 w-5" />
+                            <span>{t('openQueue')}</span>
+                        </Button>
+                    )}
                     <Button
                         type="button"
                         variant="secondary"

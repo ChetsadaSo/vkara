@@ -1,6 +1,6 @@
 # Browser-local singing score MVP
 
-**Status:** Proposed — awaiting approval before implementation changes
+**Status:** Implemented and deployed in `kararod-159c271`; exact reference catalog remains disabled
 
 ## Intent
 
@@ -11,9 +11,9 @@
 
 - เปิดใช้คะแนนจากหน้า Settings ของมือถือเมื่อผู้ร้องกดเริ่มเอง
 - วิเคราะห์ pitch และ timing ใน browser ด้วย Web Audio ที่มีอยู่แล้ว
-- แสดงคะแนนรวม, ความตรงคีย์ และความตรงจังหวะหลังร้องจบ
-- ใช้เฉพาะเพลงที่มี reference melody ที่ตรวจสอบสิทธิ์แล้ว
-- เก็บสถิติว่าเพลงใดถูกเปิดร้องบ่อยเพื่อทำเพลงแนะนำในงานถัดไป โดยไม่เก็บเสียง
+- แสดงคะแนนรวม, ความคงที่ของเสียง และช่วงที่ร้องหลังร้องจบ
+- ใช้ reference melody ที่ตรวจสอบสิทธิ์แล้วเมื่อมีข้อมูล; เพลงทั่วไปใช้ basic performance fallback
+- เก็บสถิติว่าเพลงใดถูกเปิดร้องบ่อยเพื่อทำเพลงแนะนำในงานถัดไปเป็นงานถัดไป โดยไม่เก็บเสียง
 
 ## Non-goals
 
@@ -34,8 +34,8 @@
 
 ## Approaches considered
 
-1. **Browser-local score with manual reference catalog — selected.** ใช้โค้ดที่มีอยู่,
-   เบาและรักษาความเป็นส่วนตัว แต่ต้องเตรียมโน้ตอ้างอิงเป็นรายเพลง
+1. **Browser-local score with reference-first/fallback modes — selected.** ใช้โค้ดที่มีอยู่,
+   เบาและรักษาความเป็นส่วนตัว; exact melody accuracy ใช้เฉพาะ catalog ที่อนุมัติ ส่วนเพลงทั่วไปได้คะแนนพื้นฐานทันที
 2. **AI/server scoring — not selected.** เพิ่มค่าใช้จ่าย, latency และความเสี่ยงด้าน
    ข้อมูลเสียง โดยไม่จำเป็นสำหรับคะแนน MVP
 3. **สร้าง reference จาก YouTube อัตโนมัติ — not selected.** เข้าถึงเสียงจาก
@@ -45,7 +45,8 @@
 
 - แสดงคะแนนหลักบนมือถือของคนร้องก่อน; TV ไม่ต้องรับเสียงหรือคะแนนใน MVP
 - ขอ microphone permission หลังผู้ร้องกด `เริ่มให้คะแนน` เท่านั้น
-- เพลงไม่มี reference แสดง `ยังไม่รองรับคะแนน` และเล่นเพลงต่อได้ปกติ
+- เพลงไม่มี reference แสดง `ใช้คะแนนพื้นฐานได้ทันที`; วัดความคงที่ของเสียงและ coverage
+  ไม่อ้างว่าเป็นความแม่นของเมโลดี้ และเล่นเพลงต่อได้ปกติ
 - Reference catalog อยู่นอก public/static directory และเปิดด้วย API/web feature flags
 - สถิติเพลงยอดนิยมใช้ event ตอนเพลงเริ่มเล่น นับแบบไม่เก็บชื่อบุคคลหรือเสียง
 
@@ -61,11 +62,14 @@ YouTube Embed ไม่สามารถส่ง audio เข้า Web Audio 
 - เปิด flag แล้วมือถือเห็นแผงคะแนน; ปิด flag แล้ว UI/API ไม่กระทบระบบเดิม
 - เพลงที่มี reference เริ่ม/หยุดไมค์และคืนคะแนน finite ได้
 - ปฏิเสธสิทธิ์ไมค์หรือ refresh แล้ว stream/audio context ถูกปิด
-- เพลงที่ไม่มี reference ไม่ขอสิทธิ์ไมค์และไม่ทำให้ playback เสีย
+- เพลงที่ไม่มี reference ใช้ fallback ได้เมื่อเพลงกำลังเล่นและมี duration; ไม่ขอสิทธิ์ไมค์จนกดเริ่ม
+  และไม่ทำให้ playback เสีย
 - มี test สำหรับ reference, pitch/timing score, permission failure และ feature flag
-- Production ยังไม่เปิดจนกว่าจะมี reference melody ที่อนุมัติและทดสอบบนมือถือจริง
+- Production เปิดเฉพาะ web fallback; API/catalog และ vocal worker ยังคงปิดจนกว่าจะมี
+  reference melody ที่อนุมัติและทดสอบบนมือถือจริง
 
-## Approval needed
+## Release note
 
-อนุมัติ scope นี้ก่อน แล้วจึงทำ implementation plan และแก้โค้ดบน branch แยกจาก
-`codex/release-oracle`.
+Implementation and Oracle deployment are complete. The production release keeps the
+API reference catalog, AI vocal separation, remote WebRTC audio, and popularity
+aggregation deferred.

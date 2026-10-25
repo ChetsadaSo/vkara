@@ -5,6 +5,7 @@ export const MIN_PITCH_CONFIDENCE = 0.5;
 const MAX_LATENCY_MS = 1_000;
 const TIMING_GRACE_MS = 80;
 const TIMING_FALLOFF_MS = 300;
+const PERFORMANCE_SAMPLE_WINDOW_MS = 100;
 
 export type ReferenceMelodySource = 'rights-confirmed-midi' | 'rights-confirmed-manual';
 
@@ -174,6 +175,32 @@ function getCoveredDurationMs(samples: readonly PitchSample[], durationMs: numbe
     return Math.round(clamp(last - first, 0, durationMs));
 }
 
+function getVoicedCoverageDurationMs(samples: readonly PitchSample[], durationMs: number): number {
+    if (durationMs <= 0) return 0;
+
+    const inRange = samples.filter((sample) => sample.atMs >= 0 && sample.atMs < durationMs);
+    if (inRange.length === 0) return 0;
+
+    let coveredDuration = 0;
+    let intervalStart = inRange[0]?.atMs ?? 0;
+    let intervalEnd = Math.min(durationMs, intervalStart + PERFORMANCE_SAMPLE_WINDOW_MS);
+
+    for (const sample of inRange.slice(1)) {
+        const sampleStart = sample.atMs;
+        const sampleEnd = Math.min(durationMs, sampleStart + PERFORMANCE_SAMPLE_WINDOW_MS);
+        if (sampleStart > intervalEnd) {
+            coveredDuration += intervalEnd - intervalStart;
+            intervalStart = sampleStart;
+            intervalEnd = sampleEnd;
+        } else {
+            intervalEnd = Math.max(intervalEnd, sampleEnd);
+        }
+    }
+
+    coveredDuration += intervalEnd - intervalStart;
+    return Math.round(clamp(coveredDuration, 0, durationMs));
+}
+
 export function scoreSinging(
     reference: ReferenceMelody,
     samples: readonly PitchSample[],
@@ -236,9 +263,12 @@ export function scoreVocalPerformance(
         .map((sample) => validSample(sample, 0))
         .filter((sample): sample is PitchSample => sample !== null)
         .sort((left, right) => left.atMs - right.atMs);
-    const coveredDuration = getCoveredDurationMs(validSamples, safeDurationMs);
+    const inRangeSamples = validSamples.filter(
+        (sample) => sample.atMs >= 0 && sample.atMs < safeDurationMs,
+    );
+    const coveredDuration = getVoicedCoverageDurationMs(inRangeSamples, safeDurationMs);
 
-    const pitchScores = validSamples.map((sample) => {
+    const pitchScores = inRangeSamples.map((sample) => {
         const midi = frequencyToMidi(sample.frequencyHz);
         if (midi === null) return 0;
         const centsFromNearestNote = Math.abs(midi - Math.round(midi)) * 100;

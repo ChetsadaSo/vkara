@@ -258,7 +258,9 @@ export function SingingScorePanel() {
                                             {formatSingingScorePercent(score.result.pitchAccuracy)}
                                         </p>
                                         <p className="text-[11px] text-muted-foreground">
-                                            {t('pitchAccuracy')}
+                                            {score.result.mode === 'performance'
+                                                ? t('vocalStability')
+                                                : t('pitchAccuracy')}
                                         </p>
                                     </div>
                                     <div>
@@ -266,7 +268,9 @@ export function SingingScorePanel() {
                                             {formatSingingScorePercent(score.result.timingAccuracy)}
                                         </p>
                                         <p className="text-[11px] text-muted-foreground">
-                                            {t('timingAccuracy')}
+                                            {score.result.mode === 'performance'
+                                                ? t('coverageAccuracy')
+                                                : t('timingAccuracy')}
                                         </p>
                                     </div>
                                 </div>

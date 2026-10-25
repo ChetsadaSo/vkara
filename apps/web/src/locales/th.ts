@@ -398,7 +398,7 @@ export default {
 
     'singingScore.title': 'คะแนนการร้อง',
     'singingScore.description':
-        'ใช้ไมโครโฟนในเครื่องเพื่อเปรียบเทียบระดับเสียงและจังหวะกับทำนองอ้างอิงที่ได้รับอนุญาต',
+        'ใช้ไมโครโฟนในเครื่องเพื่อวัดความคงที่ของเสียงและช่วงที่ร้อง หรือเทียบกับทำนองอ้างอิงเมื่อมีข้อมูล',
     'singingScore.noRoom': 'เข้าร่วมห้องและเริ่มเพลงก่อนใช้ระบบให้คะแนนการร้อง',
     'singingScore.loadingReference': 'กำลังตรวจสอบทำนองอ้างอิง…',
     'singingScore.unsupportedTitle': 'เพลงนี้ยังให้คะแนนไม่ได้',
@@ -426,6 +426,8 @@ export default {
     'singingScore.overall': 'รวม',
     'singingScore.pitchAccuracy': 'ระดับเสียง',
     'singingScore.timingAccuracy': 'จังหวะ',
+    'singingScore.vocalStability': 'ความคงที่ของเสียง',
+    'singingScore.coverageAccuracy': 'ช่วงที่ร้อง',
     'singingScore.coverage': 'ร้องครอบคลุม {percent} ของเพลง',
     'singingScore.performanceResultHint':
         'คะแนนนี้วัดความคงที่ของเสียงและช่วงเวลาที่ร้อง ไม่ใช่ความแม่นของเมโลดี้',

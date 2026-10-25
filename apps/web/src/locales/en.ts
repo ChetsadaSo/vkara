@@ -409,7 +409,7 @@ export default {
 
     'singingScore.title': 'Singing score',
     'singingScore.description':
-        'Use your microphone locally to compare pitch and timing with an approved melody reference.',
+        'Use your microphone locally to measure vocal stability and coverage, or compare against an approved melody reference when available.',
     'singingScore.noRoom': 'Join a room and start a song to use singing score.',
     'singingScore.loadingReference': 'Checking for a melody reference…',
     'singingScore.unsupportedTitle': 'Score unavailable for this song',
@@ -439,6 +439,8 @@ export default {
     'singingScore.overall': 'Overall',
     'singingScore.pitchAccuracy': 'Pitch',
     'singingScore.timingAccuracy': 'Timing',
+    'singingScore.vocalStability': 'Vocal stability',
+    'singingScore.coverageAccuracy': 'Coverage',
     'singingScore.coverage': '{percent} of the song covered',
     'singingScore.performanceResultHint':
         'This measures vocal stability and coverage, not melody accuracy.',

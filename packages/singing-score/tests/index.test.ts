@@ -186,4 +186,28 @@ describe('scoreVocalPerformance', () => {
         expect(short.coveredDurationMs).toBeLessThan(full.coveredDurationMs);
         expect(short.overall).toBeLessThan(full.overall);
     });
+
+    it('does not treat a silent gap between two samples as sung coverage', () => {
+        const result = scoreVocalPerformance(
+            [
+                { atMs: 0, frequencyHz: 261.625565, confidence: 1 },
+                { atMs: 3_900, frequencyHz: 261.625565, confidence: 1 },
+            ],
+            4_000,
+        );
+
+        expect(result.coveredDurationMs).toBeLessThan(1_000);
+        expect(result.overall).toBeLessThan(80);
+    });
+
+    it('ignores valid-looking samples outside the video duration', () => {
+        const result = scoreVocalPerformance(
+            [{ atMs: 5_000, frequencyHz: 261.625565, confidence: 1 }],
+            4_000,
+        );
+
+        expect(result.pitchAccuracy).toBe(0);
+        expect(result.coveredDurationMs).toBe(0);
+        expect(result.overall).toBe(0);
+    });
 });

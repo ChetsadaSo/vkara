@@ -5,6 +5,11 @@ services:
             # API's YouTube embed-origin checks behind the Cloudflare tunnel.
             NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
             PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:3000}
+            # Keep server-side reference and audio-processing routes disabled in
+            # the public Oracle deployment. The browser fallback is build-time
+            # only and does not need either server feature.
+            VKARA_SINGING_SCORE: 'false'
+            VKARA_VOCAL_SEPARATION: 'false'
 
     vkara_tunnel:
         container_name: vkara-karaoke-tunnel

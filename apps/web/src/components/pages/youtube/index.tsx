@@ -76,11 +76,9 @@ export default function YoutubePlayerPage() {
             if (!state.lastMessage) {
                 return;
             }
-            useYouTubeStore
-                .getState()
-                .handleServerMessage(state.lastMessage, t_Toast, {
-                    isTvLayout: isTvLayoutRef.current,
-                });
+            useYouTubeStore.getState().handleServerMessage(state.lastMessage, t_Toast, {
+                isTvLayout: isTvLayoutRef.current,
+            });
         });
     }, [t_Toast]);
 
@@ -91,10 +89,18 @@ export default function YoutubePlayerPage() {
         prevLayoutMode.current = effectiveLayoutMode;
     }, [effectiveLayoutMode, setCurrentTab]);
 
-    const openSettingsPanel = () => {
+    const openRemotePanel = (tab: 'queue' | 'settings') => {
         prefetchRemoteShell();
         setShowRemotePanel(true);
-        setCurrentTab('settings');
+        setCurrentTab(tab);
+    };
+
+    const openQueuePanel = () => {
+        openRemotePanel('queue');
+    };
+
+    const openSettingsPanel = () => {
+        openRemotePanel('settings');
     };
 
     const isRemoteOnly = effectiveLayoutMode === 'remote';
@@ -139,6 +145,7 @@ export default function YoutubePlayerPage() {
                             effectiveLayoutMode={effectiveLayoutMode}
                             isTvViewport={isTvViewport}
                             hasFinePointer={hasFinePointer}
+                            onOpenQueueAction={openQueuePanel}
                             onOpenSettingsAction={openSettingsPanel}
                             onSettingsPrefetchAction={prefetchRemoteShell}
                         />
