@@ -148,7 +148,8 @@ function PlayerColumnInner({
     const isNarrowViewport = viewportWidth > 0 && viewportWidth < TV_MIN_WIDTH_PX;
     const needsModeRecovery =
         effectiveLayoutMode === 'player' && (isNarrowViewport || !hasFinePointer);
-    const showRecoveryModeBar = needsModeRecovery && (isTvPlayerIdle || Boolean(playingNow));
+    const showRecoveryModeBar =
+        needsModeRecovery && !isFullscreen && (isTvPlayerIdle || Boolean(playingNow));
     const showCornerTvSwitch =
         isTvPlayerIdle && hasFinePointer && !isNarrowViewport && !needsModeRecovery;
 
