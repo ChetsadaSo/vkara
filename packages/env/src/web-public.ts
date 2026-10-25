@@ -23,6 +23,7 @@ export function webPublicEnv() {
             NEXT_PUBLIC_CLOUDFLARE_WEB_ANALYTICS_TOKEN: z.string().optional(),
             NEXT_PUBLIC_VKARA_EXPERIMENTS: z.string().optional(),
             NEXT_PUBLIC_VKARA_VOCAL_SEPARATION: z.string().optional(),
+            NEXT_PUBLIC_VKARA_SINGING_SCORE: z.string().optional(),
             /** Browser Sentry DSN (public). Project: vkara-web. */
             NEXT_PUBLIC_SENTRY_DSN: z.string().url().optional(),
             NEXT_PUBLIC_SENTRY_ENVIRONMENT: z.string().min(1).optional(),
@@ -42,6 +43,7 @@ export function webPublicEnv() {
                 process.env.NEXT_PUBLIC_CLOUDFLARE_WEB_ANALYTICS_TOKEN,
             NEXT_PUBLIC_VKARA_EXPERIMENTS: process.env.NEXT_PUBLIC_VKARA_EXPERIMENTS,
             NEXT_PUBLIC_VKARA_VOCAL_SEPARATION: process.env.NEXT_PUBLIC_VKARA_VOCAL_SEPARATION,
+            NEXT_PUBLIC_VKARA_SINGING_SCORE: process.env.NEXT_PUBLIC_VKARA_SINGING_SCORE,
             NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
             NEXT_PUBLIC_SENTRY_ENVIRONMENT: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT,
             NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE: process.env.NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE,

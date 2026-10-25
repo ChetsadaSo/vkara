@@ -19,6 +19,10 @@ export function serverEnv() {
             VKARA_VOCAL_MAX_ACTIVE_JOBS: z.coerce.number().int().positive().optional(),
             VKARA_VOCAL_MAX_STORAGE_BYTES: z.coerce.number().int().positive().optional(),
             VKARA_VOCAL_STORAGE_DIR: z.string().optional(),
+            VKARA_SINGING_SCORE: z.string().optional(),
+            VKARA_SINGING_REFERENCE_CATALOG_PATH: z.string().optional(),
+            VKARA_SINGING_MAX_REFERENCE_NOTES: z.coerce.number().int().positive().optional(),
+            VKARA_SINGING_MAX_REFERENCE_DURATION_MS: z.coerce.number().int().positive().optional(),
         },
         runtimeEnv: {
             NODE_ENV: process.env.NODE_ENV,
@@ -32,6 +36,11 @@ export function serverEnv() {
             VKARA_VOCAL_MAX_ACTIVE_JOBS: process.env.VKARA_VOCAL_MAX_ACTIVE_JOBS,
             VKARA_VOCAL_MAX_STORAGE_BYTES: process.env.VKARA_VOCAL_MAX_STORAGE_BYTES,
             VKARA_VOCAL_STORAGE_DIR: process.env.VKARA_VOCAL_STORAGE_DIR,
+            VKARA_SINGING_SCORE: process.env.VKARA_SINGING_SCORE,
+            VKARA_SINGING_REFERENCE_CATALOG_PATH: process.env.VKARA_SINGING_REFERENCE_CATALOG_PATH,
+            VKARA_SINGING_MAX_REFERENCE_NOTES: process.env.VKARA_SINGING_MAX_REFERENCE_NOTES,
+            VKARA_SINGING_MAX_REFERENCE_DURATION_MS:
+                process.env.VKARA_SINGING_MAX_REFERENCE_DURATION_MS,
         },
         emptyStringAsUndefined: true,
         skipValidation: envSkipValidation(),

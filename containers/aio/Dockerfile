@@ -15,6 +15,7 @@ COPY packages/cache-redis/package.json ./packages/cache-redis/package.json
 COPY packages/validators/package.json ./packages/validators/package.json
 COPY packages/youtube/package.json ./packages/youtube/package.json
 COPY packages/room/package.json ./packages/room/package.json
+COPY packages/singing-score/package.json ./packages/singing-score/package.json
 COPY packages/tiktok/package.json ./packages/tiktok/package.json
 COPY packages/personalization/package.json ./packages/personalization/package.json
 COPY packages/curated-playlists/package.json ./packages/curated-playlists/package.json
@@ -32,6 +33,7 @@ RUN bun install --frozen-lockfile \
     --filter '@vkara/url-commands' \
     --filter '@vkara/youtube' \
     --filter '@vkara/room' \
+    --filter '@vkara/singing-score' \
     --filter '@vkara/tiktok' \
     --filter '@vkara/personalization' \
     --filter '@vkara/curated-playlists' \
@@ -46,6 +48,7 @@ COPY packages/validators ./packages/validators
 COPY packages/url-commands ./packages/url-commands
 COPY packages/youtube ./packages/youtube
 COPY packages/room ./packages/room
+COPY packages/singing-score ./packages/singing-score
 COPY packages/tiktok ./packages/tiktok
 
 ENV NODE_ENV=production
@@ -80,8 +83,10 @@ ENV NEXT_PUBLIC_VKARA_EXPERIMENTS=0
 
 ARG NEXT_PUBLIC_TIKTOK_API_URL
 ARG NEXT_PUBLIC_VKARA_VOCAL_SEPARATION
+ARG NEXT_PUBLIC_VKARA_SINGING_SCORE
 ENV NEXT_PUBLIC_TIKTOK_API_URL=${NEXT_PUBLIC_TIKTOK_API_URL}
 ENV NEXT_PUBLIC_VKARA_VOCAL_SEPARATION=${NEXT_PUBLIC_VKARA_VOCAL_SEPARATION:-0}
+ENV NEXT_PUBLIC_VKARA_SINGING_SCORE=${NEXT_PUBLIC_VKARA_SINGING_SCORE:-0}
 
 ARG TURBO_TEAM
 ENV TURBO_TEAM=${TURBO_TEAM}

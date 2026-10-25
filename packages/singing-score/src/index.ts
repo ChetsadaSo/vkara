@@ -79,11 +79,8 @@ export function parseReferenceMelody(input: unknown): ReferenceMelody | null {
     if (input.version !== 1 || input.rightsConfirmed !== true) return null;
     if (!isBoundedString(input.id, 128) || !isBoundedString(input.videoId, 128)) return null;
     if (!/^[a-zA-Z0-9_-]+$/.test(input.videoId)) return null;
-    if (
-        !isFiniteInteger(input.durationMs) ||
-        input.durationMs <= 0 ||
-        input.durationMs > MAX_REFERENCE_DURATION_MS
-    ) {
+    const durationMs = input.durationMs;
+    if (!isFiniteInteger(durationMs) || durationMs <= 0 || durationMs > MAX_REFERENCE_DURATION_MS) {
         return null;
     }
     if (!Array.isArray(input.notes) || input.notes.length === 0 || input.notes.length > MAX_REFERENCE_NOTES) {
@@ -94,7 +91,7 @@ export function parseReferenceMelody(input: unknown): ReferenceMelody | null {
     }
 
     const notes = input.notes
-        .map((note) => parseMelodyNote(note, input.durationMs))
+        .map((note) => parseMelodyNote(note, durationMs))
         .filter((note): note is MelodyNote => note !== null)
         .sort((left, right) => left.startMs - right.startMs || left.endMs - right.endMs);
 
@@ -104,7 +101,7 @@ export function parseReferenceMelody(input: unknown): ReferenceMelody | null {
         version: 1,
         id: input.id,
         videoId: input.videoId,
-        durationMs: input.durationMs,
+        durationMs,
         source: input.source,
         rightsConfirmed: true,
         notes,

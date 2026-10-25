@@ -19,6 +19,7 @@
         "@vkara/env": "workspace:*",
         "@vkara/redis": "workspace:*",
         "@vkara/room": "workspace:*",
+        "@vkara/singing-score": "workspace:*",
         "@vkara/tiktok": "workspace:*",
         "@vkara/url-commands": "workspace:*",
         "@vkara/validators": "workspace:*",

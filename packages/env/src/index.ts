@@ -8,6 +8,7 @@ export * from './playwright-proxy';
 export * from './redis';
 export * from './sentry';
 export * from './server';
+export * from './singing-score';
 export * from './tls';
 export * from './web-public';
 export * from './web-server';

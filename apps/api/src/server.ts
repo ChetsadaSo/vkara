@@ -18,6 +18,7 @@ import type { ServerMessage } from '@vkara/room';
 
 import {
     applyTlsInsecureRuntime,
+    getSingingScoreConfig,
     getVocalSeparationConfig,
     isExperimentsEnabled,
     parseEnvFlagValue,
@@ -43,6 +44,7 @@ import { createUserDataRepository } from '@/persistence/user-data-repository';
 import { createVocalSeparationElysia } from '@/modules/vocal-separation/routes';
 import { LocalVocalStorage } from '@/modules/vocal-separation/storage';
 import type { VocalJobRedis } from '@/modules/vocal-separation/job-store';
+import { createSingingScoreElysia } from '@/modules/singing-score/routes';
 
 const serverLogger = createContextLogger('Server');
 
@@ -191,6 +193,7 @@ export const wsServer = Sentry.withElysia(
             storage: new LocalVocalStorage(getVocalSeparationConfig(env).storageDir),
         }),
     )
+    .use(createSingingScoreElysia({ config: getSingingScoreConfig(env) }))
     .use(urlCommandsElysia)
     .use(isExperimentsEnabled(env) ? searchTiktokElysia : new Elysia())
     .get('/health', async () =>

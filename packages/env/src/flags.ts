@@ -49,6 +49,19 @@ export const FLAG_DOCS = [
         scope: 'web',
         description: 'Show the local audio vocal-separation panel in device settings.',
     },
+    {
+        name: 'VKARA_SINGING_SCORE',
+        default: false,
+        scope: 'api',
+        description:
+            'Enable the opt-in reference-melody lookup for browser-local singing scores.',
+    },
+    {
+        name: 'NEXT_PUBLIC_VKARA_SINGING_SCORE',
+        default: false,
+        scope: 'web',
+        description: 'Show the browser-local singing score panel in device settings.',
+    },
 ] as const satisfies readonly FlagDoc[];
 
 /** Non-boolean `VKARA_*` tunables (numeric config) — keep in sync with zod schemas and `.env.example`. */
@@ -107,6 +120,24 @@ export const VKARA_TUNABLE_DOCS = [
         default: '/data/vkara-vocal',
         scope: 'api',
         description: 'Private shared directory used by the API and optional vocal worker.',
+    },
+    {
+        name: 'VKARA_SINGING_REFERENCE_CATALOG_PATH',
+        default: '',
+        scope: 'api',
+        description: 'Absolute private JSON catalog path for rights-confirmed reference melodies.',
+    },
+    {
+        name: 'VKARA_SINGING_MAX_REFERENCE_NOTES',
+        default: 2_000,
+        scope: 'api',
+        description: 'Maximum notes allowed in one reference melody.',
+    },
+    {
+        name: 'VKARA_SINGING_MAX_REFERENCE_DURATION_MS',
+        default: 900_000,
+        scope: 'api',
+        description: 'Maximum duration in milliseconds for one reference melody.',
     },
 ] as const satisfies readonly FlagDoc[];
 
