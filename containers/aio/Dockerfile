@@ -72,6 +72,7 @@ COPY packages/url-commands ./packages/url-commands
 COPY packages/youtube ./packages/youtube
 COPY packages/tiktok ./packages/tiktok
 COPY packages/room ./packages/room
+COPY packages/singing-score ./packages/singing-score
 COPY packages/personalization ./packages/personalization
 COPY packages/curated-playlists ./packages/curated-playlists
 
