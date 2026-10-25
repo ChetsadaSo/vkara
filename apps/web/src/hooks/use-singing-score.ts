@@ -36,6 +36,10 @@ export function stopSingingScoreStream(stream: StoppableMediaStream | null): voi
     stream?.getTracks().forEach((track) => track.stop());
 }
 
+function closeSingingScoreContext(context: AudioContextWithState | null): void {
+    if (context && context.state !== 'closed') void context.close().catch(() => undefined);
+}
+
 export function useSingingScore({
     reference,
     startTimeMs,
@@ -87,9 +91,7 @@ export function useSingingScore({
         streamRef.current = null;
         const context = contextRef.current;
         contextRef.current = null;
-        if (context && context.state !== 'closed') {
-            void context.close().catch(() => undefined);
-        }
+        closeSingingScoreContext(context);
     }, []);
 
     const finish = useCallback(() => {
@@ -145,8 +147,10 @@ export function useSingingScore({
         samplesRef.current = [];
         setCurrentStatus('starting');
 
+        let localStream: MediaStream | null = null;
+        let localContext: AudioContextWithState | null = null;
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({
+            localStream = await navigator.mediaDevices.getUserMedia({
                 audio: {
                     echoCancellation: false,
                     noiseSuppression: false,
@@ -154,27 +158,37 @@ export function useSingingScore({
                 },
             });
             if (requestIdRef.current !== requestId || !enabledRef.current) {
-                stopSingingScoreStream(stream);
+                stopSingingScoreStream(localStream);
                 if (requestIdRef.current === requestId) setCurrentStatus('idle');
                 return;
             }
 
-            streamRef.current = stream;
-            const context = new AudioContext() as AudioContextWithState;
-            if (context.resume) await context.resume();
-            const analyser = context.createAnalyser();
+            streamRef.current = localStream;
+            localContext = new AudioContext() as AudioContextWithState;
+            contextRef.current = localContext;
+            if (localContext.resume) await localContext.resume();
+            if (requestIdRef.current !== requestId || !enabledRef.current) {
+                if (streamRef.current === localStream && contextRef.current === localContext) {
+                    releaseAudio();
+                } else {
+                    stopSingingScoreStream(localStream);
+                    closeSingingScoreContext(localContext);
+                }
+                return;
+            }
+
+            const analyser = localContext.createAnalyser();
             analyser.fftSize = 2_048;
-            const source = context.createMediaStreamSource(stream);
+            const source = localContext.createMediaStreamSource(localStream);
             source.connect(analyser);
             const buffer = new Float32Array(analyser.fftSize);
-            contextRef.current = context;
             startedAtRef.current = performance.now();
             setCurrentStatus('recording');
 
             const tick = () => {
                 if (requestIdRef.current !== requestId || statusRef.current !== 'recording') return;
                 analyser.getFloatTimeDomainData(buffer);
-                const estimate = estimatePitch(buffer, context.sampleRate);
+                const estimate = estimatePitch(buffer, localContext!.sampleRate);
                 if (estimate) {
                     samplesRef.current.push({
                         atMs:
@@ -189,7 +203,12 @@ export function useSingingScore({
             };
             animationFrameRef.current = window.requestAnimationFrame(tick);
         } catch {
-            releaseAudio();
+            if (streamRef.current === localStream || contextRef.current === localContext) {
+                releaseAudio();
+            } else {
+                stopSingingScoreStream(localStream);
+                closeSingingScoreContext(localContext);
+            }
             if (requestIdRef.current !== requestId) return;
             const message = 'microphone_denied';
             setError(message);
