@@ -362,7 +362,8 @@ export default {
         'This removes every recent search from this device. It cannot be undone.',
 
     'library.title': 'Favorites and playlists',
-    'library.description': 'Saved songs stay on this device and sync for this guest when available.',
+    'library.description':
+        'Saved songs stay on this device and sync for this guest when available.',
     'library.syncing': 'Syncing guest library…',
     'library.syncLocal': 'Device-only mode',
     'library.syncCloud': 'Synced for this guest',
@@ -391,7 +392,8 @@ export default {
     'library.shareUnavailable': 'Sharing needs server sync',
 
     'vocalSeparation.title': 'Separate vocals from a local song',
-    'vocalSeparation.description': 'Upload a song you have permission to process. YouTube is not downloaded or changed.',
+    'vocalSeparation.description':
+        'Upload a song you have permission to process. YouTube is not downloaded or changed.',
     'vocalSeparation.rights': 'I own this audio or have permission to process it',
     'vocalSeparation.chooseFile': 'Choose MP3, WAV, or FLAC',
     'vocalSeparation.process': 'Separate vocals',
@@ -413,11 +415,13 @@ export default {
     'singingScore.unsupportedTitle': 'Score unavailable for this song',
     'singingScore.unsupportedDescription':
         'This song has no rights-confirmed reference melody. Playback and karaoke still work normally.',
-    'singingScore.supportedHint': 'Microphone audio stays on this device and is not recorded or uploaded.',
+    'singingScore.supportedHint':
+        'Microphone audio stays on this device and is not recorded or uploaded.',
     'singingScore.start': 'Start scoring',
     'singingScore.stop': 'Finish and show score',
     'singingScore.recording': 'Listening locally…',
-    'singingScore.microphonePermission': 'Your browser will ask for microphone permission after you start.',
+    'singingScore.microphonePermission':
+        'Your browser will ask for microphone permission after you start.',
     'singingScore.microphoneUnsupported': 'This browser cannot analyze microphone audio.',
     'singingScore.microphoneDenied': 'Microphone access was denied. Allow it and try again.',
     'singingScore.referenceFailed': 'Could not check the melody reference.',
@@ -483,6 +487,37 @@ export default {
     'joinLobby.joinRequiredDescription':
         'Enter a room code or scan the QR code before adding songs.',
     'joinLobby.modeHint': 'Wrong device mode? Switch here to get back to the right screen.',
+
+    'gettingStarted.open': 'How it works',
+    'gettingStarted.title': 'Start with kararod in 1 minute',
+    'gettingStarted.description':
+        'Use the big screen as the TV and everyone’s phone as a song remote.',
+    'gettingStarted.roleLabel': 'Choose your device guide',
+    'gettingStarted.tvTab': 'TV / Big screen',
+    'gettingStarted.phoneTab': 'Phone / Remote',
+    'gettingStarted.tvTitle': 'Make the TV the main screen',
+    'gettingStarted.tvDescription':
+        'Open kararod on the TV or a large laptop screen, then create the room for everyone.',
+    'gettingStarted.tvStep1': 'Open kararod on the TV or big screen and tap “Create new room”.',
+    'gettingStarted.tvStep2':
+        'The TV shows a QR code and 4-digit room code — keep this screen open.',
+    'gettingStarted.tvStep3': 'Everyone scans the same QR code or enters the room code to join.',
+    'gettingStarted.phoneTitle': 'Use your phone as the remote',
+    'gettingStarted.phoneDescription':
+        'Use the phone to search, queue songs, and control playback without taking over the TV.',
+    'gettingStarted.phoneStep1':
+        'Tap “Scan QR” and scan the TV code, or enter the 4-digit room code.',
+    'gettingStarted.phoneStep2':
+        'Search YouTube for a sung or lyrics-first video, then add it to the queue.',
+    'gettingStarted.phoneStep3':
+        'Open the queue to see every song and skip when the room needs to move on.',
+    'gettingStarted.peopleTitle': 'Add friends to the same room',
+    'gettingStarted.peopleDescription':
+        'They should not create another room. They open kararod and scan the same QR code so everyone shares one queue.',
+    'gettingStarted.tipTitle': 'Switch device mode later',
+    'gettingStarted.tipDescription':
+        'Use the “Automatic / Mobile / TV” choice at the bottom to change how this device behaves.',
+    'gettingStarted.close': 'Got it',
 
     'tvLobby.title': 'Start or join a room',
     'tvLobby.subtitle': 'Create a new room for this TV, or enter a code to join an existing one.',

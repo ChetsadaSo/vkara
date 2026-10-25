@@ -17,6 +17,7 @@ import { useJoinRoom } from '@/hooks/use-join-room';
 import { useRoomSettingsStore } from '@/store/roomSettingsStore';
 
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { GettingStartedGuide } from '@/components/getting-started-guide';
 import { LayoutModeSwitch, RECOVERY_MODE_CHOICES } from '@/components/layout-mode-switch';
 import { QRScanner } from '@/components/qr-scanner';
 import { Button } from '@/components/ui/button';
@@ -82,7 +83,8 @@ export function RemoteJoinLobby({ allowCreateRoom = false }: RemoteJoinLobbyProp
     return (
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
             <div className="mx-auto flex w-full max-w-md flex-col px-4 pb-safe-offset pt-safe-offset sm:max-w-[26rem] sm:px-5">
-                <div className="mb-4 flex justify-end sm:mb-5">
+                <div className="mb-4 flex items-center justify-end gap-1 sm:mb-5">
+                    <GettingStartedGuide defaultRole={allowCreateRoom ? 'tv' : 'phone'} />
                     <LanguageSwitcher />
                 </div>
 

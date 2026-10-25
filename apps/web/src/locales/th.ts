@@ -141,7 +141,8 @@ export default {
     'voiceSearchSettings.descriptionFallback':
         'เบราว์เซอร์ไม่รองรับการค้นหาด้วยเสียงในตัว ระบบจะใช้ Whisper อัตโนมัติเมื่อพร้อมใช้งาน',
     'voiceSearchSettings.useWhisper': 'ใช้ Whisper (AI)',
-    'voiceSearchSettings.useWhisperHint': 'เหมาะกับภาษาไทยมากขึ้น อาจใช้เวลาสองสามวินาทีหลังหยุดพูด',
+    'voiceSearchSettings.useWhisperHint':
+        'เหมาะกับภาษาไทยมากขึ้น อาจใช้เวลาสองสามวินาทีหลังหยุดพูด',
 
     'experimentsSettings.sectionTitle': 'การทดลอง',
     'experimentsSettings.sectionHint': 'ฟีเจอร์ที่ยังไม่เสถียรสำหรับทดสอบเท่านั้น',
@@ -152,7 +153,8 @@ export default {
     'experimentsSettings.videoProviderHint': 'เลือกว่าจะค้นหาวิดีโอจากที่ใดบนอุปกรณ์นี้',
     'experimentsSettings.providerYoutube': 'YouTube',
     'experimentsSettings.providerTiktok': 'TikTok',
-    'experimentsSettings.tiktokVolumeHint': 'TikTok รองรับเฉพาะเปิดและปิดเสียง ไม่รองรับการปรับระดับเสียงละเอียด',
+    'experimentsSettings.tiktokVolumeHint':
+        'TikTok รองรับเฉพาะเปิดและปิดเสียง ไม่รองรับการปรับระดับเสียงละเอียด',
 
     'roomSettings.title': 'การตั้งค่าห้อง',
     'roomSettings.roomId': 'รหัสห้อง',
@@ -160,9 +162,11 @@ export default {
     'roomSettings.closeRoom': 'ปิดห้อง',
     'roomSettings.cancel': 'ยกเลิก',
     'roomSettings.confirmLeaveRoomTitle': 'คุณแน่ใจหรือไม่ว่าต้องการออกจากห้อง',
-    'roomSettings.leaveRoomWarning': 'คุณจะถูกตัดการเชื่อมต่อจากห้อง วิดีโอทั้งหมดในคิวและประวัติจะถูกล้าง',
+    'roomSettings.leaveRoomWarning':
+        'คุณจะถูกตัดการเชื่อมต่อจากห้อง วิดีโอทั้งหมดในคิวและประวัติจะถูกล้าง',
     'roomSettings.confirmCloseRoomTitle': 'คุณแน่ใจหรือไม่ว่าต้องการปิดห้อง',
-    'roomSettings.closeRoomWarning': 'ผู้ใช้ทุกคนในห้องจะถูกตัดการเชื่อมต่อ วิดีโอในคิวและประวัติจะถูกล้าง',
+    'roomSettings.closeRoomWarning':
+        'ผู้ใช้ทุกคนในห้องจะถูกตัดการเชื่อมต่อ วิดีโอในคิวและประวัติจะถูกล้าง',
     'roomSettings.roomPassword.label': 'รหัสผ่านห้อง (ไม่บังคับ)',
     'roomSettings.roomPassword.placeholder': 'กรอกรหัสผ่านห้อง',
     'roomSettings.createRoom': 'สร้างห้อง',
@@ -178,7 +182,8 @@ export default {
         'วางลงใน Claude, ChatGPT, Gemini, Grok, Cursor หรือผู้ช่วย AI ใดก็ได้ แล้วเพิ่มคำขอของคุณ (เช่น จัดคิวเพลงคาราโอเกะบน YouTube)',
     'roomSettings.copyAgentInstructionsSuccess': 'คัดลอกคำสั่งสำหรับเอเจนต์แล้ว',
     'roomSettings.copyAgentInstructionsPreparing': 'กำลังเตรียมคำเชิญ… ลองอีกครั้งในอีกสักครู่',
-    'roomSettings.copyAgentInstructionsHostOnly': 'เฉพาะโฮสต์เท่านั้นที่คัดลอกคำสั่งสำหรับห้องเปิดได้',
+    'roomSettings.copyAgentInstructionsHostOnly':
+        'เฉพาะโฮสต์เท่านั้นที่คัดลอกคำสั่งสำหรับห้องเปิดได้',
     'roomSettings.copyAgentInstructionsFailed': 'คัดลอกคำสั่งสำหรับเอเจนต์ไม่สำเร็จ',
     'roomSettings.qrCode': 'QR Code',
     'roomSettings.showQRInPlayer': 'แสดง QR บนทีวี',
@@ -192,7 +197,8 @@ export default {
     'roomSettings.unlockRoom': 'ปลดล็อกห้อง',
     'roomSettings.roomLocked': 'ล็อกอยู่',
     'roomSettings.roomUnlocked': 'เปิดอยู่',
-    'roomSettings.lockHint': 'อุปกรณ์ใหม่จะเข้าร่วมไม่ได้เมื่อห้องถูกล็อก อุปกรณ์เดิมยังเชื่อมต่อใหม่ได้ ทุกคนในห้องปลดล็อกได้',
+    'roomSettings.lockHint':
+        'อุปกรณ์ใหม่จะเข้าร่วมไม่ได้เมื่อห้องถูกล็อก อุปกรณ์เดิมยังเชื่อมต่อใหม่ได้ ทุกคนในห้องปลดล็อกได้',
     'roomSettings.participants': 'คนในห้องนี้',
     'roomSettings.participantsEmpty': 'ยังไม่มีคนอื่นในห้อง',
     'roomSettings.participantsCount': '{count} อุปกรณ์ · ออนไลน์ {online} อุปกรณ์',
@@ -218,7 +224,8 @@ export default {
     'roomSettings.statusDemoted': '{name} ไม่ได้เป็นโฮสต์แล้ว',
     'roomSettings.statusKicked': 'นำ {name} ออกจากห้องแล้ว',
     'roomSettings.confirmPromoteTitle': 'ตั้ง {name} เป็นโฮสต์หรือไม่',
-    'roomSettings.confirmPromoteWarning': 'บุคคลนี้จะล็อกห้อง จัดการผู้เข้าร่วม และควบคุมการเล่นได้',
+    'roomSettings.confirmPromoteWarning':
+        'บุคคลนี้จะล็อกห้อง จัดการผู้เข้าร่วม และควบคุมการเล่นได้',
     'roomSettings.confirmKickTitle': 'นำ {name} ออกจากห้องหรือไม่',
     'roomSettings.confirmKickWarning': 'บุคคลนี้จะออกจากห้องและเข้าร่วมใหม่ไม่ได้ขณะห้องถูกล็อก',
 
@@ -241,7 +248,8 @@ export default {
     'videoQueue.queueMode': 'โหมดคิว',
     'videoQueue.fifo': 'FIFO',
     'videoQueue.fair': 'คิวสลับคนร้อง',
-    'videoQueue.noVideosHint': 'ค้นหาเพลง แล้วเลือกเพิ่มท้ายคิวหรือเล่นถัดไป คุณยังนำเข้าเพลย์ลิสต์ YouTube จากเมนูด้านบนได้',
+    'videoQueue.noVideosHint':
+        'ค้นหาเพลง แล้วเลือกเพิ่มท้ายคิวหรือเล่นถัดไป คุณยังนำเข้าเพลย์ลิสต์ YouTube จากเมนูด้านบนได้',
     'videoQueue.searchCta': 'ค้นหาเพลง',
     'videoQueue.remove': 'นำออก',
     'videoQueue.videoRemoved': 'นำออกจากคิวแล้ว',
@@ -335,13 +343,16 @@ export default {
     'curatedPlaylists.invalidPlaylistUrl': 'กรอก ID หรือ URL เพลย์ลิสต์ YouTube ที่ถูกต้อง',
 
     'searchHistorySettings.title': 'ประวัติการค้นหา',
-    'searchHistorySettings.description': 'การค้นหาล่าสุดจะถูกเก็บไว้บนอุปกรณ์นี้เพื่อปรับปรุงคำแนะนำ',
+    'searchHistorySettings.description':
+        'การค้นหาล่าสุดจะถูกเก็บไว้บนอุปกรณ์นี้เพื่อปรับปรุงคำแนะนำ',
     'searchHistorySettings.clearAll': 'ล้างประวัติการค้นหา',
     'searchHistorySettings.confirmTitle': 'ล้างประวัติการค้นหาทั้งหมดหรือไม่',
-    'searchHistorySettings.confirmDescription': 'การค้นหาล่าสุดทั้งหมดบนอุปกรณ์นี้จะถูกลบ และย้อนกลับไม่ได้',
+    'searchHistorySettings.confirmDescription':
+        'การค้นหาล่าสุดทั้งหมดบนอุปกรณ์นี้จะถูกลบ และย้อนกลับไม่ได้',
 
     'library.title': 'รายการโปรดและเพลย์ลิสต์',
-    'library.description': 'เพลงที่บันทึกจะอยู่บนอุปกรณ์นี้ และซิงค์กับผู้ใช้ชั่วคราวเมื่อพร้อมใช้งาน',
+    'library.description':
+        'เพลงที่บันทึกจะอยู่บนอุปกรณ์นี้ และซิงค์กับผู้ใช้ชั่วคราวเมื่อพร้อมใช้งาน',
     'library.syncing': 'กำลังซิงค์คลังเพลง…',
     'library.syncLocal': 'ใช้บนอุปกรณ์นี้เท่านั้น',
     'library.syncCloud': 'ซิงค์สำหรับผู้ใช้นี้แล้ว',
@@ -370,7 +381,8 @@ export default {
     'library.shareUnavailable': 'การแชร์ต้องเปิดซิงค์กับเซิร์ฟเวอร์',
 
     'vocalSeparation.title': 'แยกเสียงร้องจากเพลงในเครื่อง',
-    'vocalSeparation.description': 'อัปโหลดเพลงที่คุณมีสิทธิ์ใช้งาน ระบบจะไม่ดาวน์โหลดหรือแก้ไขเพลงจาก YouTube',
+    'vocalSeparation.description':
+        'อัปโหลดเพลงที่คุณมีสิทธิ์ใช้งาน ระบบจะไม่ดาวน์โหลดหรือแก้ไขเพลงจาก YouTube',
     'vocalSeparation.rights': 'ฉันเป็นเจ้าของไฟล์เสียงนี้หรือได้รับอนุญาตให้ประมวลผล',
     'vocalSeparation.chooseFile': 'เลือกไฟล์ MP3, WAV หรือ FLAC',
     'vocalSeparation.process': 'แยกเสียงร้อง',
@@ -462,6 +474,32 @@ export default {
     'joinLobby.joinRequiredDescription': 'กรอกรหัสห้องหรือสแกน QR Code ก่อนเพิ่มเพลง',
     'joinLobby.modeHint': 'โหมดอุปกรณ์ไม่ถูกต้องหรือไม่ เปลี่ยนที่นี่เพื่อกลับไปยังหน้าที่ถูกต้อง',
 
+    'gettingStarted.open': 'วิธีใช้งาน',
+    'gettingStarted.title': 'เริ่มใช้งานคารารถใน 1 นาที',
+    'gettingStarted.description': 'ใช้จอใหญ่เป็นทีวี และใช้โทรศัพท์ของทุกคนเป็นรีโมตเลือกเพลง',
+    'gettingStarted.roleLabel': 'เลือกดูวิธีใช้งานตามอุปกรณ์',
+    'gettingStarted.tvTab': 'ทีวี / คอมจอใหญ่',
+    'gettingStarted.phoneTab': 'โทรศัพท์ / รีโมต',
+    'gettingStarted.tvTitle': 'ให้ทีวีเป็นหน้าจอหลัก',
+    'gettingStarted.tvDescription': 'เปิดคารารถบนทีวีหรือคอมจอใหญ่ แล้วสร้างห้องสำหรับทุกคน',
+    'gettingStarted.tvStep1': 'เปิดคารารถบนทีวีหรือคอมจอใหญ่ แล้วกด “สร้างห้องใหม่”',
+    'gettingStarted.tvStep2': 'ทีวีจะแสดง QR Code และรหัสห้อง 4 หลัก — เปิดหน้านี้ค้างไว้',
+    'gettingStarted.tvStep3': 'ให้ทุกคนใช้โทรศัพท์สแกน QR เดียวกัน หรือกรอกรหัสห้องเพื่อเข้าร่วม',
+    'gettingStarted.phoneTitle': 'ใช้โทรศัพท์เป็นรีโมต',
+    'gettingStarted.phoneDescription':
+        'โทรศัพท์ใช้ค้นหาเพลง เพิ่มเพลง และควบคุมคิว โดยไม่ต้องแย่งรีโมตทีวี',
+    'gettingStarted.phoneStep1': 'กด “สแกน QR” แล้วสแกน QR บนทีวี หรือกรอกรหัสห้อง 4 หลัก',
+    'gettingStarted.phoneStep2': 'ค้นหาเพลง YouTube ที่มีเสียงร้องหรือเนื้อเพลง แล้วกดเพิ่มเข้าคิว',
+    'gettingStarted.phoneStep3':
+        'เปิดแท็บคิวเพื่อดูเพลงทั้งหมด และกดข้ามเพลงได้เมื่อถึงเวลาที่ต้องการ',
+    'gettingStarted.peopleTitle': 'เพิ่มเพื่อนเข้าห้องเดียวกัน',
+    'gettingStarted.peopleDescription':
+        'ไม่ต้องสร้างห้องใหม่ ให้เพื่อนเปิดคารารถแล้วสแกน QR เดิม ทุกคนจะเห็นคิวเดียวกัน',
+    'gettingStarted.tipTitle': 'สลับโหมดภายหลังได้',
+    'gettingStarted.tipDescription':
+        'ใช้ตัวเลือก “อัตโนมัติ / มือถือ / ทีวี” ด้านล่าง เพื่อเปลี่ยนอุปกรณ์ที่กำลังใช้งาน',
+    'gettingStarted.close': 'เข้าใจแล้ว',
+
     'tvLobby.title': 'เริ่มหรือเข้าร่วมห้อง',
     'tvLobby.subtitle': 'สร้างห้องใหม่สำหรับทีวีนี้ หรือกรอกรหัสเพื่อเข้าร่วมห้องที่มีอยู่',
     'tvLobby.createButton': 'สร้างห้องใหม่',
@@ -493,7 +531,8 @@ export default {
     'tvPage.nextUpActions': 'ตัวเลือกเพลงถัดไป',
 
     'error.boundary.title': 'เกิดข้อผิดพลาด',
-    'error.boundary.description': 'เราบันทึกข้อผิดพลาดไว้เพื่อแก้ไข คุณลองอีกครั้งหรือกลับหน้าหลักได้',
+    'error.boundary.description':
+        'เราบันทึกข้อผิดพลาดไว้เพื่อแก้ไข คุณลองอีกครั้งหรือกลับหน้าหลักได้',
     'error.boundary.retry': 'ลองอีกครั้ง',
     'error.boundary.home': 'กลับหน้าหลัก',
     'error.boundary.digest': 'อ้างอิง {digest}',
@@ -505,8 +544,10 @@ export default {
     'credit.tagline': 'สร้างด้วยความรัก ❤️',
 
     'seo.title': 'คารารถ - ร้องคาราโอเกะออนไลน์ด้วยกัน',
-    'seo.description': 'คารารถคือแอปคาราโอเกะออนไลน์ฟรี สร้างห้อง ชวนเพื่อน และร้องเพลงด้วยกันได้ทุกเมื่อผ่านวิดีโอ YouTube',
-    'seo.keywords': 'คาราโอเกะออนไลน์,ร้องเพลงด้วยกัน,แอปคาราโอเกะ,คาราโอเกะ YouTube,ห้องคาราโอเกะ,คาราโอเกะกลุ่ม,คารารถ',
+    'seo.description':
+        'คารารถคือแอปคาราโอเกะออนไลน์ฟรี สร้างห้อง ชวนเพื่อน และร้องเพลงด้วยกันได้ทุกเมื่อผ่านวิดีโอ YouTube',
+    'seo.keywords':
+        'คาราโอเกะออนไลน์,ร้องเพลงด้วยกัน,แอปคาราโอเกะ,คาราโอเกะ YouTube,ห้องคาราโอเกะ,คาราโอเกะกลุ่ม,คารารถ',
     'seo.siteName': 'คารารถ',
     'seo.ogImageAlt': 'คารารถ — ห้องคาราโอเกะบนเบราว์เซอร์',
 } as const;

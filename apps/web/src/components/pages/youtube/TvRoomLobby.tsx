@@ -14,6 +14,7 @@ import { useScopedI18n } from '@/locales/client';
 import { useRoomSettingsStore } from '@/store/roomSettingsStore';
 
 import { Button } from '@/components/ui/button';
+import { GettingStartedGuide } from '@/components/getting-started-guide';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
@@ -117,6 +118,12 @@ export function TvRoomLobby({
                     {t('title')}
                 </h2>
                 <p className="text-sm text-zinc-400 sm:text-base">{t('subtitle')}</p>
+                <div className="flex justify-center pt-1">
+                    <GettingStartedGuide
+                        defaultRole="tv"
+                        className="text-zinc-400 hover:text-zinc-100"
+                    />
+                </div>
             </div>
 
             <div className="space-y-3">

@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { TvFocusable } from './tv-focusable';
 import { TvRoomCodeInput } from './tv-room-code-input';
 import { TvSpatialOverlayShell } from './tv-spatial-overlay-shell';
+import { GettingStartedGuide } from '@/components/getting-started-guide';
 
 function LobbyActionRow({
     focusKey,
@@ -106,6 +107,12 @@ export function TvLobby() {
                 <div className="tv-lobby-grid">
                     <header className="tv-lobby-grid__header">
                         <h1 className="tv-lobby-title">{t('title')}</h1>
+                        <div className="mt-2 flex justify-center">
+                            <GettingStartedGuide
+                                defaultRole="tv"
+                                className="text-zinc-400 hover:text-zinc-100"
+                            />
+                        </div>
                         {tvLobbyBanner ? (
                             <div
                                 className="mx-auto mt-4 max-w-xl rounded-xl border border-red-400/40 bg-red-950/80 px-4 py-3 text-left text-red-50"
