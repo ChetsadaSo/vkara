@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { stopSingingScoreStream } from '@/hooks/use-singing-score';
 import {
     canStartSingingScore,
     clampSingingScoreLatency,
@@ -44,5 +45,16 @@ describe('singing score panel helpers', () => {
         expect(formatSingingScorePercent(91.4)).toBe('91%');
         expect(formatSingingScorePercent(null)).toBe('—');
         expect(formatSingingScorePercent(Number.NaN)).toBe('—');
+    });
+
+    it('stops every microphone track during capture cleanup', () => {
+        const firstStop = vi.fn();
+        const secondStop = vi.fn();
+        stopSingingScoreStream({
+            getTracks: () => [{ stop: firstStop }, { stop: secondStop }],
+        });
+
+        expect(firstStop).toHaveBeenCalledOnce();
+        expect(secondStop).toHaveBeenCalledOnce();
     });
 });

@@ -47,6 +47,7 @@ export function SingingScorePanel() {
         enabled: featureEnabled && Boolean(reference) && isPlaying,
     });
     const stopSinging = score.stop;
+    const resetSinging = score.reset;
 
     useEffect(() => {
         if (!featureEnabled || !playingId) {
@@ -83,12 +84,18 @@ export function SingingScorePanel() {
             previousPlayingIdRef.current !== playingId
         ) {
             stopSinging();
+            resetSinging();
         }
         previousPlayingIdRef.current = playingId;
-    }, [playingId, stopSinging]);
+    }, [playingId, resetSinging, stopSinging]);
 
     useEffect(() => {
-        if (!isPlaying && score.status === 'recording') stopSinging();
+        if (
+            !isPlaying &&
+            (score.status === 'starting' || score.status === 'recording')
+        ) {
+            stopSinging();
+        }
     }, [isPlaying, score.status, stopSinging]);
 
     useEffect(() => {

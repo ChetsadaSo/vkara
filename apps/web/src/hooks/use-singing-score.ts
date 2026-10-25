@@ -28,6 +28,14 @@ type AudioContextWithState = AudioContext & {
 
 const MAX_SAMPLES = 20_000;
 
+type StoppableMediaStream = {
+    getTracks: () => Array<{ stop: () => void }>;
+};
+
+export function stopSingingScoreStream(stream: StoppableMediaStream | null): void {
+    stream?.getTracks().forEach((track) => track.stop());
+}
+
 export function useSingingScore({
     reference,
     startTimeMs,
@@ -75,7 +83,7 @@ export function useSingingScore({
             window.cancelAnimationFrame(animationFrameRef.current);
             animationFrameRef.current = null;
         }
-        streamRef.current?.getTracks().forEach((track) => track.stop());
+        stopSingingScoreStream(streamRef.current);
         streamRef.current = null;
         const context = contextRef.current;
         contextRef.current = null;
@@ -122,6 +130,13 @@ export function useSingingScore({
             onErrorRef.current?.(message);
             return;
         }
+        if (typeof AudioContext === 'undefined') {
+            const message = 'microphone_unsupported';
+            setError(message);
+            setCurrentStatus('error');
+            onErrorRef.current?.(message);
+            return;
+        }
 
         const requestId = requestIdRef.current + 1;
         requestIdRef.current = requestId;
@@ -139,10 +154,12 @@ export function useSingingScore({
                 },
             });
             if (requestIdRef.current !== requestId || !enabledRef.current) {
-                stream.getTracks().forEach((track) => track.stop());
+                stopSingingScoreStream(stream);
+                if (requestIdRef.current === requestId) setCurrentStatus('idle');
                 return;
             }
 
+            streamRef.current = stream;
             const context = new AudioContext() as AudioContextWithState;
             if (context.resume) await context.resume();
             const analyser = context.createAnalyser();
@@ -150,7 +167,6 @@ export function useSingingScore({
             const source = context.createMediaStreamSource(stream);
             source.connect(analyser);
             const buffer = new Float32Array(analyser.fftSize);
-            streamRef.current = stream;
             contextRef.current = context;
             startedAtRef.current = performance.now();
             setCurrentStatus('recording');
@@ -182,6 +198,19 @@ export function useSingingScore({
         }
     }, [releaseAudio, setCurrentStatus]);
 
+    const reset = useCallback(() => {
+        requestIdRef.current += 1;
+        releaseAudio();
+        samplesRef.current = [];
+        setResult(null);
+        setError(null);
+        setCurrentStatus('idle');
+    }, [releaseAudio, setCurrentStatus]);
+
+    useEffect(() => {
+        if (!enabled && (status === 'starting' || status === 'recording')) reset();
+    }, [enabled, reset, status]);
+
     useEffect(() => {
         return () => {
             requestIdRef.current += 1;
@@ -189,5 +218,5 @@ export function useSingingScore({
         };
     }, [releaseAudio]);
 
-    return { status, start, stop, result, error };
+    return { status, start, stop, reset, result, error };
 }
