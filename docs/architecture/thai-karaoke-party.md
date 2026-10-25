@@ -50,7 +50,8 @@ Environment: Apple Silicon macOS, `arm64`, Bun `1.4.4`, Node `24.14.0`. Docker C
 3. **Karaoke queue:** add queue-item identity and singer metadata at shared validator/room boundaries, then update server commands and both UI surfaces with concurrency tests.
 4. **Persistent user data:** add PostgreSQL as a separate data boundary for favorites/history/playlists; Redis remains the live room store.
 5. **Rights-confirmed AI:** isolate upload validation, job state, worker processing, and local audio playback; YouTube playback remains iframe-only.
-6. **Oracle deployment:** keep PostgreSQL/Redis private, expose only the web edge through Cloudflare Tunnel, and separate any CPU-heavy worker.
+6. **AI singing score:** keep the microphone path in the browser, score only against an operator-provided rights-confirmed melody catalog, and leave the feature disabled until the catalog and consent workflow are ready.
+7. **Oracle deployment:** keep PostgreSQL/Redis private, expose only the web edge through Cloudflare Tunnel, and separate any CPU-heavy worker.
 
 ## Phase 2 implementation — Smart Karaoke Search
 
@@ -162,6 +163,48 @@ watch/thumbnail references are persisted.
 The private database compose overlay, migration command, backup/restore scripts,
 health semantics, and rollback procedure are documented in
 `docs/deploy/thai-karaoke-party-phase4.md`.
+
+## Phase 6 implementation — browser-local AI singing score
+
+Phase 6 adds an opt-in singing score for the remote device. The browser asks for
+microphone access only after the user presses Start, estimates pitch with Web
+Audio in memory, and compares the samples with an exact reference melody returned
+by the API. Microphone audio is never uploaded, recorded, persisted, or sent to
+the room. YouTube playback, queue state, and WebSocket commands remain unchanged.
+
+```text
+Remote browser
+  ├─ GET /singing-score/reference/:videoId
+  │    └─ API catalog loader (private, rights-confirmed JSON only)
+  └─ Web Audio AnalyserNode
+       └─ pitch samples in bounded memory
+            └─ @vkara/singing-score pure scorer
+                 └─ local score card: overall / pitch / timing / matched notes
+```
+
+The API route and Settings panel are independently gated. Both flags default to
+off, and an absent, malformed, oversized, or unreadable catalog fails closed.
+Only exact `videoId` matches are supported; the feature does not search for,
+download, proxy, extract, or transform media from YouTube.
+
+Operational setup, catalog validation, calibration, privacy behavior, and the
+disable-first rollback procedure are documented in
+`docs/deploy/thai-karaoke-party-phase6.md`.
+
+### Phase 6 limits
+
+- A reference melody is not generated automatically. An operator must provide a
+  rights-confirmed catalog entry with bounded MIDI notes.
+- The browser detector is an MVP monophonic pitch estimator. Background noise,
+  harmony, percussion, microphone quality, browser scheduling, and latency can
+  affect the result; the score is feedback, not an authoritative performance
+  measurement.
+- Calibration is a local latency offset from 0–500 ms and is not stored in the
+  room or sent to other participants.
+- The panel is currently exposed from device Settings. It is designed for a
+  singer's phone or remote device while the TV continues playing YouTube.
+- External mobile microphone/permission testing and enabling the feature in the
+  Oracle production deployment remain separate release decisions.
 
 ## Operational guardrails
 

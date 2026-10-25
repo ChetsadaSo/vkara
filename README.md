@@ -159,6 +159,11 @@ Optional guest favorites, history, and shared party playlists use a private
 PostgreSQL service. Keep the feature flag off until the database is migrated
 and backed up; see [the Phase 4 operations note](docs/deploy/thai-karaoke-party-phase4.md).
 
+The optional Phase 6 singing score runs in the remote browser and does not upload
+microphone audio. It remains disabled by default and requires a private,
+rights-confirmed reference melody catalog before enabling; see [the Phase 6
+operations note](docs/deploy/thai-karaoke-party-phase6.md).
+
 ---
 
 ## For developers

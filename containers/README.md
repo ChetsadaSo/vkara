@@ -103,6 +103,16 @@ Optional env for compose (shell or `.env` at repo root):
 | `AIO_PORT`    | `3000`   | Host port for aio profile          |
 | `BUNDLE_PORT` | `8000`   | Host port for api-redis bundle API |
 
+### Optional Phase 6 singing score
+
+The singing score is disabled by default. It is a browser-local feedback feature:
+the remote device estimates pitch in memory and the API serves only an exact
+operator-provided reference melody. It does not upload microphone audio or
+change room playback. Enable both flags only after mounting a private catalog;
+the catalog path must be readable by the API process and must not be published
+through the web or Cloudflare Tunnel. See
+[the Phase 6 operations note](../docs/deploy/thai-karaoke-party-phase6.md).
+
 ---
 
 ## Build manually
