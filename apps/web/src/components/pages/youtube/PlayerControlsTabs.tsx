@@ -43,14 +43,6 @@ export function PlayerControlsTabs() {
                             <Search className="mr-2 h-4 w-4" />
                             {t('openSearch')}
                         </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="min-h-11"
-                            onClick={() => setCurrentTab('queue')}
-                        >
-                            {t('openQueue')}
-                        </Button>
                     </div>
                 </div>
             </div>
