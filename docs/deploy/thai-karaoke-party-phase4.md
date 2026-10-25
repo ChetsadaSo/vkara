@@ -1,6 +1,6 @@
 # Thai Karaoke Party — Phase 4 guest data operations
 
-สถานะ: implementation checkpoint; not enabled in Oracle Production
+สถานะ: implementation complete in `codex/release-oracle`; not enabled in Oracle Production
 
 Phase 4 is deliberately additive. Redis remains the source of truth for live
 rooms, queues, participants, and playback. PostgreSQL is an optional private
@@ -35,6 +35,10 @@ Apply the forward-only migration before restarting the API:
 DATABASE_URL='postgres://vkara:<password>@127.0.0.1:5432/vkara' \
   bun scripts/db-migrate.ts
 ```
+
+The runner records a SHA-256 checksum for each applied migration and refuses
+to continue if an already-applied migration is edited. Existing rows from the
+first checkpoint are backfilled with their checksum without changing data.
 
 When the API runs in the same Compose network, use the private service hostname
 instead of `127.0.0.1`. If the API cannot connect or a migration fails, the API
@@ -95,15 +99,20 @@ restart the API/web services. The PostgreSQL volume and additive schema remain
 untouched. Re-enable only after the restored application has been verified with
 the same migration and health checks.
 
-## Known limits in this checkpoint
+## Current limits
 
 - Guest data follows the `vkara_identity` cookie; clearing cookies creates a new
   anonymous identity.
-- Share links are view-only in this first UI slice. The stored token is hashed,
-  but explicit revoke/edit-link management and server-owned WebSocket play
-  attribution remain follow-up work.
+- Share links can be created as view-only or edit-capable. Edit permission is
+  enforced in the API/repository boundary, and revoke invalidates active links.
+- WebSocket guest identity is resolved from the existing guest cookie during
+  upgrade; queue items carry a short-lived attribution marker and play-history
+  inserts are idempotent by room/queue item. A missing cookie still leaves the
+  live room fully usable, but cannot produce durable attribution.
+- Playlist metadata has a refresh timestamp and share permissions are additive
+  migration fields. A provider-aware metadata refresh worker is still deferred.
 - No PostgreSQL integration test was run unless a disposable PostgreSQL service
   is explicitly started; unit tests cover the migration contract, disabled path,
   cookie/hash policy, and route behavior.
 - External mobile-camera QR testing and Oracle/Cloudflare deployment are outside
-  this Phase 4 implementation checkpoint.
+  this Phase 4 implementation run. Production remains untouched.

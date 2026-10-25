@@ -39,7 +39,7 @@ export type PlayerAction = {
     handleSeekRelative: (deltaSeconds: number) => void;
     handleTikTokPhotoNavigate: (delta: -1 | 1) => void;
     handlePlayVideoNow: (video: YouTubeVideo) => void;
-    handleAddVideoToQueue: (video: YouTubeVideo) => void;
+    handleAddVideoToQueue: (video: YouTubeVideo) => Promise<boolean>;
     handlePlayNextVideo: () => void;
     handleRemoveVideoFromQueue: (video: YouTubeVideo) => void;
     handleSetVideoVolume: (volume: number) => void;
@@ -176,8 +176,8 @@ export const usePlayerAction = (): PlayerAction => {
     const handleAddVideoToQueue = useCallback(
         async (video: YouTubeVideo) => {
             const cooldownKey = `add:${video.id}`;
-            if (isActionCoolingDown(cooldownKey)) return;
-            if (!(await ensureRoomReady())) return;
+            if (isActionCoolingDown(cooldownKey)) return false;
+            if (!(await ensureRoomReady())) return false;
 
             const currentRoom = useYouTubeStore.getState().room;
             if (isVideoInRoom(currentRoom, video.id)) {
@@ -186,7 +186,7 @@ export const usePlayerAction = (): PlayerAction => {
                     description: t('toast.alreadyInQueueDescription'),
                     variant: 'warning',
                 });
-                return;
+                return false;
             }
 
             markActionCooldown(cooldownKey);
@@ -198,6 +198,7 @@ export const usePlayerAction = (): PlayerAction => {
                 duration: ACTION_FEEDBACK_DURATION_MS,
             });
             ensureConnectedAndSend({ type: 'addVideo', video });
+            return true;
         },
         [ensureRoomReady, ensureConnectedAndSend, t, isActionCoolingDown, markActionCooldown],
     );

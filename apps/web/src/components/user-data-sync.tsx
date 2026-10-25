@@ -27,13 +27,17 @@ export function UserDataSync() {
                 return;
             }
             lastPlayingIdRef.current = nextVideo.id;
-            recordPlay(nextVideo, next.room?.id);
+            recordPlay(nextVideo, next.room?.id, nextVideo.queueItemId);
         });
 
         const current = useYouTubeStore.getState();
         if (current.room?.playingNow && current.room.playingNow.id !== lastPlayingIdRef.current) {
             lastPlayingIdRef.current = current.room.playingNow.id;
-            recordPlay(current.room.playingNow, current.room.id);
+            recordPlay(
+                current.room.playingNow,
+                current.room.id,
+                current.room.playingNow.queueItemId,
+            );
         }
 
         return unsubscribe;

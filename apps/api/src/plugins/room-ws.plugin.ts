@@ -16,6 +16,8 @@ export type RoomWsPluginOptions = {
     sendToClient: (ws: ElysiaWS, message: ServerMessage) => void;
     /** Same value as API `CORS_ORIGINS` — WebSocket upgrades validate `Origin` separately. */
     corsOrigins?: string;
+    /** Best-effort lookup of an already-established guest cookie. */
+    resolveGuestIdentity?: (request: Request) => Promise<string | null>;
 };
 
 function handleWsError(
@@ -53,6 +55,7 @@ export const createRoomWsPlugin = ({
     wsConnections,
     sendToClient,
     corsOrigins,
+    resolveGuestIdentity,
 }: RoomWsPluginOptions) =>
     new Elysia({ name: 'room-ws' }).ws('/ws', {
         body: wsClientMessageSchema,
@@ -69,7 +72,23 @@ export const createRoomWsPlugin = ({
                 resolveWsUpgradeCorsHeaders(request.headers.get('origin'), corsOrigins),
             );
         },
-        open(ws) {
+        async open(ws) {
+            if (resolveGuestIdentity) {
+                try {
+                    const request = (ws.data as { request?: Request }).request;
+                    const identityId = request
+                        ? await resolveGuestIdentity(request)
+                        : null;
+                    roomService.bindGuestIdentity(ws, identityId);
+                } catch (error) {
+                    // Identity is optional for live rooms; a database outage must not block WS.
+                    pluginLogger.warn('Could not bind optional guest identity', {
+                        clientId: ws.id,
+                        error,
+                    });
+                    roomService.bindGuestIdentity(ws, null);
+                }
+            }
             wsLogger.info('WebSocket connected', {
                 clientId: ws.id,
                 remoteAddress: ws.remoteAddress,

@@ -14,6 +14,7 @@ import {
 } from './guest-identity';
 import {
     createUserDataRepository,
+    type PlaylistSharePermission,
     type UserDataProvider,
     type UserDataRepository,
     type VideoMetadataInput,
@@ -46,9 +47,22 @@ const playlistUpdateSchema = z.object({
     visibility: z.enum(['private', 'shared']).optional(),
 });
 
+const playlistShareSchema = z.object({
+    permission: z.enum(['view', 'edit']).default('view'),
+});
+
+const playlistReorderSchema = z.object({
+    videoIds: z.array(z.string().trim().min(1).max(128)).min(0).max(500),
+});
+
+const sharedPlaylistUpdateSchema = playlistUpdateSchema.omit({ visibility: true });
+
 const playlistParamsSchema = z.object({ playlistId: z.string().uuid() });
 const itemParamsSchema = playlistParamsSchema.extend({ videoId: z.string().min(1).max(128) });
 const sharedPlaylistParamsSchema = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{32,128}$/u) });
+const sharedItemParamsSchema = sharedPlaylistParamsSchema.extend({
+    videoId: z.string().min(1).max(128),
+});
 
 const emptySnapshot = {
     enabled: false,
@@ -61,6 +75,17 @@ const emptySnapshot = {
 export type UserDataElysiaOptions = {
     repository?: UserDataRepository | null;
 };
+
+/** Resolve only an existing cookie for non-HTTP consumers such as WebSocket upgrade hooks. */
+export async function resolveExistingGuestIdentity(
+    request: Request,
+    repository: UserDataRepository | null,
+): Promise<string | null> {
+    if (!repository) return null;
+    const token = parseIdentityCookie(request.headers.get('cookie'));
+    if (!token) return null;
+    return repository.resolveGuestIdentity(hashIdentityToken(token), readDeviceId(request));
+}
 
 function readDeviceId(request: Request): string | null {
     const value = request.headers.get('x-vkara-device-id')?.trim();
@@ -89,10 +114,7 @@ export function createUserDataElysia(options: UserDataElysiaOptions = {}) {
 
         const currentToken = parseIdentityCookie(request.headers.get('cookie'));
         if (currentToken) {
-            const currentIdentity = await repository.resolveGuestIdentity(
-                hashIdentityToken(currentToken),
-                readDeviceId(request),
-            );
+            const currentIdentity = await resolveExistingGuestIdentity(request, repository);
             if (currentIdentity) {
                 return currentIdentity;
             }
@@ -200,6 +222,7 @@ export function createUserDataElysia(options: UserDataElysiaOptions = {}) {
                             identity.identityId,
                             videoFromBody(body.video),
                             body.roomId,
+                            body.queueItemId,
                         ),
                     };
                 } catch (error) {
@@ -209,6 +232,7 @@ export function createUserDataElysia(options: UserDataElysiaOptions = {}) {
             {
                 body: z.object({
                     roomId: z.string().trim().max(64).nullable().optional(),
+                    queueItemId: z.string().trim().max(128).nullable().optional(),
                     video: videoMetadataSchema,
                 }),
             },
@@ -366,23 +390,56 @@ export function createUserDataElysia(options: UserDataElysiaOptions = {}) {
             },
             { params: itemParamsSchema },
         )
-        .post('/user-data/playlists/:playlistId/share', async ({ params, request, set }) => {
-            const identity = await getIdentityOrDisabled(request, set);
-            if ('disabled' in identity) {
-                set.status = 404;
-                return { error: 'not_found' };
-            }
-            try {
-                const token = await repository!.createShareLink(identity.identityId, params.playlistId);
-                if (!token) {
+        .post(
+            '/user-data/playlists/:playlistId/reorder',
+            async ({ body, params, request, set }) => {
+                const identity = await getIdentityOrDisabled(request, set);
+                if ('disabled' in identity) {
                     set.status = 404;
                     return { error: 'not_found' };
                 }
-                return { enabled: true, token };
-            } catch (error) {
-                return mapError(set, 'playlist-share', error);
-            }
-        }, { params: playlistParamsSchema })
+                try {
+                    const playlist = await repository!.reorderPlaylistItems(
+                        identity.identityId,
+                        params.playlistId,
+                        body.videoIds,
+                    );
+                    if (!playlist) {
+                        set.status = 400;
+                        return { error: 'invalid_order' };
+                    }
+                    return { enabled: true, playlist };
+                } catch (error) {
+                    return mapError(set, 'playlist-reorder', error);
+                }
+            },
+            { params: playlistParamsSchema, body: playlistReorderSchema },
+        )
+        .post(
+            '/user-data/playlists/:playlistId/share',
+            async ({ body, params, request, set }) => {
+                const identity = await getIdentityOrDisabled(request, set);
+                if ('disabled' in identity) {
+                    set.status = 404;
+                    return { error: 'not_found' };
+                }
+                try {
+                    const token = await repository!.createShareLink(
+                        identity.identityId,
+                        params.playlistId,
+                        body.permission as PlaylistSharePermission,
+                    );
+                    if (!token) {
+                        set.status = 404;
+                        return { error: 'not_found' };
+                    }
+                    return { enabled: true, token, permission: body.permission };
+                } catch (error) {
+                    return mapError(set, 'playlist-share', error);
+                }
+            },
+            { params: playlistParamsSchema, body: playlistShareSchema },
+        )
         .delete('/user-data/playlists/:playlistId/share', async ({ params, request, set }) => {
             const identity = await getIdentityOrDisabled(request, set);
             if ('disabled' in identity) {
@@ -403,6 +460,138 @@ export function createUserDataElysia(options: UserDataElysiaOptions = {}) {
                 return mapError(set, 'playlist-share-revoke', error);
             }
         }, { params: playlistParamsSchema })
+        .patch(
+            '/shared-playlists/:token',
+            async ({ body, params, set }) => {
+                set.headers['cache-control'] = 'no-store';
+                if (!repository) {
+                    set.status = 404;
+                    return { error: 'not_found' };
+                }
+                try {
+                    const access = await repository.getSharedPlaylistAccess(params.token);
+                    if (!access) {
+                        set.status = 404;
+                        return { error: 'not_found' };
+                    }
+                    if (access.permission !== 'edit') {
+                        set.status = 403;
+                        return { error: 'forbidden' };
+                    }
+                    const playlist = await repository.updatePlaylist(
+                        access.ownerIdentityId,
+                        access.playlist.id,
+                        body,
+                    );
+                    if (!playlist) {
+                        set.status = 404;
+                        return { error: 'not_found' };
+                    }
+                    return { enabled: true, playlist, permission: access.permission };
+                } catch (error) {
+                    return mapError(set, 'shared-playlist-update', error);
+                }
+            },
+            { params: sharedPlaylistParamsSchema, body: sharedPlaylistUpdateSchema },
+        )
+        .post(
+            '/shared-playlists/:token/items',
+            async ({ body, params, set }) => {
+                set.headers['cache-control'] = 'no-store';
+                if (!repository) {
+                    set.status = 404;
+                    return { error: 'not_found' };
+                }
+                try {
+                    const access = await repository.getSharedPlaylistAccess(params.token);
+                    if (!access) {
+                        set.status = 404;
+                        return { error: 'not_found' };
+                    }
+                    if (access.permission !== 'edit') {
+                        set.status = 403;
+                        return { error: 'forbidden' };
+                    }
+                    const playlist = await repository.addPlaylistItem(
+                        access.ownerIdentityId,
+                        access.playlist.id,
+                        videoFromBody(body),
+                    );
+                    if (!playlist) {
+                        set.status = 404;
+                        return { error: 'not_found' };
+                    }
+                    return { enabled: true, playlist, permission: access.permission };
+                } catch (error) {
+                    return mapError(set, 'shared-playlist-item-add', error);
+                }
+            },
+            { params: sharedPlaylistParamsSchema, body: videoMetadataSchema },
+        )
+        .delete('/shared-playlists/:token/items/:videoId', async ({ params, set }) => {
+            set.headers['cache-control'] = 'no-store';
+            if (!repository) {
+                set.status = 404;
+                return { error: 'not_found' };
+            }
+            try {
+                const access = await repository.getSharedPlaylistAccess(params.token);
+                if (!access) {
+                    set.status = 404;
+                    return { error: 'not_found' };
+                }
+                if (access.permission !== 'edit') {
+                    set.status = 403;
+                    return { error: 'forbidden' };
+                }
+                const removed = await repository.removePlaylistItem(
+                    access.ownerIdentityId,
+                    access.playlist.id,
+                    params.videoId,
+                );
+                if (!removed) {
+                    set.status = 404;
+                    return { error: 'not_found' };
+                }
+                return { enabled: true, removed: true, permission: access.permission };
+            } catch (error) {
+                return mapError(set, 'shared-playlist-item-remove', error);
+            }
+        }, { params: sharedItemParamsSchema })
+        .post(
+            '/shared-playlists/:token/reorder',
+            async ({ body, params, set }) => {
+                set.headers['cache-control'] = 'no-store';
+                if (!repository) {
+                    set.status = 404;
+                    return { error: 'not_found' };
+                }
+                try {
+                    const access = await repository.getSharedPlaylistAccess(params.token);
+                    if (!access) {
+                        set.status = 404;
+                        return { error: 'not_found' };
+                    }
+                    if (access.permission !== 'edit') {
+                        set.status = 403;
+                        return { error: 'forbidden' };
+                    }
+                    const playlist = await repository.reorderPlaylistItems(
+                        access.ownerIdentityId,
+                        access.playlist.id,
+                        body.videoIds,
+                    );
+                    if (!playlist) {
+                        set.status = 400;
+                        return { error: 'invalid_order' };
+                    }
+                    return { enabled: true, playlist, permission: access.permission };
+                } catch (error) {
+                    return mapError(set, 'shared-playlist-reorder', error);
+                }
+            },
+            { params: sharedPlaylistParamsSchema, body: playlistReorderSchema },
+        )
         .get('/shared-playlists/:token', async ({ params, set }) => {
             set.headers['cache-control'] = 'no-store';
             if (!repository) {
@@ -410,12 +599,16 @@ export function createUserDataElysia(options: UserDataElysiaOptions = {}) {
                 return { error: 'not_found' };
             }
             try {
-                const playlist = await repository.getSharedPlaylist(params.token);
-                if (!playlist) {
+                const access = await repository.getSharedPlaylistAccess(params.token);
+                if (!access) {
                     set.status = 404;
                     return { error: 'not_found' };
                 }
-                return { enabled: true, playlist };
+                return {
+                    enabled: true,
+                    playlist: access.playlist,
+                    permission: access.permission,
+                };
             } catch (error) {
                 return mapError(set, 'playlist-share-get', error);
             }

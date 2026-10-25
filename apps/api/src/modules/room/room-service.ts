@@ -19,6 +19,8 @@ import {
 } from '@vkara/room';
 import { isValidRoomId, ROOM_ID_LENGTH } from '@vkara/room';
 import type { ClientMessage, TvRoomRestoreState } from '@vkara/validators/ws/client-message';
+import type { PlayAttributionEvent } from '@/modules/room/play-attribution';
+import type { VideoMetadataInput } from '@/persistence/user-data-repository';
 import { applyTvRestoreToRoom } from '@/modules/room/apply-tv-restore';
 import { applyClaimHost, canJoinWhenLocked } from '@/modules/room/participant-policy';
 import { assignHostOnJoin } from '@/modules/room/assign-host';
@@ -67,6 +69,7 @@ interface WsDeviceState {
     deviceId: string;
     isTvConnection: boolean;
     displayName?: string;
+    identityId?: string;
 }
 
 function getWsDeviceState(ws: ElysiaWS): WsDeviceState | undefined {
@@ -156,6 +159,7 @@ function clampCaptionTracks(tracks: CaptionTrack[]): CaptionTrack[] {
 export type RoomServiceDeps = {
     wsConnections: Map<string, ElysiaWS>;
     sendToClient: (ws: ElysiaWS, message: ServerMessage) => void;
+    recordPlayback?: (event: PlayAttributionEvent) => Promise<boolean>;
 };
 
 function normalizeRoomPassword(password?: string): string | undefined {
@@ -194,7 +198,109 @@ async function roomIdExists(roomId: string): Promise<boolean> {
     return Boolean(await redis.exists(`room:${roomId}`));
 }
 
-export function createRoomService({ wsConnections, sendToClient }: RoomServiceDeps) {
+export function createRoomService({
+    wsConnections,
+    sendToClient,
+    recordPlayback,
+}: RoomServiceDeps) {
+    const attributionKey = (roomId: string, queueItemId: string) =>
+        `vkara:play-attribution:${roomId}:${queueItemId}`;
+
+    function videoMetadataForQueueItem(item: NonNullable<Room['playingNow']>): VideoMetadataInput {
+        return {
+            videoId: item.id,
+            provider: item.source === 'tiktok' ? 'tiktok' : 'youtube',
+            title: item.title,
+            channelName: item.channels?.[0]?.name ?? null,
+            thumbnailUrl: item.thumbnails?.at(-1)?.url ?? null,
+            durationSeconds: item.duration ?? null,
+        };
+    }
+
+    async function rememberQueueAttribution(
+        roomId: string,
+        item: Room['playingNow'] | undefined,
+        identityId: string | undefined,
+    ): Promise<void> {
+        if (!item?.queueItemId || !identityId) return;
+        try {
+            const key = attributionKey(roomId, item.queueItemId);
+            if (await redis.get(key)) return;
+            await redis.set(
+                key,
+                identityId,
+                'EX',
+                60 * 60 * 24 * 30,
+            );
+        } catch (error) {
+            serviceLogger.warn('Could not persist optional playback attribution', { error, roomId });
+        }
+    }
+
+    async function rememberVideoAttribution(
+        roomId: string,
+        room: Room,
+        videoId: string,
+        identityId: string | undefined,
+    ): Promise<void> {
+        const item =
+            room.playingNow?.id === videoId
+                ? room.playingNow
+                : room.videoQueue.find((queueItem) => queueItem.id === videoId);
+        await rememberQueueAttribution(roomId, item, identityId);
+    }
+
+    async function resolveQueueIdentity(
+        roomId: string,
+        item: NonNullable<Room['playingNow']>,
+    ): Promise<string | null> {
+        if (item.queueItemId) {
+            try {
+                const stored = await redis.get(attributionKey(roomId, item.queueItemId));
+                if (stored) return stored;
+            } catch (error) {
+                serviceLogger.warn('Could not read optional playback attribution', {
+                    error,
+                    roomId,
+                });
+            }
+        }
+        const room = await requireRoom(roomId);
+        for (const clientId of room.clients) {
+            const storedDeviceId = await redis.hget(`client:${clientId}`, 'deviceId');
+            if (storedDeviceId !== item.singerDeviceId) continue;
+            const storedIdentityId = await redis.hget(`client:${clientId}`, 'identityId');
+            if (storedIdentityId) return storedIdentityId;
+            const state = getWsDeviceState(wsConnections.get(clientId) ?? ({} as ElysiaWS));
+            if (state?.identityId) return state.identityId;
+        }
+        return null;
+    }
+
+    async function recordPlaybackStarted(
+        roomId: string,
+        item: Room['playingNow'] | undefined,
+    ): Promise<void> {
+        if (!recordPlayback || !item?.queueItemId) return;
+        const identityId = await resolveQueueIdentity(roomId, item);
+        if (!identityId) return;
+        await recordPlayback({
+            identityId,
+            roomId,
+            queueItemId: item.queueItemId,
+            video: videoMetadataForQueueItem(item),
+        });
+    }
+
+    function bindGuestIdentity(ws: ElysiaWS, identityId: string | null): void {
+        const existing = getWsDeviceState(ws);
+        setWsDeviceState(ws, {
+            deviceId: existing?.deviceId ?? `anon-${ws.id}`,
+            isTvConnection: existing?.isTvConnection ?? false,
+            displayName: existing?.displayName,
+            identityId: identityId ?? existing?.identityId,
+        });
+    }
     async function buildClientDeviceIdMap(
         clientIds: string[],
         fallbackDeviceId: string,
@@ -277,10 +383,12 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
 
         if (removeParticipant && evictedClientIds.length > 0) {
             await Promise.all(
-                evictedClientIds.map((id) => redis.hdel(`client:${id}`, 'roomId', 'deviceId')),
+                evictedClientIds.map((id) =>
+                    redis.hdel(`client:${id}`, 'roomId', 'deviceId', 'identityId'),
+                ),
             );
         } else {
-            await redis.hdel(`client:${ws.id}`, 'roomId', 'deviceId');
+            await redis.hdel(`client:${ws.id}`, 'roomId', 'deviceId', 'identityId');
         }
 
         if (room.clients.length > 0) {
@@ -380,11 +488,20 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
         );
 
         ws.subscribe(roomId);
-        await redis.hset(`client:${ws.id}`, 'roomId', roomId, 'deviceId', opts.deviceId);
+        const identityId = getWsDeviceState(ws)?.identityId;
+        await redis.hset(
+            `client:${ws.id}`,
+            'roomId',
+            roomId,
+            'deviceId',
+            opts.deviceId,
+            ...(identityId ? ['identityId', identityId] : []),
+        );
         setWsDeviceState(ws, {
             deviceId: opts.deviceId,
             isTvConnection: opts.isTvClient,
             displayName: opts.displayName,
+            identityId,
         });
         sendToClient(ws, { type: 'roomJoined', yourId: ws.id, room: cleanUpRoomField(room) });
         if (room.hostDeviceId === opts.deviceId) {
@@ -803,7 +920,9 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
         });
 
         await Promise.all(
-            [...affectedClientIds].map((id) => redis.hdel(`client:${id}`, 'roomId', 'deviceId')),
+            [...affectedClientIds].map((id) =>
+                redis.hdel(`client:${id}`, 'roomId', 'deviceId', 'identityId'),
+            ),
         );
 
         if (room.clients.length > 0) {
@@ -873,7 +992,9 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
 
         await Promise.all([
             redis.del(`room:${roomId}`),
-            ...room.clients.map((clientId) => redis.hdel(`client:${clientId}`, 'roomId')),
+            ...room.clients.map((clientId) =>
+                redis.hdel(`client:${clientId}`, 'roomId', 'identityId'),
+            ),
         ]);
     }
 
@@ -953,7 +1074,16 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
         singerName?: string,
     ): Promise<void> {
         const { roomId, actor } = await resolveQueueActor(ws, singerName);
-        await addVideoToRoom(roomId, video, actor);
+        const room = await addVideoToRoom(roomId, video, actor);
+        await rememberVideoAttribution(
+            roomId,
+            room,
+            video.id,
+            getWsDeviceState(ws)?.identityId,
+        );
+        void recordPlaybackStarted(roomId, room.playingNow).catch((error) =>
+            serviceLogger.warn('Could not record optional playback history', { error, roomId }),
+        );
     }
 
     async function restartPlayingNow(ws: ElysiaWS): Promise<void> {
@@ -975,7 +1105,16 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
 
     async function playVideoNow(ws: ElysiaWS, video: YouTubeVideo, singerName?: string) {
         const { roomId, actor } = await resolveQueueActor(ws, singerName);
-        await playVideoNowInRoom(roomId, video, actor);
+        const room = await playVideoNowInRoom(roomId, video, actor);
+        await rememberVideoAttribution(
+            roomId,
+            room,
+            video.id,
+            getWsDeviceState(ws)?.identityId,
+        );
+        void recordPlaybackStarted(roomId, room.playingNow).catch((error) =>
+            serviceLogger.warn('Could not record optional playback history', { error, roomId }),
+        );
     }
 
     async function advanceToNextPlayable(
@@ -983,7 +1122,10 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
         options: { archiveCurrent?: boolean } = {},
     ): Promise<void> {
         const roomId = await validateClientInRoom(ws);
-        await nextVideoInRoom(roomId, options);
+        const room = await nextVideoInRoom(roomId, options);
+        void recordPlaybackStarted(roomId, room?.playingNow).catch((error) =>
+            serviceLogger.warn('Could not record optional playback history', { error, roomId }),
+        );
     }
 
     async function nextVideo(ws: ElysiaWS) {
@@ -1402,6 +1544,15 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
         });
 
         broadcastRoomState(roomId, room);
+        await rememberVideoAttribution(
+            roomId,
+            room,
+            video.id,
+            getWsDeviceState(ws)?.identityId,
+        );
+        void recordPlaybackStarted(roomId, room.playingNow).catch((error) =>
+            serviceLogger.warn('Could not record optional playback history', { error, roomId }),
+        );
     }
 
     async function importPlaylist(ws: ElysiaWS, playlistUrlOrId: string) {
@@ -1447,7 +1598,7 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
                 ...room.videoQueue.map((v) => v.id),
                 ...(room.playingNow?.id ? [room.playingNow.id] : []),
             ]);
-            const newVideos = embeddableVideos
+            const newQueueItems = embeddableVideos
                 .filter((video) => !existingIds.has(video.id))
                 .map((video) =>
                     createQueueItem(video, {
@@ -1456,8 +1607,20 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
                     }),
                 );
 
-            room.videoQueue = [...room.videoQueue, ...newVideos];
+            room.videoQueue = [...room.videoQueue, ...newQueueItems];
         });
+
+        await Promise.all(
+            room.videoQueue
+                .filter((item) => item.singerDeviceId === actor.deviceId)
+                .map((item) =>
+                    rememberQueueAttribution(
+                        roomId,
+                        item,
+                        getWsDeviceState(ws)?.identityId,
+                    ),
+                ),
+        );
 
         if (shouldStartPlayback && room.videoQueue.length > 0) {
             await advanceToNextPlayable(ws, { archiveCurrent: false });
@@ -1483,6 +1646,7 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
                 deviceId: boundDeviceId ?? message.deviceId,
                 isTvConnection: existing?.isTvConnection ?? false,
                 displayName: existing?.displayName,
+                identityId: existing?.identityId,
             });
         }
 
@@ -1744,6 +1908,7 @@ export function createRoomService({ wsConnections, sendToClient }: RoomServiceDe
         closeRoom,
         handleMessage,
         leaveCurrentRoom,
+        bindGuestIdentity,
     };
 }
 

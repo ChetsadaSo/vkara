@@ -10,12 +10,18 @@ import * as Sentry from '@sentry/elysia';
 
 import { bindRoomPublisher } from '@/modules/room/room-broadcast';
 import { createRoomService } from '@/modules/room/room-service';
+import { createPlayAttributionRecorder } from '@/modules/room/play-attribution';
 import { createRoomWsPlugin } from '@/plugins/room-ws.plugin';
 import { captureUnexpected, getServiceHealth } from '@/sentry';
 import { createContextLogger } from '@/utils/logger';
 import type { ServerMessage } from '@vkara/room';
 
-import { applyTlsInsecureRuntime, isExperimentsEnabled, parseEnvFlagValue } from '@vkara/env';
+import {
+    applyTlsInsecureRuntime,
+    getVocalSeparationConfig,
+    isExperimentsEnabled,
+    parseEnvFlagValue,
+} from '@vkara/env';
 import { resolveCorsConfig } from '@vkara/env/server';
 import { readSentryEnvironmentFromProcess } from '@vkara/env/sentry';
 
@@ -32,6 +38,11 @@ import {
     userDataDb,
 } from '@/persistence/database';
 import { userDataElysia } from '@/persistence/user-data-routes';
+import { resolveExistingGuestIdentity } from '@/persistence/user-data-routes';
+import { createUserDataRepository } from '@/persistence/user-data-repository';
+import { createVocalSeparationElysia } from '@/modules/vocal-separation/routes';
+import { LocalVocalStorage } from '@/modules/vocal-separation/storage';
+import type { VocalJobRedis } from '@/modules/vocal-separation/job-store';
 
 const serverLogger = createContextLogger('Server');
 
@@ -56,7 +67,27 @@ export function sendToClient(ws: ElysiaWS, message: ServerMessage): void {
     }
 }
 
-const roomService = createRoomService({ wsConnections, sendToClient });
+const userDataRepository = userDataDb ? createUserDataRepository(userDataDb) : null;
+const playAttribution = userDataRepository
+    ? createPlayAttributionRecorder(userDataRepository)
+    : null;
+
+const roomService = createRoomService({
+    wsConnections,
+    sendToClient,
+    recordPlayback: playAttribution?.record,
+});
+
+const vocalRedisClient: VocalJobRedis = {
+    get: (key) => redis.get(key),
+    set: (key, value, mode, seconds) =>
+        mode && seconds ? redis.set(key, value, mode, seconds) : redis.set(key, value),
+    del: (key) => redis.del(key),
+    lpush: (key, value) => redis.lpush(key, value),
+    sadd: (key, value) => redis.sadd(key, value),
+    srem: (key, value) => redis.srem(key, value),
+    smembers: (key) => redis.smembers(key),
+};
 
 export const closeRoom = roomService.closeRoom;
 
@@ -130,6 +161,8 @@ export const wsServer = Sentry.withElysia(
             wsConnections,
             sendToClient,
             corsOrigins: env.CORS_ORIGINS,
+            resolveGuestIdentity: (request) =>
+                resolveExistingGuestIdentity(request, userDataRepository),
         }),
     )
     .use(
@@ -151,6 +184,13 @@ export const wsServer = Sentry.withElysia(
     )
     .use(searchYoutubeiElysia)
     .use(userDataElysia)
+    .use(
+        createVocalSeparationElysia({
+            config: getVocalSeparationConfig(env),
+            redisClient: vocalRedisClient,
+            storage: new LocalVocalStorage(getVocalSeparationConfig(env).storageDir),
+        }),
+    )
     .use(urlCommandsElysia)
     .use(isExperimentsEnabled(env) ? searchTiktokElysia : new Elysia())
     .get('/health', async () =>

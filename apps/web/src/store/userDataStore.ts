@@ -27,6 +27,7 @@ import {
     type UserDataPlaylist,
     type UserDataPlaylistDetail,
     type UserDataProvider,
+    type UserDataSharePermission,
     type UserDataSearchEntry,
 } from '@/services/user-data-api';
 
@@ -36,6 +37,7 @@ const MAX_SEARCH_HISTORY = 50;
 type UserDataState = {
     syncEnabled: boolean | null;
     isHydrating: boolean;
+    localImportCompleted: boolean;
     favorites: UserDataFavorite[];
     playHistory: UserDataHistoryEntry[];
     searchHistory: UserDataSearchEntry[];
@@ -45,7 +47,11 @@ type UserDataState = {
     hydrate: () => Promise<void>;
     isFavorite: (videoId: string) => boolean;
     toggleFavorite: (video: YouTubeVideo) => Promise<void>;
-    recordPlay: (video: YouTubeVideo, roomId?: string | null) => void;
+    recordPlay: (
+        video: YouTubeVideo,
+        roomId?: string | null,
+        queueItemId?: string | null,
+    ) => void;
     recordSearch: (query: string, provider?: UserDataProvider) => void;
     createPlaylist: (name: string, description?: string | null) => Promise<void>;
     updatePlaylist: (
@@ -56,11 +62,15 @@ type UserDataState = {
     loadPlaylist: (playlistId: string) => Promise<UserDataPlaylistDetail | null>;
     addToPlaylist: (playlistId: string, video: YouTubeVideo) => Promise<void>;
     removeFromPlaylist: (playlistId: string, videoId: string) => Promise<void>;
-    sharePlaylist: (playlistId: string) => Promise<string | null>;
+    sharePlaylist: (
+        playlistId: string,
+        permission?: UserDataSharePermission,
+    ) => Promise<string | null>;
     revokeShare: (playlistId: string) => Promise<void>;
 };
 
 const EMPTY_PERSISTED_STATE = {
+    localImportCompleted: false,
     favorites: [] as UserDataFavorite[],
     playHistory: [] as UserDataHistoryEntry[],
     searchHistory: [] as UserDataSearchEntry[],
@@ -110,28 +120,37 @@ export const useUserDataStore = create(
                         }
 
                         const localFavorites = localState.favorites;
-                        await Promise.all(
-                            localFavorites
-                                .filter(
-                                    (local) =>
-                                        !remote.favorites.some(
-                                            (remoteFavorite) =>
-                                                remoteFavorite.videoId === local.videoId,
-                                        ),
-                                )
-                                .map((favorite) =>
-                                    addFavorite(fromUserDataVideo(favorite)).catch(() => undefined),
-                                ),
-                        );
-
                         const importedHistory = localState.playHistory.slice(0, 10);
-                        await Promise.all(
-                            importedHistory.map((history) =>
-                                recordRemotePlay(fromUserDataVideo(history), history.roomId).catch(
-                                    () => undefined,
+                        const importedSearches = localState.searchHistory.slice(0, 10);
+                        if (!localState.localImportCompleted) {
+                            await Promise.all([
+                                ...localFavorites
+                                    .filter(
+                                        (local) =>
+                                            !remote.favorites.some(
+                                                (remoteFavorite) =>
+                                                    remoteFavorite.videoId === local.videoId,
+                                            ),
+                                    )
+                                    .map((favorite) =>
+                                        addFavorite(fromUserDataVideo(favorite)).catch(
+                                            () => undefined,
+                                        ),
+                                    ),
+                                ...importedHistory.map((history) =>
+                                    recordRemotePlay(
+                                        fromUserDataVideo(history),
+                                        history.roomId,
+                                        history.queueItemId,
+                                    ).catch(() => undefined),
                                 ),
-                            ),
-                        );
+                                ...importedSearches.map((search) =>
+                                    recordRemoteSearch(search.query, search.provider).catch(
+                                        () => undefined,
+                                    ),
+                                ),
+                            ]);
+                        }
 
                         set({
                             syncEnabled: true,
@@ -145,6 +164,7 @@ export const useUserDataStore = create(
                                 MAX_SEARCH_HISTORY,
                             ),
                             playlists: remote.playlists,
+                            localImportCompleted: true,
                         });
                     } catch (error) {
                         console.warn('User data sync unavailable; keeping local data', error);
@@ -192,16 +212,17 @@ export const useUserDataStore = create(
                 }
             },
 
-            recordPlay: (video, roomId) => {
+            recordPlay: (video, roomId, queueItemId) => {
                 const saved = toUserDataVideo(video);
                 const history: UserDataHistoryEntry = {
                     ...saved,
                     roomId: roomId ?? null,
+                    queueItemId: queueItemId ?? null,
                     playedAt: new Date().toISOString(),
                 };
                 set((state) => ({ playHistory: [history, ...state.playHistory].slice(0, MAX_HISTORY) }));
                 if (get().syncEnabled) {
-                    void recordRemotePlay(video, roomId).catch(() => undefined);
+                    void recordRemotePlay(video, roomId, queueItemId).catch(() => undefined);
                 }
             },
 
@@ -371,9 +392,11 @@ export const useUserDataStore = create(
                 }
             },
 
-            sharePlaylist: async (playlistId) => {
+            sharePlaylist: async (playlistId, permission = 'view') => {
                 if (!get().syncEnabled) return null;
-                const response = await createPlaylistShareLink(playlistId).catch(() => null);
+                const response = await createPlaylistShareLink(playlistId, permission).catch(
+                    () => null,
+                );
                 if (response?.enabled && response.token) {
                     set((state) => ({
                         playlists: state.playlists.map((playlist) =>
@@ -418,6 +441,7 @@ export const useUserDataStore = create(
                 searchHistory: state.searchHistory,
                 playlists: state.playlists,
                 playlistItems: state.playlistItems,
+                localImportCompleted: state.localImportCompleted,
             }) as UserDataState,
         },
     ),

@@ -50,7 +50,10 @@ describe('user-data routes', () => {
             items: [],
         };
         const repository = {
-            getSharedPlaylist: vi.fn().mockResolvedValue(playlist),
+            getSharedPlaylistAccess: vi.fn().mockResolvedValue({
+                playlist,
+                permission: 'edit',
+            }),
         } as unknown as UserDataRepository;
         const app = createUserDataElysia({ repository });
 
@@ -60,7 +63,7 @@ describe('user-data routes', () => {
 
         expect(response.status).toBe(200);
         expect(response.headers.get('cache-control')).toBe('no-store');
-        expect(await response.json()).toEqual({ enabled: true, playlist });
+        expect(await response.json()).toEqual({ enabled: true, playlist, permission: 'edit' });
     });
 
     it('lets the owner revoke active share links', async () => {
@@ -81,5 +84,39 @@ describe('user-data routes', () => {
         expect(response.status).toBe(200);
         expect(revokeShareLinks).toHaveBeenCalledWith('42', playlistId);
         expect(await response.json()).toEqual({ enabled: true, revoked: true });
+    });
+
+    it('rejects edits through a view-only share link at the API boundary', async () => {
+        const updatePlaylist = vi.fn();
+        const repository = {
+            getSharedPlaylistAccess: vi.fn().mockResolvedValue({
+                playlist: {
+                    id: '3f7c5b9a-2e92-45ab-a0a1-1dc6f2a0c55e',
+                    name: 'Party set',
+                    description: null,
+                    visibility: 'shared',
+                    itemCount: 0,
+                    createdAt: '2026-10-25T00:00:00.000Z',
+                    updatedAt: '2026-10-25T00:00:00.000Z',
+                    items: [],
+                },
+                permission: 'view',
+                ownerIdentityId: '42',
+            }),
+            updatePlaylist,
+        } as unknown as UserDataRepository;
+        const app = createUserDataElysia({ repository });
+
+        const response = await app.handle(
+            new Request('http://localhost/shared-playlists/abcdefghijklmnopqrstuvwxyz123456', {
+                method: 'PATCH',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ name: 'Changed' }),
+            }),
+        );
+
+        expect(response.status).toBe(403);
+        expect(await response.json()).toEqual({ error: 'forbidden' });
+        expect(updatePlaylist).not.toHaveBeenCalled();
     });
 });

@@ -7,6 +7,7 @@ import { ExperimentsSettingsSection } from '@/components/settings/experiments-se
 import { VoiceSearchSettingsRow } from '@/components/settings/voice-search-settings-row';
 import { LibrarySettingsRow } from '@/components/settings/library-settings-row';
 import { LayoutModePicker } from '@/components/layout-mode-picker';
+import { VocalSeparationPanel } from '@/components/settings/vocal-separation-panel';
 import { useScopedI18n } from '@/locales/client';
 
 export function DeviceSettingsSection() {
@@ -28,6 +29,7 @@ export function DeviceSettingsSection() {
                     <VoiceSearchSettingsRow />
                     <SearchHistorySettingsRow />
                     <LibrarySettingsRow />
+                    <VocalSeparationPanel />
                     <AppearanceSettingsInline />
                 </SettingsGroup>
             </SettingsSection>

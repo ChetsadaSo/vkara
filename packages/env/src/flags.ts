@@ -36,6 +36,19 @@ export const FLAG_DOCS = [
         description:
             'Disable TLS certificate verification for outbound YouTube HTTPS fetches (dev/WSL only).',
     },
+    {
+        name: 'VKARA_VOCAL_SEPARATION',
+        default: false,
+        scope: 'api',
+        description:
+            'Enable the opt-in local audio vocal-separation upload and Redis job API; keep off unless a private worker is ready.',
+    },
+    {
+        name: 'NEXT_PUBLIC_VKARA_VOCAL_SEPARATION',
+        default: false,
+        scope: 'web',
+        description: 'Show the local audio vocal-separation panel in device settings.',
+    },
 ] as const satisfies readonly FlagDoc[];
 
 /** Non-boolean `VKARA_*` tunables (numeric config) — keep in sync with zod schemas and `.env.example`. */
@@ -64,6 +77,36 @@ export const VKARA_TUNABLE_DOCS = [
         default: 32,
         scope: 'api',
         description: 'Maximum concurrent TikTok search sessions (one slot per deviceId).',
+    },
+    {
+        name: 'VKARA_VOCAL_MAX_UPLOAD_BYTES',
+        default: 104_857_600,
+        scope: 'api',
+        description: 'Maximum size of one rights-confirmed local audio upload (default 100 MiB).',
+    },
+    {
+        name: 'VKARA_VOCAL_JOB_TTL_SECONDS',
+        default: 86_400,
+        scope: 'api',
+        description: 'Retention time for vocal-separation job state and files (default 24 hours).',
+    },
+    {
+        name: 'VKARA_VOCAL_MAX_ACTIVE_JOBS',
+        default: 2,
+        scope: 'api',
+        description: 'Maximum queued or processing vocal-separation jobs per device key.',
+    },
+    {
+        name: 'VKARA_VOCAL_MAX_STORAGE_BYTES',
+        default: 524_288_000,
+        scope: 'api',
+        description: 'Approximate input storage budget per device key (default 500 MiB).',
+    },
+    {
+        name: 'VKARA_VOCAL_STORAGE_DIR',
+        default: '/data/vkara-vocal',
+        scope: 'api',
+        description: 'Private shared directory used by the API and optional vocal worker.',
     },
 ] as const satisfies readonly FlagDoc[];
 

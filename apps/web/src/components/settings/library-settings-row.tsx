@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { Heart, Link2, ListPlus, Plus, Trash2 } from 'lucide-react';
+import { Heart, Link2, ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
 
 import { usePlayerAction } from '@/hooks/use-player-action';
 import { copyTextToClipboard } from '@/lib/copy-text-to-clipboard';
@@ -21,6 +21,8 @@ export function LibrarySettingsRow() {
     const playlists = useUserDataStore((state) => state.playlists);
     const toggleFavorite = useUserDataStore((state) => state.toggleFavorite);
     const createPlaylist = useUserDataStore((state) => state.createPlaylist);
+    const updatePlaylist = useUserDataStore((state) => state.updatePlaylist);
+    const deletePlaylist = useUserDataStore((state) => state.deletePlaylist);
     const addToPlaylist = useUserDataStore((state) => state.addToPlaylist);
     const loadPlaylist = useUserDataStore((state) => state.loadPlaylist);
     const sharePlaylist = useUserDataStore((state) => state.sharePlaylist);
@@ -28,6 +30,8 @@ export function LibrarySettingsRow() {
     const { handleAddVideoToQueue } = usePlayerAction();
     const [playlistName, setPlaylistName] = useState('');
     const [copiedPlaylistId, setCopiedPlaylistId] = useState<string | null>(null);
+    const [editingPlaylistId, setEditingPlaylistId] = useState<string | null>(null);
+    const [editingPlaylistName, setEditingPlaylistName] = useState('');
 
     const handleCreatePlaylist = useCallback(async () => {
         const name = playlistName.trim();
@@ -45,8 +49,8 @@ export function LibrarySettingsRow() {
     );
 
     const handleSharePlaylist = useCallback(
-        async (playlistId: string) => {
-            const token = await sharePlaylist(playlistId);
+        async (playlistId: string, permission: 'view' | 'edit') => {
+            const token = await sharePlaylist(playlistId, permission);
             if (!token || typeof window === 'undefined') return;
             const sharePath = buildLocalePrefixedPath(`/shared-playlists/${token}`, locale);
             const copied = await copyTextToClipboard(
@@ -58,6 +62,25 @@ export function LibrarySettingsRow() {
             }
         },
         [locale, sharePlaylist],
+    );
+
+    const handleSavePlaylistName = useCallback(async () => {
+        if (!editingPlaylistId || !editingPlaylistName.trim()) return;
+        await updatePlaylist(editingPlaylistId, { name: editingPlaylistName.trim() });
+        setEditingPlaylistId(null);
+        setEditingPlaylistName('');
+    }, [editingPlaylistId, editingPlaylistName, updatePlaylist]);
+
+    const handleDeletePlaylist = useCallback(
+        async (playlistId: string) => {
+            if (typeof window !== 'undefined' && !window.confirm(t('deleteConfirm'))) return;
+            await deletePlaylist(playlistId);
+            if (editingPlaylistId === playlistId) {
+                setEditingPlaylistId(null);
+                setEditingPlaylistName('');
+            }
+        },
+        [deletePlaylist, editingPlaylistId, t],
     );
 
     return (
@@ -192,14 +215,63 @@ export function LibrarySettingsRow() {
                                     className="space-y-2 rounded-md border bg-background/50 px-2 py-2"
                                 >
                                     <div className="flex items-center gap-2">
-                                        <span className="min-w-0 flex-1 truncate text-xs font-medium">
-                                            {playlist.name}
-                                        </span>
+                                        {editingPlaylistId === playlist.id ? (
+                                            <Input
+                                                value={editingPlaylistName}
+                                                onChange={(event) => setEditingPlaylistName(event.target.value)}
+                                                onKeyDown={(event) => {
+                                                    if (event.key === 'Enter') void handleSavePlaylistName();
+                                                    if (event.key === 'Escape') setEditingPlaylistId(null);
+                                                }}
+                                                className="h-7 min-w-0 flex-1 text-xs"
+                                                aria-label={t('playlistNamePlaceholder')}
+                                            />
+                                        ) : (
+                                            <span className="min-w-0 flex-1 truncate text-xs font-medium">
+                                                {playlist.name}
+                                            </span>
+                                        )}
                                         <span className="text-[11px] text-muted-foreground">
                                             {playlist.itemCount}
                                         </span>
                                     </div>
                                     <div className="flex flex-wrap gap-1.5">
+                                        {editingPlaylistId === playlist.id ? (
+                                            <>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="h-7 px-2 text-[11px]"
+                                                    onClick={() => void handleSavePlaylistName()}
+                                                >
+                                                    {t('savePlaylist')}
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="h-7 px-2 text-[11px]"
+                                                    onClick={() => setEditingPlaylistId(null)}
+                                                >
+                                                    {t('cancelEdit')}
+                                                </Button>
+                                            </>
+                                        ) : (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-7 px-2 text-[11px]"
+                                                onClick={() => {
+                                                    setEditingPlaylistId(playlist.id);
+                                                    setEditingPlaylistName(playlist.name);
+                                                }}
+                                            >
+                                                <Pencil className="h-3.5 w-3.5" />
+                                                {t('editPlaylist')}
+                                            </Button>
+                                        )}
                                         <Button
                                             type="button"
                                             variant="outline"
@@ -234,12 +306,22 @@ export function LibrarySettingsRow() {
                                             variant="ghost"
                                             size="sm"
                                             className="h-7 px-2 text-[11px]"
-                                            onClick={() => void handleSharePlaylist(playlist.id)}
+                                            onClick={() => void handleSharePlaylist(playlist.id, 'view')}
                                         >
                                             <Link2 className="h-3.5 w-3.5" />
                                             {copiedPlaylistId === playlist.id
                                                 ? t('sharedCopied')
-                                                : t('share')}
+                                                : t('shareView')}
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="h-7 px-2 text-[11px]"
+                                            onClick={() => void handleSharePlaylist(playlist.id, 'edit')}
+                                        >
+                                            <Link2 className="h-3.5 w-3.5" />
+                                            {t('shareEdit')}
                                         </Button>
                                         {playlist.visibility === 'shared' ? (
                                             <Button
@@ -253,6 +335,17 @@ export function LibrarySettingsRow() {
                                                 {t('revokeShare')}
                                             </Button>
                                         ) : null}
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="h-7 px-2 text-[11px] text-destructive"
+                                            aria-label={t('deletePlaylist')}
+                                            onClick={() => void handleDeletePlaylist(playlist.id)}
+                                        >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                            {t('deletePlaylist')}
+                                        </Button>
                                     </div>
                                 </div>
                             ))}

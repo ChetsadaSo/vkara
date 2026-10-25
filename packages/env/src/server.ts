@@ -12,6 +12,13 @@ export function serverEnv() {
             EMPTY_ROOM_TIMEOUT: z.coerce.number().int().positive().default(3600),
             /** Comma-separated browser origins allowed for CORS. Unset = allow all. */
             CORS_ORIGINS: z.string().optional(),
+            /** Feature flag for the opt-in local audio vocal-separation worker. */
+            VKARA_VOCAL_SEPARATION: z.string().optional(),
+            VKARA_VOCAL_MAX_UPLOAD_BYTES: z.coerce.number().int().positive().optional(),
+            VKARA_VOCAL_JOB_TTL_SECONDS: z.coerce.number().int().positive().optional(),
+            VKARA_VOCAL_MAX_ACTIVE_JOBS: z.coerce.number().int().positive().optional(),
+            VKARA_VOCAL_MAX_STORAGE_BYTES: z.coerce.number().int().positive().optional(),
+            VKARA_VOCAL_STORAGE_DIR: z.string().optional(),
         },
         runtimeEnv: {
             NODE_ENV: process.env.NODE_ENV,
@@ -19,6 +26,12 @@ export function serverEnv() {
             SERVICE_REPORT_CRON: process.env.SERVICE_REPORT_CRON,
             EMPTY_ROOM_TIMEOUT: process.env.EMPTY_ROOM_TIMEOUT,
             CORS_ORIGINS: process.env.CORS_ORIGINS,
+            VKARA_VOCAL_SEPARATION: process.env.VKARA_VOCAL_SEPARATION,
+            VKARA_VOCAL_MAX_UPLOAD_BYTES: process.env.VKARA_VOCAL_MAX_UPLOAD_BYTES,
+            VKARA_VOCAL_JOB_TTL_SECONDS: process.env.VKARA_VOCAL_JOB_TTL_SECONDS,
+            VKARA_VOCAL_MAX_ACTIVE_JOBS: process.env.VKARA_VOCAL_MAX_ACTIVE_JOBS,
+            VKARA_VOCAL_MAX_STORAGE_BYTES: process.env.VKARA_VOCAL_MAX_STORAGE_BYTES,
+            VKARA_VOCAL_STORAGE_DIR: process.env.VKARA_VOCAL_STORAGE_DIR,
         },
         emptyStringAsUndefined: true,
         skipValidation: envSkipValidation(),

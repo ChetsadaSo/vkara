@@ -26,7 +26,16 @@ export type FavoriteRecord = StoredVideoMetadata & { createdAt: string };
 
 export type PlayHistoryRecord = StoredVideoMetadata & {
     roomId: string | null;
+    queueItemId?: string | null;
     playedAt: string;
+};
+
+export type PlaylistSharePermission = 'view' | 'edit';
+
+export type SharedPlaylistAccess = {
+    playlist: PlaylistDetail;
+    permission: PlaylistSharePermission;
+    ownerIdentityId: string;
 };
 
 export type SearchHistoryRecord = {
@@ -66,6 +75,7 @@ export interface UserDataRepository {
         identityId: string,
         video: VideoMetadataInput,
         roomId?: string | null,
+        queueItemId?: string | null,
     ): Promise<PlayHistoryRecord>;
     recordSearch(
         identityId: string,
@@ -90,9 +100,19 @@ export interface UserDataRepository {
         video: VideoMetadataInput,
     ): Promise<PlaylistDetail | null>;
     removePlaylistItem(identityId: string, playlistId: string, videoId: string): Promise<boolean>;
-    createShareLink(identityId: string, playlistId: string): Promise<string | null>;
+    createShareLink(
+        identityId: string,
+        playlistId: string,
+        permission?: PlaylistSharePermission,
+    ): Promise<string | null>;
     revokeShareLinks(identityId: string, playlistId: string): Promise<boolean>;
     getSharedPlaylist(token: string): Promise<PlaylistDetail | null>;
+    getSharedPlaylistAccess(token: string): Promise<SharedPlaylistAccess | null>;
+    reorderPlaylistItems(
+        identityId: string,
+        playlistId: string,
+        videoIds: string[],
+    ): Promise<PlaylistDetail | null>;
 }
 
 export function hashShareToken(token: string): string {
@@ -325,10 +345,11 @@ export function createUserDataRepository(db: UserDataDatabase): UserDataReposito
                     thumbnail_url: string | null;
                     duration_seconds: number | null;
                     room_id: string | null;
+                    queue_item_id: string | null;
                     played_at: DateLike;
                 }>(
                     `SELECT video_id, provider, title, channel_name, thumbnail_url,
-                            duration_seconds, room_id, played_at
+                            duration_seconds, room_id, queue_item_id, played_at
                      FROM play_history
                      WHERE identity_id = $1
                      ORDER BY played_at DESC
@@ -376,6 +397,7 @@ export function createUserDataRepository(db: UserDataDatabase): UserDataReposito
                 playHistory: historyRows.map((row) => ({
                     ...mapVideo(row),
                     roomId: row.room_id,
+                    queueItemId: row.queue_item_id,
                     playedAt: asIso(row.played_at),
                 })),
                 searchHistory: searchRows.map((row) => ({
@@ -410,16 +432,18 @@ export function createUserDataRepository(db: UserDataDatabase): UserDataReposito
             ]);
         },
 
-        async recordPlay(identityId, videoInput, roomId) {
+        async recordPlay(identityId, videoInput, roomId, queueItemId) {
             const video = await upsertMedia(videoInput);
-            const rows = await sql.unsafe<{ played_at: DateLike }>(
+            const rows = await sql.unsafe<{ played_at: DateLike; queue_item_id: string | null }>(
                 `INSERT INTO play_history
-                    (identity_id, room_id, video_id, title, channel_name, thumbnail_url, provider, duration_seconds)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                 RETURNING played_at`,
+                    (identity_id, room_id, queue_item_id, video_id, title, channel_name, thumbnail_url, provider, duration_seconds)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                 ON CONFLICT DO NOTHING
+                 RETURNING played_at, queue_item_id`,
                 [
                     identityId,
                     roomId?.trim() || null,
+                    queueItemId?.trim() || null,
                     video.videoId,
                     video.title,
                     video.channelName,
@@ -428,6 +452,25 @@ export function createUserDataRepository(db: UserDataDatabase): UserDataReposito
                     video.durationSeconds,
                 ],
             );
+            const inserted = rows[0];
+            const existing =
+                inserted ||
+                (
+                    queueItemId && roomId
+                        ? (
+                              await sql.unsafe<{
+                                  played_at: DateLike;
+                                  queue_item_id: string | null;
+                              }>(
+                                  `SELECT played_at, queue_item_id
+                                   FROM play_history
+                                   WHERE identity_id = $1 AND room_id = $2 AND queue_item_id = $3
+                                   LIMIT 1`,
+                                  [identityId, roomId.trim(), queueItemId.trim()],
+                              )
+                          )[0]
+                        : undefined
+                );
             await sql.unsafe(
                 `DELETE FROM play_history
                  WHERE identity_id = $1
@@ -439,7 +482,8 @@ export function createUserDataRepository(db: UserDataDatabase): UserDataReposito
             return {
                 ...video,
                 roomId: roomId?.trim() || null,
-                playedAt: asIso(rows[0]?.played_at),
+                queueItemId: existing?.queue_item_id ?? queueItemId?.trim() ?? null,
+                playedAt: asIso(existing?.played_at),
             };
         },
 
@@ -567,7 +611,7 @@ export function createUserDataRepository(db: UserDataDatabase): UserDataReposito
             return rows.length > 0;
         },
 
-        async createShareLink(identityId, playlistId) {
+        async createShareLink(identityId, playlistId, permission = 'view') {
             const existing = await sql.unsafe<{ id: string }>(
                 'SELECT id FROM playlists WHERE id = $1 AND identity_id = $2',
                 [playlistId, identityId],
@@ -581,8 +625,8 @@ export function createUserDataRepository(db: UserDataDatabase): UserDataReposito
                 playlistId,
             ]);
             await sql.unsafe(
-                'INSERT INTO playlist_share_links (token_hash, playlist_id) VALUES ($1, $2)',
-                [tokenHash, playlistId],
+                'INSERT INTO playlist_share_links (token_hash, playlist_id, permission) VALUES ($1, $2, $3)',
+                [tokenHash, playlistId, permission],
             );
             return token;
         },
@@ -606,10 +650,14 @@ export function createUserDataRepository(db: UserDataDatabase): UserDataReposito
             return true;
         },
 
-        async getSharedPlaylist(token) {
+        async getSharedPlaylistAccess(token) {
             const tokenHash = hashShareToken(token);
-            const rows = await sql.unsafe<{ playlist_id: string; identity_id: string }>(
-                `SELECT sl.playlist_id, p.identity_id
+            const rows = await sql.unsafe<{
+                playlist_id: string;
+                identity_id: string;
+                permission: PlaylistSharePermission;
+            }>(
+                `SELECT sl.playlist_id, p.identity_id, sl.permission
                  FROM playlist_share_links sl
                  JOIN playlists p ON p.id = sl.playlist_id
                  WHERE sl.token_hash = $1
@@ -619,7 +667,46 @@ export function createUserDataRepository(db: UserDataDatabase): UserDataReposito
                 [tokenHash],
             );
             const row = rows[0];
-            return row ? getPlaylistById(row.identity_id, row.playlist_id) : null;
+            if (!row) return null;
+            const playlist = await getPlaylistById(row.identity_id, row.playlist_id);
+            return playlist
+                ? { playlist, permission: row.permission, ownerIdentityId: row.identity_id }
+                : null;
+        },
+
+        async getSharedPlaylist(token) {
+            const shared = await this.getSharedPlaylistAccess(token);
+            return shared?.playlist ?? null;
+        },
+
+        async reorderPlaylistItems(identityId, playlistId, videoIds) {
+            const playlist = await getPlaylistById(identityId, playlistId);
+            if (!playlist) return null;
+            const currentIds = playlist.items.map((item) => item.videoId);
+            if (
+                videoIds.length !== currentIds.length ||
+                new Set(videoIds).size !== videoIds.length ||
+                videoIds.some((videoId) => !currentIds.includes(videoId))
+            ) {
+                return null;
+            }
+            await sql.begin(async (transaction) => {
+                await transaction.unsafe(
+                    'UPDATE playlist_items SET position = position + 1000000 WHERE playlist_id = $1',
+                    [playlistId],
+                );
+                for (const [position, videoId] of videoIds.entries()) {
+                    await transaction.unsafe(
+                        'UPDATE playlist_items SET position = $1 WHERE playlist_id = $2 AND video_id = $3',
+                        [position, playlistId, videoId],
+                    );
+                }
+                await transaction.unsafe(
+                    'UPDATE playlists SET updated_at = now() WHERE id = $1',
+                    [playlistId],
+                );
+            });
+            return getPlaylistById(identityId, playlistId);
         },
     };
 }

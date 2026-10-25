@@ -3,6 +3,7 @@ import type { YouTubeVideo } from '@vkara/youtube';
 import { apiDelete, apiGet, apiPatch, apiPost } from './client/api-client';
 
 export type UserDataProvider = 'youtube' | 'tiktok';
+export type UserDataSharePermission = 'view' | 'edit';
 
 export type UserDataVideo = {
     videoId: string;
@@ -17,6 +18,7 @@ export type UserDataFavorite = UserDataVideo & { createdAt: string };
 
 export type UserDataHistoryEntry = UserDataVideo & {
     roomId: string | null;
+    queueItemId?: string | null;
     playedAt: string;
 };
 
@@ -113,9 +115,11 @@ export function removeFavorite(videoId: string): Promise<UserDataResponse<{ remo
 export function recordPlay(
     video: YouTubeVideo,
     roomId?: string | null,
+    queueItemId?: string | null,
 ): Promise<UserDataResponse<{ history: UserDataHistoryEntry }>> {
     return apiPost('/user-data/history', {
         roomId: roomId ?? null,
+        queueItemId: queueItemId ?? null,
         video: toUserDataVideoBody(video),
     });
 }
@@ -174,8 +178,9 @@ export function removePlaylistItem(
 
 export function createPlaylistShareLink(
     playlistId: string,
-): Promise<UserDataResponse<{ token: string }>> {
-    return apiPost(`/user-data/playlists/${encodeURIComponent(playlistId)}/share`, {});
+    permission: UserDataSharePermission = 'view',
+): Promise<UserDataResponse<{ token: string; permission: UserDataSharePermission }>> {
+    return apiPost(`/user-data/playlists/${encodeURIComponent(playlistId)}/share`, { permission });
 }
 
 export function revokePlaylistShareLinks(
@@ -185,7 +190,7 @@ export function revokePlaylistShareLinks(
 }
 
 export function fetchSharedPlaylist(token: string): Promise<
-    UserDataResponse<{ playlist: UserDataPlaylistDetail }>
+    UserDataResponse<{ playlist: UserDataPlaylistDetail; permission: UserDataSharePermission }>
 > {
     return apiGet(`/shared-playlists/${encodeURIComponent(token)}`);
 }

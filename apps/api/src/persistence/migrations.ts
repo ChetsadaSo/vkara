@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 export type Migration = {
     version: number;
     name: string;
@@ -10,6 +12,12 @@ export type MigrationDatabase = {
 };
 
 const ADVISORY_LOCK_KEY = 74199501;
+
+export function getMigrationChecksum(migration: Migration): string {
+    return createHash('sha256')
+        .update(`${migration.version}\0${migration.name}\0${migration.sql}`, 'utf8')
+        .digest('hex');
+}
 
 export const USER_DATA_MIGRATIONS: readonly Migration[] = [
     {
@@ -106,6 +114,32 @@ CREATE INDEX IF NOT EXISTS playlist_items_playlist_position_idx ON playlist_item
 CREATE INDEX IF NOT EXISTS playlist_share_links_playlist_idx ON playlist_share_links (playlist_id);
 `,
     },
+    {
+        version: 2,
+        name: 'attribution-and-share-permissions',
+        sql: `
+ALTER TABLE play_history ADD COLUMN IF NOT EXISTS queue_item_id TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS play_history_identity_room_item_idx
+    ON play_history (identity_id, room_id, queue_item_id)
+    WHERE room_id IS NOT NULL AND queue_item_id IS NOT NULL;
+
+ALTER TABLE media_metadata
+    ADD COLUMN IF NOT EXISTS metadata_fetched_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
+ALTER TABLE playlist_share_links
+    ADD COLUMN IF NOT EXISTS permission TEXT NOT NULL DEFAULT 'view';
+DO $$
+BEGIN
+    ALTER TABLE playlist_share_links
+        ADD CONSTRAINT playlist_share_links_permission_check
+        CHECK (permission IN ('view', 'edit'));
+EXCEPTION
+    WHEN duplicate_object THEN NULL;
+END $$;
+CREATE INDEX IF NOT EXISTS playlist_share_links_active_idx
+    ON playlist_share_links (playlist_id, revoked_at, expires_at);
+`,
+    },
 ] as const;
 
 async function runMigrations(db: MigrationDatabase): Promise<void> {
@@ -114,22 +148,36 @@ async function runMigrations(db: MigrationDatabase): Promise<void> {
         CREATE TABLE IF NOT EXISTS schema_migrations (
             version INTEGER PRIMARY KEY,
             name TEXT NOT NULL,
+            checksum TEXT,
             applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )
     `);
-
-    const appliedRows = await db.unsafe<{ version: number }>(
-        'SELECT version FROM schema_migrations ORDER BY version',
+    await db.unsafe(
+        'ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS checksum TEXT',
     );
-    const applied = new Set(appliedRows.map((row) => Number(row.version)));
+
+    const appliedRows = await db.unsafe<{ version: number; checksum?: string | null }>(
+        'SELECT version, checksum FROM schema_migrations ORDER BY version',
+    );
+    const applied = new Map(appliedRows.map((row) => [Number(row.version), row]));
 
     for (const migration of USER_DATA_MIGRATIONS) {
-        if (applied.has(migration.version)) {
+        const existing = applied.get(migration.version);
+        const checksum = getMigrationChecksum(migration);
+        if (existing) {
+            if (existing.checksum && existing.checksum !== checksum) {
+                throw new Error(`Migration ${migration.version} checksum mismatch`);
+            }
+            if (!existing.checksum) {
+                await db.unsafe(
+                    `UPDATE schema_migrations SET checksum = '${checksum}' WHERE version = ${migration.version}`,
+                );
+            }
             continue;
         }
         await db.unsafe(migration.sql);
         await db.unsafe(
-            `INSERT INTO schema_migrations (version, name) VALUES (${migration.version}, '${migration.name}')`,
+            `INSERT INTO schema_migrations (version, name, checksum) VALUES (${migration.version}, '${migration.name}', '${checksum}')`,
         );
     }
 }

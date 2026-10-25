@@ -1,0 +1,4 @@
+# The upstream Demucs v4 project is optional and intentionally isolated in this
+# worker image. Keep the API/web images independent of its heavy ML runtime.
+demucs==4.0.1
+redis>=5.0,<6.0

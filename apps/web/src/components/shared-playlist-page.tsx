@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, ListMusic } from 'lucide-react';
+import { ArrowLeft, ListMusic, ListPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { useCurrentLocale, useScopedI18n } from '@/locales/client';
@@ -10,6 +10,8 @@ import { fetchSharedPlaylist, type UserDataPlaylistDetail } from '@/services/use
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { usePlayerAction } from '@/hooks/use-player-action';
+import { fromUserDataVideo } from '@/services/user-data-api';
 
 type SharedPlaylistPageProps = {
     token: string;
@@ -19,7 +21,11 @@ export function SharedPlaylistPage({ token }: SharedPlaylistPageProps) {
     const t = useScopedI18n('sharedPlaylist');
     const locale = useCurrentLocale();
     const [playlist, setPlaylist] = useState<UserDataPlaylistDetail | null>(null);
+    const [permission, setPermission] = useState<'view' | 'edit'>('view');
+    const [queueing, setQueueing] = useState(false);
+    const [queueResult, setQueueResult] = useState<string | null>(null);
     const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+    const { handleAddVideoToQueue } = usePlayerAction();
     const homePath = buildLocalePrefixedPath('/', locale);
 
     useEffect(() => {
@@ -31,6 +37,7 @@ export function SharedPlaylistPage({ token }: SharedPlaylistPageProps) {
             .then((response) => {
                 if (cancelled) return;
                 setPlaylist(response.playlist);
+                setPermission(response.permission);
                 setStatus('ready');
                 if (typeof window !== 'undefined') {
                     window.history.replaceState(
@@ -48,6 +55,17 @@ export function SharedPlaylistPage({ token }: SharedPlaylistPageProps) {
             cancelled = true;
         };
     }, [locale, token]);
+
+    const handleQueueAll = async () => {
+        if (!playlist || queueing) return;
+        setQueueing(true);
+        setQueueResult(null);
+        const results = await Promise.all(
+            playlist.items.map((item) => handleAddVideoToQueue(fromUserDataVideo(item))),
+        );
+        setQueueResult(`${results.filter(Boolean).length}/${results.length}`);
+        setQueueing(false);
+    };
 
     return (
         <main className="min-h-screen bg-background px-page-gutter py-10">
@@ -98,10 +116,29 @@ export function SharedPlaylistPage({ token }: SharedPlaylistPageProps) {
                                     <p className="mt-2 text-xs text-muted-foreground">
                                         {t('itemCount', { count: playlist.items.length })}
                                     </p>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        {permission === 'edit'
+                                            ? t('permissionEdit')
+                                            : t('permissionView')}
+                                    </p>
                                 </div>
                             </div>
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="flex flex-col gap-4">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={() => void handleQueueAll()}
+                                    disabled={queueing || playlist.items.length === 0}
+                                >
+                                    <ListPlus data-icon="inline-start" aria-hidden="true" />
+                                    {queueing ? '…' : t('queueAll')}
+                                </Button>
+                                {queueResult ? (
+                                    <span className="text-xs text-muted-foreground">{queueResult}</span>
+                                ) : null}
+                            </div>
                             {playlist.items.length === 0 ? (
                                 <p className="text-sm text-muted-foreground">{t('noItems')}</p>
                             ) : (
