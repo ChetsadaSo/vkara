@@ -1,6 +1,6 @@
 # Thai Karaoke Party — Phase 6 singing score operations
 
-สถานะ: browser-local score implementation deployed on `codex/release-oracle` as `kararod-159c271`; exact reference catalog/API remains disabled
+สถานะ: browser-local score implementation deployed on `codex/release-oracle` as `kararod-6a3e137`; exact reference catalog/API remains disabled
 
 Phase 6 is an opt-in browser-local singing score. The remote device captures
 microphone samples only after the singer presses Start, estimates pitch with Web
@@ -142,7 +142,7 @@ The Phase 6 release gate completed locally on Apple Silicon macOS with Bun
 
 | Check | Result |
 | --- | --- |
-| `bun run test` | Pass; 157 files / 833 tests |
+| `bun run test` | Pass; 157 files / 835 tests |
 | `bun run typecheck` | Pass; API + web |
 | `bun run lint` | Pass; 14 tasks |
 | `bunx turbo run build --force` | Pass; API + web, 14 static pages, TV verification OK |
@@ -182,6 +182,6 @@ creation, WebSocket reconnect, queue add, and YouTube playback after rollback.
 - No reference catalog is bundled. The exact-reference API flag remains off;
   ordinary songs use the browser-local performance fallback.
 - The runtime image was built for Oracle Linux AArch64 and deployed as
-  `lehuygiang28/vkara-aio:kararod-159c271`. External HTTPS/API/WSS and the
+  `lehuygiang28/vkara-aio:kararod-6a3e137`. External HTTPS/API/WSS and the
   fresh mobile settings panel passed; external microphone permission/scoring QA
   still requires a human to grant microphone access and sing.
