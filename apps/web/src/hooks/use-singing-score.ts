@@ -4,9 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
     scoreSinging,
+    scoreVocalPerformance,
     type PitchSample,
     type ReferenceMelody,
     type SingingScore,
+    type SingingScoreMode,
 } from '@vkara/singing-score';
 
 import { estimatePitch } from '@/lib/pitch-detection';
@@ -15,7 +17,9 @@ export type SingingScoreStatus = 'idle' | 'starting' | 'recording' | 'completed'
 
 type UseSingingScoreOptions = {
     reference: ReferenceMelody | null;
+    mode: SingingScoreMode;
     startTimeMs: number;
+    durationMs: number;
     latencyMs: number;
     enabled?: boolean;
     onResult?: (result: SingingScore) => void;
@@ -42,7 +46,9 @@ function closeSingingScoreContext(context: AudioContextWithState | null): void {
 
 export function useSingingScore({
     reference,
+    mode,
     startTimeMs,
+    durationMs,
     latencyMs,
     enabled = true,
     onResult,
@@ -59,7 +65,9 @@ export function useSingingScore({
     const requestIdRef = useRef(0);
     const statusRef = useRef(status);
     const referenceRef = useRef(reference);
+    const modeRef = useRef(mode);
     const startTimeMsRef = useRef(startTimeMs);
+    const durationMsRef = useRef(durationMs);
     const latencyMsRef = useRef(latencyMs);
     const enabledRef = useRef(enabled);
     const onResultRef = useRef(onResult);
@@ -70,12 +78,14 @@ export function useSingingScore({
     }, [status]);
     useEffect(() => {
         referenceRef.current = reference;
+        modeRef.current = mode;
         startTimeMsRef.current = startTimeMs;
+        durationMsRef.current = durationMs;
         latencyMsRef.current = latencyMs;
         enabledRef.current = enabled;
         onResultRef.current = onResult;
         onErrorRef.current = onError;
-    }, [enabled, latencyMs, onError, onResult, reference, startTimeMs]);
+    }, [durationMs, enabled, latencyMs, mode, onError, onResult, reference, startTimeMs]);
 
     const setCurrentStatus = useCallback((next: SingingScoreStatus) => {
         statusRef.current = next;
@@ -97,13 +107,20 @@ export function useSingingScore({
     const finish = useCallback(() => {
         releaseAudio();
         const currentReference = referenceRef.current;
-        if (!currentReference) {
+        if (currentReference && modeRef.current === 'reference') {
+            const nextResult = scoreSinging(currentReference, samplesRef.current, {
+                latencyMs: latencyMsRef.current,
+            });
+            setResult(nextResult);
+            setCurrentStatus('completed');
+            onResultRef.current?.(nextResult);
+            return nextResult;
+        }
+        if (modeRef.current !== 'performance') {
             setCurrentStatus('completed');
             return null;
         }
-        const nextResult = scoreSinging(currentReference, samplesRef.current, {
-            latencyMs: latencyMsRef.current,
-        });
+        const nextResult = scoreVocalPerformance(samplesRef.current, durationMsRef.current);
         setResult(nextResult);
         setCurrentStatus('completed');
         onResultRef.current?.(nextResult);
@@ -117,9 +134,13 @@ export function useSingingScore({
     }, [finish]);
 
     const start = useCallback(async () => {
+        const canScore =
+            modeRef.current === 'performance'
+                ? durationMsRef.current > 0
+                : Boolean(referenceRef.current);
         if (
             !enabledRef.current ||
-            !referenceRef.current ||
+            !canScore ||
             statusRef.current === 'starting' ||
             statusRef.current === 'recording'
         ) {
@@ -191,9 +212,7 @@ export function useSingingScore({
                 const estimate = estimatePitch(buffer, localContext!.sampleRate);
                 if (estimate) {
                     samplesRef.current.push({
-                        atMs:
-                            startTimeMsRef.current +
-                            (performance.now() - startedAtRef.current),
+                        atMs: startTimeMsRef.current + (performance.now() - startedAtRef.current),
                         frequencyHz: estimate.frequencyHz,
                         confidence: estimate.confidence,
                     });

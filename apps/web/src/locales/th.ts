@@ -405,6 +405,11 @@ export default {
     'singingScore.unsupportedDescription':
         'เพลงนี้ยังไม่มีทำนองอ้างอิงที่มีสิทธิ์ใช้งาน การเล่นเพลงและคาราโอเกะยังใช้งานได้ตามปกติ',
     'singingScore.supportedHint': 'เสียงไมโครโฟนจะวิเคราะห์ในอุปกรณ์นี้และไม่ถูกบันทึกหรืออัปโหลด',
+    'singingScore.performanceTitle': 'ใช้คะแนนพื้นฐานได้ทันที',
+    'singingScore.performanceDescription':
+        'เพลงนี้ยังไม่มีทำนองอ้างอิง ระบบจะวัดความคงที่ของเสียงร้องและช่วงเวลาที่ร้อง ไม่ใช่ความตรงกับเมโลดี้',
+    'singingScore.performanceHint':
+        'คะแนนพื้นฐานจะวิเคราะห์เสียงไมโครโฟนในอุปกรณ์นี้เท่านั้น และไม่บันทึกหรืออัปโหลดเสียง',
     'singingScore.start': 'เริ่มให้คะแนน',
     'singingScore.stop': 'จบและแสดงคะแนน',
     'singingScore.recording': 'กำลังฟังเสียงในเครื่อง…',
@@ -416,9 +421,14 @@ export default {
     'singingScore.latency': 'ความหน่วงไมโครโฟน',
     'singingScore.latencyHint': 'เพิ่มค่านี้หากคะแนนเริ่มช้ากว่าเพลง',
     'singingScore.scoreTitle': 'คะแนนของคุณ',
+    'singingScore.referenceMode': 'เทียบเมโลดี้อ้างอิง',
+    'singingScore.performanceMode': 'คะแนนพื้นฐาน',
     'singingScore.overall': 'รวม',
     'singingScore.pitchAccuracy': 'ระดับเสียง',
     'singingScore.timingAccuracy': 'จังหวะ',
+    'singingScore.coverage': 'ร้องครอบคลุม {percent} ของเพลง',
+    'singingScore.performanceResultHint':
+        'คะแนนนี้วัดความคงที่ของเสียงและช่วงเวลาที่ร้อง ไม่ใช่ความแม่นของเมโลดี้',
     'singingScore.matchedNotes': 'ตรวจพบ {matched} จาก {total} โน้ต',
 
     'sharedPlaylist.title': 'เพลย์ลิสต์ปาร์ตี้ที่แชร์',

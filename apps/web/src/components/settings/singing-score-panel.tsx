@@ -3,7 +3,7 @@
 import { Gauge, Mic2, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import type { ReferenceMelody } from '@vkara/singing-score';
+import type { ReferenceMelody, SingingScoreMode } from '@vkara/singing-score';
 import { parseEnvFlagValue } from '@vkara/env';
 
 import { Button } from '@/components/ui/button';
@@ -15,12 +15,17 @@ import { useYouTubeStore } from '@/store/youtubeStore';
 import {
     canStartSingingScore,
     clampSingingScoreLatency,
+    formatSingingScoreCoverage,
+    formatSingingScoreModeLabel,
     formatSingingScorePercent,
 } from '@/lib/singing-score-panel';
 
 type ReferenceStatus = 'idle' | 'loading' | 'supported' | 'unsupported' | 'error';
 
-function errorLabel(error: string | null, t: ReturnType<typeof useScopedI18n<'singingScore'>>): string | null {
+function errorLabel(
+    error: string | null,
+    t: ReturnType<typeof useScopedI18n<'singingScore'>>,
+): string | null {
     if (!error) return null;
     if (error === 'microphone_denied') return t('microphoneDenied');
     if (error === 'microphone_unsupported') return t('microphoneUnsupported');
@@ -31,7 +36,9 @@ export function SingingScorePanel() {
     const t = useScopedI18n('singingScore');
     const featureEnabled = parseEnvFlagValue(env.NEXT_PUBLIC_VKARA_SINGING_SCORE, false);
     const room = useYouTubeStore((state) => state.room);
-    const playingId = room?.playingNow?.id ?? null;
+    const playingVideo = room?.playingNow ?? null;
+    const playingId = playingVideo?.id ?? null;
+    const playingDurationMs = Math.max(0, (playingVideo?.duration ?? 0) * 1_000);
     const currentTimeMs = Math.max(0, (room?.currentTime ?? 0) * 1_000);
     const isPlaying = Boolean(room?.isPlaying && playingId);
     const [reference, setReference] = useState<ReferenceMelody | null>(null);
@@ -39,12 +46,21 @@ export function SingingScorePanel() {
     const [latencyMs, setLatencyMs] = useState(0);
     const timelineStartRef = useRef(currentTimeMs);
     const previousPlayingIdRef = useRef(playingId);
+    const hasReference = referenceStatus === 'supported' && Boolean(reference);
+    const performanceFallbackAvailable = Boolean(
+        playingId &&
+        playingDurationMs > 0 &&
+        (referenceStatus === 'unsupported' || referenceStatus === 'error'),
+    );
+    const scoringMode: SingingScoreMode = hasReference ? 'reference' : 'performance';
 
     const score = useSingingScore({
         reference,
+        mode: scoringMode,
         startTimeMs: timelineStartRef.current,
+        durationMs: playingDurationMs,
         latencyMs,
-        enabled: featureEnabled && Boolean(reference) && isPlaying,
+        enabled: featureEnabled && isPlaying && (hasReference || performanceFallbackAvailable),
     });
     const stopSinging = score.stop;
     const resetSinging = score.reset;
@@ -79,10 +95,7 @@ export function SingingScorePanel() {
     }, [featureEnabled, playingId]);
 
     useEffect(() => {
-        if (
-            previousPlayingIdRef.current &&
-            previousPlayingIdRef.current !== playingId
-        ) {
+        if (previousPlayingIdRef.current && previousPlayingIdRef.current !== playingId) {
             stopSinging();
             resetSinging();
         }
@@ -90,10 +103,7 @@ export function SingingScorePanel() {
     }, [playingId, resetSinging, stopSinging]);
 
     useEffect(() => {
-        if (
-            !isPlaying &&
-            (score.status === 'starting' || score.status === 'recording')
-        ) {
+        if (!isPlaying && (score.status === 'starting' || score.status === 'recording')) {
             stopSinging();
         }
     }, [isPlaying, score.status, stopSinging]);
@@ -108,11 +118,13 @@ export function SingingScorePanel() {
 
     const canStart = canStartSingingScore({
         enabled: featureEnabled,
-        hasReference: referenceStatus === 'supported' && Boolean(reference),
+        hasReference,
+        allowPerformance: performanceFallbackAvailable,
         isPlaying,
         status: score.status,
     });
     const hookError = errorLabel(score.error, t);
+    const showScoringControls = hasReference || performanceFallbackAvailable;
 
     return (
         <div className="border-t px-4 py-3.5">
@@ -134,41 +146,70 @@ export function SingingScorePanel() {
                 ) : null}
                 {playingId && referenceStatus === 'unsupported' ? (
                     <div className="space-y-1 rounded-md border border-dashed p-3">
-                        <p className="text-xs font-medium">{t('unsupportedTitle')}</p>
-                        <p className="text-xs text-muted-foreground">{t('unsupportedDescription')}</p>
+                        <p className="text-xs font-medium">{t('performanceTitle')}</p>
+                        <p className="text-xs text-muted-foreground">
+                            {t('performanceDescription')}
+                        </p>
+                    </div>
+                ) : null}
+                {playingId && referenceStatus === 'error' && performanceFallbackAvailable ? (
+                    <div className="space-y-1 rounded-md border border-dashed p-3">
+                        <p className="text-xs font-medium">{t('performanceTitle')}</p>
+                        <p className="text-xs text-muted-foreground">
+                            {t('performanceDescription')}
+                        </p>
                     </div>
                 ) : null}
 
-                {referenceStatus === 'supported' && reference ? (
+                {showScoringControls ? (
                     <div className="space-y-3">
-                        <p className="text-xs text-muted-foreground">{t('supportedHint')}</p>
-                        <div className="space-y-1.5">
-                            <div className="flex items-center justify-between text-xs">
-                                <label htmlFor="singing-score-latency">{t('latency')}</label>
-                                <span className="tabular-nums text-muted-foreground">{latencyMs} ms</span>
+                        <p className="text-xs text-muted-foreground">
+                            {hasReference ? t('supportedHint') : t('performanceHint')}
+                        </p>
+                        {hasReference ? (
+                            <div className="space-y-1.5">
+                                <div className="flex items-center justify-between text-xs">
+                                    <label htmlFor="singing-score-latency">{t('latency')}</label>
+                                    <span className="tabular-nums text-muted-foreground">
+                                        {latencyMs} ms
+                                    </span>
+                                </div>
+                                <input
+                                    id="singing-score-latency"
+                                    type="range"
+                                    min={0}
+                                    max={500}
+                                    step={1}
+                                    value={latencyMs}
+                                    onChange={(event) =>
+                                        setLatencyMs(clampSingingScoreLatency(event.target.value))
+                                    }
+                                    className="w-full accent-primary"
+                                    aria-describedby="singing-score-latency-hint"
+                                />
+                                <p
+                                    id="singing-score-latency-hint"
+                                    className="text-[11px] text-muted-foreground"
+                                >
+                                    {t('latencyHint')}
+                                </p>
                             </div>
-                            <input
-                                id="singing-score-latency"
-                                type="range"
-                                min={0}
-                                max={500}
-                                step={1}
-                                value={latencyMs}
-                                onChange={(event) => setLatencyMs(clampSingingScoreLatency(event.target.value))}
-                                className="w-full accent-primary"
-                                aria-describedby="singing-score-latency-hint"
-                            />
-                            <p id="singing-score-latency-hint" className="text-[11px] text-muted-foreground">
-                                {t('latencyHint')}
-                            </p>
-                        </div>
+                        ) : null}
 
                         <p className="text-xs text-muted-foreground">
-                            {score.status === 'recording' ? t('recording') : t('microphonePermission')}
+                            {score.status === 'recording'
+                                ? t('recording')
+                                : t('microphonePermission')}
                         </p>
                         <div className="flex flex-wrap items-center gap-2">
                             {score.status === 'recording' ? (
-                                <Button type="button" size="sm" variant="outline" className="h-8 px-2 text-xs" onClick={score.stop}>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-8 px-2 text-xs"
+                                    onClick={score.stop}
+                                >
                                     <Square className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                                     {t('stop')}
                                 </Button>
@@ -185,39 +226,71 @@ export function SingingScorePanel() {
                                 </Button>
                             )}
                             {!isPlaying && score.status !== 'recording' ? (
-                                <span className="text-[11px] text-muted-foreground">{t('pausedHint')}</span>
+                                <span className="text-[11px] text-muted-foreground">
+                                    {t('pausedHint')}
+                                </span>
                             ) : null}
                         </div>
 
                         {score.result ? (
-                            <div className="space-y-2 rounded-md border bg-background/50 p-3" aria-live="polite">
-                                <p className="text-xs font-medium">{t('scoreTitle')}</p>
+                            <div
+                                className="space-y-2 rounded-md border bg-background/50 p-3"
+                                aria-live="polite"
+                            >
+                                <p className="text-xs font-medium">
+                                    {t('scoreTitle')} ·{' '}
+                                    {formatSingingScoreModeLabel(score.result.mode, {
+                                        reference: t('referenceMode'),
+                                        performance: t('performanceMode'),
+                                    })}
+                                </p>
                                 <div className="grid grid-cols-3 gap-2 text-center">
                                     <div>
                                         <p className="text-lg font-semibold tabular-nums">
                                             {formatSingingScorePercent(score.result.overall)}
                                         </p>
-                                        <p className="text-[11px] text-muted-foreground">{t('overall')}</p>
+                                        <p className="text-[11px] text-muted-foreground">
+                                            {t('overall')}
+                                        </p>
                                     </div>
                                     <div>
                                         <p className="text-lg font-semibold tabular-nums">
                                             {formatSingingScorePercent(score.result.pitchAccuracy)}
                                         </p>
-                                        <p className="text-[11px] text-muted-foreground">{t('pitchAccuracy')}</p>
+                                        <p className="text-[11px] text-muted-foreground">
+                                            {t('pitchAccuracy')}
+                                        </p>
                                     </div>
                                     <div>
                                         <p className="text-lg font-semibold tabular-nums">
                                             {formatSingingScorePercent(score.result.timingAccuracy)}
                                         </p>
-                                        <p className="text-[11px] text-muted-foreground">{t('timingAccuracy')}</p>
+                                        <p className="text-[11px] text-muted-foreground">
+                                            {t('timingAccuracy')}
+                                        </p>
                                     </div>
                                 </div>
                                 <p className="text-center text-[11px] text-muted-foreground">
-                                    {t('matchedNotes', {
-                                        matched: score.result.matchedNotes,
-                                        total: score.result.totalNotes,
+                                    {t('coverage', {
+                                        percent: formatSingingScoreCoverage(
+                                            score.result.coveredDurationMs,
+                                            score.result.durationMs,
+                                        ),
                                     })}
                                 </p>
+                                {score.result.mode === 'performance' ? (
+                                    <p className="text-center text-[11px] text-muted-foreground">
+                                        {t('performanceResultHint')}
+                                    </p>
+                                ) : null}
+                                {score.result.mode === 'reference' ? (
+                                    <p className="text-center text-[11px] text-muted-foreground">
+                                        {t('matchedNotes', {
+                                            matched: score.result.matchedNotes,
+                                            total: score.result.totalNotes,
+                                        })}
+                                    </p>
+                                ) : null}
                             </div>
                         ) : null}
                         {hookError ? <p className="text-xs text-destructive">{hookError}</p> : null}

@@ -417,6 +417,11 @@ export default {
         'This song has no rights-confirmed reference melody. Playback and karaoke still work normally.',
     'singingScore.supportedHint':
         'Microphone audio stays on this device and is not recorded or uploaded.',
+    'singingScore.performanceTitle': 'Basic performance score is available',
+    'singingScore.performanceDescription':
+        'This song has no reference melody. The score measures vocal stability and how much of the song you cover, not melody accuracy.',
+    'singingScore.performanceHint':
+        'The basic score analyzes microphone audio on this device only. Nothing is recorded or uploaded.',
     'singingScore.start': 'Start scoring',
     'singingScore.stop': 'Finish and show score',
     'singingScore.recording': 'Listening locally…',
@@ -429,9 +434,14 @@ export default {
     'singingScore.latency': 'Microphone latency',
     'singingScore.latencyHint': 'Increase this if your score starts behind the music.',
     'singingScore.scoreTitle': 'Your score',
+    'singingScore.referenceMode': 'Reference melody',
+    'singingScore.performanceMode': 'Basic performance score',
     'singingScore.overall': 'Overall',
     'singingScore.pitchAccuracy': 'Pitch',
     'singingScore.timingAccuracy': 'Timing',
+    'singingScore.coverage': '{percent} of the song covered',
+    'singingScore.performanceResultHint':
+        'This measures vocal stability and coverage, not melody accuracy.',
     'singingScore.matchedNotes': '{matched} of {total} notes detected',
 
     'sharedPlaylist.title': 'Shared party playlist',
