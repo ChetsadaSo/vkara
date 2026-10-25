@@ -37,6 +37,7 @@ function buildLanguageAlternates(): Record<string, string> {
 
 export function buildPageMetadata(locale: AppLocale, t: SeoTranslations): Metadata {
     const canonicalPath = getLocalePublicPath(locale);
+    const ogImage = locale === 'en' ? '/og-image-en.svg' : '/og-image.svg';
     const keywords = t.keywords
         .split(',')
         .map((keyword) => keyword.trim())
@@ -77,7 +78,7 @@ export function buildPageMetadata(locale: AppLocale, t: SeoTranslations): Metada
             siteName: t.siteName,
             images: [
                 {
-                    url: '/og-image.svg',
+                    url: ogImage,
                     width: 1200,
                     height: 630,
                     alt: t.ogImageAlt,
@@ -88,7 +89,7 @@ export function buildPageMetadata(locale: AppLocale, t: SeoTranslations): Metada
             card: 'summary_large_image',
             title: t.title,
             description: t.description,
-            images: ['/og-image.svg'],
+            images: [ogImage],
         },
         robots: {
             index: true,

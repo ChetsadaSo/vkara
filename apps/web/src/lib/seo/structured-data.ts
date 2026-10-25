@@ -34,7 +34,7 @@ export function buildStructuredData({ locale, title, description, siteName }: St
             price: '0',
             priceCurrency: 'USD',
         },
-        image: `${siteUrl}/og-image.svg`,
+        image: `${siteUrl}/${locale === 'en' ? 'og-image-en.svg' : 'og-image.svg'}`,
         creator: buildCreatorPerson(),
     };
 

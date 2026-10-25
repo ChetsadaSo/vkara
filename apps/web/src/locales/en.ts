@@ -82,7 +82,7 @@ export default {
     'youtubePage.queueBadgeLabel': 'Queue, {count} songs',
     'youtubePage.nowPlaying': 'Now playing',
     'youtubePage.layout': 'Device mode',
-    'youtubePage.selectLayoutMode': 'Using คารารถ on',
+    'youtubePage.selectLayoutMode': 'Using kararod on',
     'youtubePage.layoutAuto': 'Automatic',
     'youtubePage.layoutAutoDesc': 'Phone → remote. Large screen → TV (full-screen video).',
     'youtubePage.layoutRemote': 'Mobile · Remote',
@@ -437,8 +437,8 @@ export default {
     'sharedPlaylist.itemCount': '{count} songs',
     'sharedPlaylist.noItems': 'This playlist has no songs yet.',
     'sharedPlaylist.unknownChannel': 'Unknown channel',
-    'sharedPlaylist.openApp': 'Open คารารถ',
-    'sharedPlaylist.backToApp': 'Back to คารารถ',
+    'sharedPlaylist.openApp': 'Open kararod',
+    'sharedPlaylist.backToApp': 'Back to kararod',
     'sharedPlaylist.queueAll': 'Add all to queue',
     'sharedPlaylist.permissionView': 'View only',
     'sharedPlaylist.permissionEdit': 'Can edit',
@@ -527,11 +527,11 @@ export default {
     'credit.bylinePrefix': 'Made by',
     'credit.tagline': 'Made with love ❤️',
 
-    'seo.title': 'คารารถ - Sing karaoke together online',
+    'seo.title': 'kararod - Sing karaoke together online',
     'seo.description':
-        'คารารถ is a free online karaoke app. Create a room, invite friends, and sing together anytime with YouTube videos.',
+        'kararod is a free online karaoke app. Create a room, invite friends, and sing together anytime with YouTube videos.',
     'seo.keywords':
-        'online karaoke,sing together,karaoke app,YouTube karaoke,karaoke room,group karaoke,คารารถ',
-    'seo.siteName': 'คารารถ',
-    'seo.ogImageAlt': 'คารารถ — karaoke room in the browser',
+        'online karaoke,sing together,karaoke app,YouTube karaoke,karaoke room,group karaoke,kararod',
+    'seo.siteName': 'kararod',
+    'seo.ogImageAlt': 'kararod — karaoke room in the browser',
 } as const;

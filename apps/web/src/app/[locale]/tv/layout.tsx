@@ -5,11 +5,19 @@ import '@/app/tv-root-scale.css';
 import '@/app/tv-tokens.css';
 import { TvRootScale } from '@/components/pages/tv/tv-root-scale';
 
-export const metadata: Metadata = {
-    title: 'คารารถ TV',
-    description: 'Smart TV display for คารารถ karaoke rooms',
-    robots: { index: false, follow: false },
-};
+export async function generateMetadata({
+    params,
+}: {
+    params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+    const { locale } = await params;
+    const brand = locale === 'en' ? 'kararod' : 'คารารถ';
+    return {
+        title: `${brand} TV`,
+        description: `Smart TV display for ${brand} karaoke rooms`,
+        robots: { index: false, follow: false },
+    };
+}
 
 export const viewport: Viewport = {
     width: 'device-width',
