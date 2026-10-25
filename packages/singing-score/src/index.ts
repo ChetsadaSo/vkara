@@ -30,13 +30,17 @@ export type PitchSample = {
     confidence: number;
 };
 
+export type SingingScoreMode = 'reference' | 'performance';
+
 export type SingingScore = {
+    mode: SingingScoreMode;
     overall: number;
     pitchAccuracy: number;
     timingAccuracy: number;
     matchedNotes: number;
     totalNotes: number;
     durationMs: number;
+    coveredDurationMs: number;
 };
 
 export type SingingScoreOptions = {
@@ -159,6 +163,15 @@ function toPercent(ratio: number): number {
     return Math.round(clamp(Number.isFinite(ratio) ? ratio : 0, 0, 1) * 100);
 }
 
+function getCoveredDurationMs(samples: readonly PitchSample[], durationMs: number): number {
+    const inRange = samples.filter((sample) => sample.atMs >= 0 && sample.atMs <= durationMs);
+    if (inRange.length < 2 || durationMs <= 0) return 0;
+
+    const first = inRange[0]?.atMs ?? 0;
+    const last = inRange[inRange.length - 1]?.atMs ?? first;
+    return Math.round(clamp(last - first, 0, durationMs));
+}
+
 export function scoreSinging(
     reference: ReferenceMelody,
     samples: readonly PitchSample[],
@@ -195,11 +208,53 @@ export function scoreSinging(
     const timingRatio = totalNotes === 0 ? 0 : timingTotal / totalNotes;
 
     return {
+        mode: 'reference',
         overall: toPercent(pitchRatio * 0.7 + timingRatio * 0.3),
         pitchAccuracy: toPercent(pitchRatio),
         timingAccuracy: toPercent(timingRatio),
         matchedNotes,
         totalNotes,
         durationMs: reference.durationMs,
+        coveredDurationMs: getCoveredDurationMs(validSamples, reference.durationMs),
+    };
+}
+
+/**
+ * Score a local microphone performance when no approved reference melody exists.
+ * This measures stable pitch and how much of the video the singer covered; it is
+ * intentionally not presented as melody accuracy.
+ */
+export function scoreVocalPerformance(
+    samples: readonly PitchSample[],
+    durationMs: number,
+): SingingScore {
+    const safeDurationMs = Number.isFinite(durationMs) && durationMs > 0 ? Math.round(durationMs) : 0;
+    const validSamples = samples
+        .map((sample) => validSample(sample, 0))
+        .filter((sample): sample is PitchSample => sample !== null)
+        .sort((left, right) => left.atMs - right.atMs);
+    const coveredDuration = getCoveredDurationMs(validSamples, safeDurationMs);
+
+    const pitchScores = validSamples.map((sample) => {
+        const midi = frequencyToMidi(sample.frequencyHz);
+        if (midi === null) return 0;
+        const centsFromNearestNote = Math.abs(midi - Math.round(midi)) * 100;
+        return clamp(1 - centsFromNearestNote / 50, 0, 1);
+    });
+    const pitchRatio =
+        pitchScores.length === 0
+            ? 0
+            : pitchScores.reduce((total, score) => total + score, 0) / pitchScores.length;
+    const coverageRatio = safeDurationMs === 0 ? 0 : coveredDuration / safeDurationMs;
+
+    return {
+        mode: 'performance',
+        overall: toPercent(pitchRatio * 0.7 + coverageRatio * 0.3),
+        pitchAccuracy: toPercent(pitchRatio),
+        timingAccuracy: toPercent(coverageRatio),
+        matchedNotes: 0,
+        totalNotes: 0,
+        durationMs: safeDurationMs,
+        coveredDurationMs: coveredDuration,
     };
 }

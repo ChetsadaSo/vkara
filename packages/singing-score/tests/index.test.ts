@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseReferenceMelody, scoreSinging } from '../src';
+import { parseReferenceMelody, scoreSinging, scoreVocalPerformance } from '../src';
 
 const reference = {
     version: 1,
@@ -55,12 +55,14 @@ describe('scoreSinging', () => {
         ]);
 
         expect(result).toMatchObject({
+            mode: 'reference',
             overall: 100,
             pitchAccuracy: 100,
             timingAccuracy: 100,
             matchedNotes: 2,
             totalNotes: 2,
             durationMs: 2_000,
+            coveredDurationMs: 750,
         });
     });
 
@@ -109,12 +111,81 @@ describe('scoreSinging', () => {
         ]);
 
         expect(result).toEqual({
+            mode: 'reference',
             overall: 0,
             pitchAccuracy: 0,
             timingAccuracy: 0,
             matchedNotes: 0,
             totalNotes: 2,
             durationMs: 2_000,
+            coveredDurationMs: 0,
         });
+    });
+});
+
+describe('scoreVocalPerformance', () => {
+    it('returns a finite zero score for silence', () => {
+        const result = scoreVocalPerformance([], 4_000);
+
+        expect(result).toMatchObject({
+            mode: 'performance',
+            overall: 0,
+            pitchAccuracy: 0,
+            timingAccuracy: 0,
+            coveredDurationMs: 0,
+            durationMs: 4_000,
+        });
+        expect(Number.isFinite(result.overall)).toBe(true);
+    });
+
+    it('rewards stable sung pitch across most of the song', () => {
+        const result = scoreVocalPerformance(
+            Array.from({ length: 40 }, (_, index) => ({
+                atMs: index * 100,
+                frequencyHz: 261.625565,
+                confidence: 1,
+            })),
+            4_000,
+        );
+
+        expect(result.mode).toBe('performance');
+        expect(result.pitchAccuracy).toBeGreaterThan(95);
+        expect(result.timingAccuracy).toBeGreaterThan(90);
+        expect(result.overall).toBeGreaterThan(90);
+    });
+
+    it('penalizes unstable pitch and low-confidence samples', () => {
+        const result = scoreVocalPerformance(
+            Array.from({ length: 20 }, (_, index) => ({
+                atMs: index * 100,
+                frequencyHz: index % 2 === 0 ? 270 : 245,
+                confidence: index % 3 === 0 ? 0.2 : 1,
+            })),
+            2_000,
+        );
+
+        expect(result.pitchAccuracy).toBeLessThan(70);
+        expect(result.overall).toBeLessThan(80);
+    });
+
+    it('lowers the result when the singer only covers a short part of the song', () => {
+        const full = scoreVocalPerformance(
+            Array.from({ length: 40 }, (_, index) => ({
+                atMs: index * 100,
+                frequencyHz: 261.625565,
+                confidence: 1,
+            })),
+            4_000,
+        );
+        const short = scoreVocalPerformance(
+            [
+                { atMs: 0, frequencyHz: 261.625565, confidence: 1 },
+                { atMs: 100, frequencyHz: 261.625565, confidence: 1 },
+            ],
+            4_000,
+        );
+
+        expect(short.coveredDurationMs).toBeLessThan(full.coveredDurationMs);
+        expect(short.overall).toBeLessThan(full.overall);
     });
 });
