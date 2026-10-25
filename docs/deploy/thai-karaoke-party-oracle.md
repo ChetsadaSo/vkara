@@ -12,9 +12,9 @@
 ## Deployed release
 
 - Git branch: `codex/release-oracle`
-- Deployed source/image tag: `a49cd71`
-- Image: `lehuygiang28/vkara-aio:a49cd71`
-- Experiments/AI flags: disabled for the AIO production image
+- Deployed runtime source/image tag: `fb77ac7`
+- Image: `lehuygiang28/vkara-aio:fb77ac7` (Linux ARM64)
+- Singing-score/API and experiment flags: disabled; no reference catalog is mounted
 - AI/Whisper worker: not started
 
 The release includes the production browser environment mirror for the disabled experiments flag. This prevents the client bundle from reading the server-only flag at runtime.
@@ -34,7 +34,7 @@ Only the Karaoke AIO and its dedicated Cloudflare Tunnel containers were started
 ## Current containers
 
 ```text
-vkara-aio              lehuygiang28/vkara-aio:a49cd71    healthy
+vkara-aio              lehuygiang28/vkara-aio:fb77ac7    healthy
 vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
 ```
 
@@ -52,6 +52,11 @@ vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
 - Manual next-song transition moved the player to the next queued item and reduced the queue.
 - Refresh completed without application console errors in a fresh Brave production tab.
 - AIO restart completed successfully; Redis reloaded its AOF and the room/current song/queue survived. Public HTTPS, API health and WSS recovered afterwards.
+- Fresh external smoke test on the deployed image created a room, joined a second
+  participant, searched YouTube in general/sung-result mode, checked embeddability,
+  added two videos from the remote client, and advanced with `videoFinished`.
+- The deployed AIO container was restarted after that smoke test and returned to
+  `healthy`; the public page, API health, and WSS handshake recovered.
 
 Physical phone-camera QR scanning and waiting for a full YouTube video to reach its natural end were not performed by the automation environment. The QR share URL and the remote-room flow were verified directly.
 
@@ -60,7 +65,7 @@ Physical phone-camera QR scanning and waiting for a full YouTube video to reach 
 Run on the VM:
 
 ```bash
-cd /home/opc/vkara-release-8d2c34b
+cd /home/opc/vkara-release-a1abf48
 
 # Status
 sudo docker compose --profile aio -f docker-compose.yml -f docker-compose.oracle.yml ps
@@ -70,17 +75,17 @@ sudo docker logs --tail=200 vkara-aio
 sudo docker logs --tail=200 vkara-karaoke-tunnel
 
 # Restart only Karaoke AIO
-sudo docker compose --profile aio -f docker-compose.yml -f docker-compose.oracle.yml restart vkara_aio
+sudo -n docker compose --profile aio -f docker-compose.yml -f docker-compose.oracle.yml restart vkara_aio
 ```
 
 ## Rollback
 
-The previously deployed image tag was `cd319ad`. To roll back only the Karaoke stack:
+The known-good image running immediately before this release was `6556ebe`. To
+roll back only the Karaoke stack:
 
 ```bash
-cd /home/opc/vkara-release-8d2c34b
-sed -i 's/^COMPOSE_TAG=.*/COMPOSE_TAG=cd319ad/' .env
-sudo docker compose --profile aio -f docker-compose.yml -f docker-compose.oracle.yml up -d --no-build vkara_aio vkara_tunnel
+cd /home/opc/vkara-release-a1abf48
+sudo -n env COMPOSE_TAG=6556ebe docker compose --profile aio -f docker-compose.yml -f docker-compose.oracle.yml up -d --no-build vkara_aio vkara_tunnel
 ```
 
 Do not run `docker system prune`, remove unrelated volumes, or expose the internal Redis/PostgreSQL services.
