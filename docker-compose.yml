@@ -77,6 +77,7 @@ services:
             context: .
             dockerfile: ./containers/aio/Dockerfile
             args:
+                NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
                 NEXT_PUBLIC_TIKTOK_API_URL: ${NEXT_PUBLIC_TIKTOK_API_URL:-}
                 NEXT_PUBLIC_VKARA_VOCAL_SEPARATION: ${NEXT_PUBLIC_VKARA_VOCAL_SEPARATION:-false}
         image: lehuygiang28/vkara-aio:${COMPOSE_TAG:-latest}
