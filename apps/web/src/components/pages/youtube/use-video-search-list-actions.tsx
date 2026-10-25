@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback } from 'react';
-import { ListPlus, MoveUp, Play } from 'lucide-react';
+import { Heart, ListPlus, MoveUp, Play } from 'lucide-react';
 
 import { useScopedI18n } from '@/locales/client';
 import type { YouTubeVideo } from '@vkara/youtube';
 import { usePersonalizationStore } from '@/store/personalizationStore';
 import { usePlayerAction } from '@/hooks/use-player-action';
+import { useUserDataStore } from '@/store/userDataStore';
 
 import { VideoListActionBar } from './video-list-action-bar';
 import type { VideoListActionHelpers } from './VideoList';
@@ -15,6 +16,8 @@ import type { VideoListActionHelpers } from './VideoList';
 export function useVideoSearchListActions() {
     const t = useScopedI18n('videoSearch');
     const recordEngagement = usePersonalizationStore((state) => state.recordEngagement);
+    const isFavorite = useUserDataStore((state) => state.isFavorite);
+    const toggleFavorite = useUserDataStore((state) => state.toggleFavorite);
     const { handlePlayVideoNow, handleAddVideoToQueue, handleAddVideoAndMoveToTop } =
         usePlayerAction();
 
@@ -22,6 +25,21 @@ export function useVideoSearchListActions() {
         (video: YouTubeVideo, { closeMenu }: VideoListActionHelpers) => (
             <VideoListActionBar
                 actions={[
+                    {
+                        id: 'favorite',
+                        label: isFavorite(video.id)
+                            ? t('removeFromFavorites')
+                            : t('addToFavorites'),
+                        buttonText: isFavorite(video.id)
+                            ? t('removeFromFavoritesShort')
+                            : t('addToFavoritesShort'),
+                        icon: <Heart className={isFavorite(video.id) ? 'fill-current' : undefined} />,
+                        tone: isFavorite(video.id) ? 'success' : 'outline',
+                        onClick: () => {
+                            closeMenu();
+                            void toggleFavorite(video);
+                        },
+                    },
                     {
                         id: 'play',
                         label: t('playNow'),
@@ -64,6 +82,8 @@ export function useVideoSearchListActions() {
         ),
         [
             t,
+            isFavorite,
+            toggleFavorite,
             recordEngagement,
             handlePlayVideoNow,
             handleAddVideoToQueue,

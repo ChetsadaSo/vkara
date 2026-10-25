@@ -28,7 +28,7 @@ describe('llms.txt route content', () => {
         expect(text).toContain('Case A — invite only');
         expect(text).toContain('Case B — invite + task');
         expect(text).toContain('What you can do (tell the user');
-        expect(text).toContain('Thêm bài vào hàng đợi');
+        expect(text).toContain('เพิ่มเพลงลงคิว');
         expect(text).toContain('POST https://api.test/search');
         expect(text).toContain('POST https://api.test/url-commands/session');
         expect(text).toContain('POST https://api.test/url-commands/queue');

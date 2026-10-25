@@ -8,6 +8,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/react';
 import { GoogleAnalytics } from '@next/third-parties/google';
 import { CloudflareWebAnalytics } from '@/components/analytics/cloudflare-web-analytics';
+import { UserDataSync } from '@/components/user-data-sync';
 import Locale from 'intl-locale-textinfo-polyfill';
 
 import { ThemeProvider } from '@/providers/theme-provider';
@@ -107,6 +108,7 @@ export default async function RootLayout({
                     <I18nProvider locale={appLocale}>
                         <Suspense fallback={null}>
                             <WebSocketProvider>
+                                <UserDataSync />
                                 <SentryContextSync />
                                 <ServiceWorkerCleanup />
                                 <ExperimentsProviderReconciliation />

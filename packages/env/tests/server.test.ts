@@ -25,13 +25,14 @@ describe('parseEnvOriginList', () => {
 
 describe('resolveCorsConfig', () => {
     it('allows all origins when CORS_ORIGINS is unset', () => {
-        expect(resolveCorsConfig(undefined)).toEqual({ origin: true });
-        expect(resolveCorsConfig('')).toEqual({ origin: true });
+        expect(resolveCorsConfig(undefined)).toEqual({ origin: true, credentials: true });
+        expect(resolveCorsConfig('')).toEqual({ origin: true, credentials: true });
     });
 
     it('returns origin string array for @elysiajs/cors multi-domain config', () => {
         expect(resolveCorsConfig('http://localhost:3000,https://vkara.example.com')).toEqual({
             origin: ['http://localhost:3000', 'https://vkara.example.com'],
+            credentials: true,
         });
     });
 

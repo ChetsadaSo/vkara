@@ -1,0 +1,30 @@
+# Opt-in private PostgreSQL boundary for Phase 4 guest data.
+# Use together with docker-compose.yml; this service intentionally has no host port.
+
+services:
+    vkara_user_data_db:
+        container_name: vkara-user-data-db
+        hostname: vkara-user-data-db
+        profiles:
+            - user-data
+        image: postgres:16-alpine
+        environment:
+            POSTGRES_DB: ${VKARA_POSTGRES_DB:-vkara}
+            POSTGRES_USER: ${VKARA_POSTGRES_USER:-vkara}
+            POSTGRES_PASSWORD: ${VKARA_POSTGRES_PASSWORD:?Set VKARA_POSTGRES_PASSWORD before starting the private database}
+        volumes:
+            - vkara_user_data_db:/var/lib/postgresql/data
+        healthcheck:
+            test:
+                - CMD-SHELL
+                - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+            interval: 10s
+            timeout: 5s
+            retries: 5
+        mem_limit: 512m
+        networks:
+            - vkara_net
+        restart: unless-stopped
+
+volumes:
+    vkara_user_data_db:

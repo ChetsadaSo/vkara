@@ -111,7 +111,7 @@ complete unique queue-item ID set, and stale queue-item references do not silent
 back to another video when an explicit ID was supplied.
 
 Remote and TV surfaces show singer names for queue rows, current playback, and next-up
-views. The host-only queue-mode selector is localized in English, Vietnamese, and Thai.
+views. The host-only queue-mode selector is localized in English and Thai.
 TV recovery and HTTP room snapshots carry queue metadata; the player remains the
 existing YouTube iframe and no audio is downloaded, proxied, split, remixed, or
 stitched.
@@ -139,7 +139,29 @@ stitched.
 
 The Fair Queue implementation and recovery paths have focused tests for legacy
 normalization, queue-item identity, singer rotation, concurrent additions, permissions,
-embed-skip/advance, TV restore, sanitization, and the three locale dictionaries.
+embed-skip/advance, TV restore, sanitization, and the Thai/English locale dictionaries.
+
+## Phase 4 implementation — Guest data and party playlists
+
+The live room remains Redis-backed. An opt-in PostgreSQL boundary now stores a
+server-owned anonymous guest identity, saved favorites, bounded played/search
+history, playlist metadata/items, and hashed share-link capabilities. The
+`VKARA_PERSISTENT_USER_DATA` flag and `DATABASE_URL` must both be enabled before
+the API opens this boundary; when the database is disabled or unavailable,
+search, WebSocket rooms, queue mutation, and YouTube iframe playback continue
+with the existing local-first fallback.
+
+The web client hydrates the durable snapshot best-effort while preserving its
+Zustand local store. Search rows can save favorites, settings can queue saved
+favorites/history, and owner playlists can be created, filled from favorites,
+queued, and shared through a no-store public read page. Shared playlist tokens
+are returned only at creation time and only their SHA-256 hashes are stored.
+YouTube media is never downloaded or proxied; only bounded metadata and external
+watch/thumbnail references are persisted.
+
+The private database compose overlay, migration command, backup/restore scripts,
+health semantics, and rollback procedure are documented in
+`docs/deploy/thai-karaoke-party-phase4.md`.
 
 ## Operational guardrails
 

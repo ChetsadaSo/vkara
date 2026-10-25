@@ -4,6 +4,7 @@ node_modules
 .venv
 .env.sentry-build-plugin
 /cloudflared/credentials.json
+/backups/
 
 # Tizen packaging output
 apps/tizen/dist/

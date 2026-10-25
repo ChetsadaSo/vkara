@@ -11,6 +11,7 @@
     "exports": {
         ".": "./src/index.ts",
         "./base": "./src/base.ts",
+        "./database": "./src/database.ts",
         "./embed": "./src/embed.ts",
         "./redis": "./src/redis.ts",
         "./server": "./src/server.ts",

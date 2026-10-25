@@ -1,6 +1,7 @@
 import { createEnv } from '@t3-oss/env-core';
 import {
     embedEnv,
+    databaseEnv,
     envSkipValidation,
     experimentsEnv,
     loggerEnv,
@@ -14,6 +15,7 @@ import {
 export const env = createEnv({
     extends: [
         embedEnv(),
+        databaseEnv(),
         experimentsEnv(),
         playwrightProxyEnv(),
         redisEnv(),

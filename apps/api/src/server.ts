@@ -24,6 +24,14 @@ import { redis } from './redis';
 import { searchTiktokElysia, shutdownTikTokPool, warmupTikTokPool } from './tiktok';
 import { searchYoutubeiElysia } from './youtubei';
 import { urlCommandsElysia } from '@/plugins/url-commands.plugin';
+import {
+    closeUserDataDatabase,
+    getUserDataDatabaseHealth,
+    initializeUserDataDatabase,
+    isUserDataDatabaseEnabled,
+    userDataDb,
+} from '@/persistence/database';
+import { userDataElysia } from '@/persistence/user-data-routes';
 
 const serverLogger = createContextLogger('Server');
 
@@ -60,7 +68,22 @@ export const wsServer = Sentry.withElysia(
         },
     }),
 )
-    .on('start', ({ server }) => {
+    .on('start', async ({ server }) => {
+        if (isUserDataDatabaseEnabled()) {
+            try {
+                await initializeUserDataDatabase();
+            } catch (error) {
+                // Persistence is an optional boundary. Keep rooms/search/playback available while
+                // health reports the database as unavailable and the data routes fail closed.
+                serverLogger.warn(
+                    'Persistent user data database is unavailable; continuing without durable data',
+                    { error },
+                );
+                captureUnexpected(error, {
+                    tags: { area: 'database', op: 'migrate' },
+                });
+            }
+        }
         bindRoomPublisher((topic, payload) => {
             server?.publish(topic, payload);
         });
@@ -90,6 +113,7 @@ export const wsServer = Sentry.withElysia(
         serverLogger.info('Server stop initiated');
         try {
             await shutdownTikTokPool().catch(() => {});
+            await closeUserDataDatabase();
             await redis.quit();
             await Sentry.close(2000);
             serverLogger.info('Server stopped successfully');
@@ -126,12 +150,14 @@ export const wsServer = Sentry.withElysia(
         }),
     )
     .use(searchYoutubeiElysia)
+    .use(userDataElysia)
     .use(urlCommandsElysia)
     .use(isExperimentsEnabled(env) ? searchTiktokElysia : new Elysia())
     .get('/health', async () =>
         getServiceHealth({
             redis,
             wsConnections: wsConnections.size,
+            userData: await getUserDataDatabaseHealth(userDataDb),
         }),
     )
     .get('/debug-sentry', () => {

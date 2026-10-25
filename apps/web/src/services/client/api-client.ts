@@ -23,22 +23,28 @@ function buildApiUrl(path: string, baseUrl?: string | null): string {
 
 type JsonRecord = Record<string, unknown>;
 
+type ApiRequestMethod = 'DELETE' | 'GET' | 'PATCH' | 'POST';
+
 export type ApiPostOptions = {
     /** When set, use this origin instead of `NEXT_PUBLIC_API_URL` (empty → default API). */
     baseUrl?: string | null;
 };
 
-export async function apiPost<TResponse, TBody extends JsonRecord = JsonRecord>(
+export type ApiRequestOptions = ApiPostOptions;
+
+async function apiRequest<TResponse, TBody extends JsonRecord | undefined = undefined>(
+    method: ApiRequestMethod,
     path: string,
-    body: TBody,
+    body?: TBody,
     signal?: AbortSignal,
-    options?: ApiPostOptions,
+    options?: ApiRequestOptions,
 ): Promise<TResponse> {
     const url = buildApiUrl(path, options?.baseUrl);
     const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+        credentials: 'include',
         signal,
     });
 
@@ -47,4 +53,38 @@ export async function apiPost<TResponse, TBody extends JsonRecord = JsonRecord>(
     }
 
     return (await response.json()) as TResponse;
+}
+
+export async function apiPost<TResponse, TBody extends JsonRecord = JsonRecord>(
+    path: string,
+    body: TBody,
+    signal?: AbortSignal,
+    options?: ApiPostOptions,
+): Promise<TResponse> {
+    return apiRequest<TResponse, TBody>('POST', path, body, signal, options);
+}
+
+export function apiGet<TResponse>(
+    path: string,
+    signal?: AbortSignal,
+    options?: ApiRequestOptions,
+): Promise<TResponse> {
+    return apiRequest<TResponse>('GET', path, undefined, signal, options);
+}
+
+export function apiPatch<TResponse, TBody extends JsonRecord = JsonRecord>(
+    path: string,
+    body: TBody,
+    signal?: AbortSignal,
+    options?: ApiRequestOptions,
+): Promise<TResponse> {
+    return apiRequest<TResponse, TBody>('PATCH', path, body, signal, options);
+}
+
+export function apiDelete<TResponse>(
+    path: string,
+    signal?: AbortSignal,
+    options?: ApiRequestOptions,
+): Promise<TResponse> {
+    return apiRequest<TResponse>('DELETE', path, undefined, signal, options);
 }

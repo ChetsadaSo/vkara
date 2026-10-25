@@ -26,7 +26,9 @@ export function serverEnv() {
 }
 
 /** Subset of `@elysiajs/cors` `CORSConfig` used by the API (`origin: true` or `origin: string[]`). */
-export type CorsConfigInput = { origin: true } | { origin: string[] };
+export type CorsConfigInput =
+    | { origin: true; credentials: true }
+    | { origin: string[]; credentials: true };
 
 function validateCorsOriginUrls(origins: string[]): string[] {
     for (const origin of origins) {
@@ -90,7 +92,7 @@ export function resolveWsUpgradeCorsHeaders(
 export function resolveCorsConfig(corsOrigins: string | undefined): CorsConfigInput {
     const allowlist = getCorsOriginAllowlist(corsOrigins);
     if (allowlist === null) {
-        return { origin: true };
+        return { origin: true, credentials: true };
     }
-    return { origin: allowlist };
+    return { origin: allowlist, credentials: true };
 }

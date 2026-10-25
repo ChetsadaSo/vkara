@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  Open vkara on a TV or laptop. Everyone joins from their phone, searches YouTube karaoke videos, adds songs to the queue, and controls playback together - <strong>no app install, no account</strong>.
+  Open vkara on a TV or laptop. Everyone joins from their phone, searches YouTube songs, adds them to the queue, and controls playback together - <strong>no app install, no account</strong>.
 </p>
 
 <p align="center">
@@ -32,8 +32,6 @@
   <a href="README.md"><strong>English</strong></a>
   ·
   <a href="https://vkara.vercel.app/th"><strong>ภาษาไทย</strong></a>
-  ·
-  <a href="docs/vi/README.md">Tiếng Việt</a>
   <!-- · <a href="docs/xx/README.md">Language</a> -->
 </p>
 
@@ -102,7 +100,6 @@
 | Want karaoke versions  | Turn on the karaoke filter when searching |
 | App UI · English       | Open [/en](https://vkara.vercel.app/en)   |
 | App UI · Thai          | Open [`/`](https://vkara.vercel.app/) or [/th](https://vkara.vercel.app/th) |
-| App UI · Vietnamese    | Open [/vi](https://vkara.vercel.app/vi)   |
 
 ## FAQ
 
@@ -132,7 +129,7 @@ vkara is open-source software under the MIT License, intended for personal, non-
 
 Self-hosting deployers are responsible for how they configure and operate their instance. End users must comply with YouTube's Terms and copyright law where they live.
 
-Full disclaimer: [docs/DISCLAIMER.md](docs/DISCLAIMER.md) (English), [docs/vi/DISCLAIMER.md](docs/vi/DISCLAIMER.md) (Tiếng Việt).
+Full disclaimer: [docs/DISCLAIMER.md](docs/DISCLAIMER.md) (English).
 
 Copyright complaints, takedown requests, and support: [lehuygiang28@gmail.com](mailto:lehuygiang28@gmail.com)
 
@@ -157,6 +154,10 @@ docker run --rm -p 3000:3000 lehuygiang28/vkara-aio:latest
 ```
 
 Split web/API, production env, and other profiles: **[containers/README.md](containers/README.md)**.
+
+Optional guest favorites, history, and shared party playlists use a private
+PostgreSQL service. Keep the feature flag off until the database is migrated
+and backed up; see [the Phase 4 operations note](docs/deploy/thai-karaoke-party-phase4.md).
 
 ---
 
@@ -286,8 +287,7 @@ MIT - see [LICENSE](LICENSE).
 ---
 
 <p align="center">
-  Made by <a href="https://github.com/lehuygiang28">@lehuygiang28</a><br />
-  From Vietnam with love ♥
+  Made with love by <a href="https://github.com/lehuygiang28">@lehuygiang28</a>
 </p>
 
 <p align="center">

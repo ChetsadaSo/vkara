@@ -14,6 +14,7 @@ import {
 } from '@/lib/search-providers';
 import { getPersonalizationProfile, usePersonalizationStore } from '@/store/personalizationStore';
 import { useCuratedStore } from '@/store/curatedStore';
+import { useUserDataStore } from '@/store/userDataStore';
 
 const MIN_SUGGESTION_QUERY_LENGTH = 2;
 
@@ -136,6 +137,7 @@ export const useSearchStore = create(
                         if (generation !== searchGeneration) return;
 
                         usePersonalizationStore.getState().recordSearch(trimmed, isKaraoke);
+                        useUserDataStore.getState().recordSearch(trimmed);
 
                         set({
                             searchResults: result.items,

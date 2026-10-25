@@ -1,11 +1,14 @@
 import type { Redis } from 'ioredis';
 
+import type { UserDataDatabaseHealth } from '@/persistence/database';
+
 export type ServiceHealth = {
     status: 'ok' | 'degraded';
     timestamp: number;
     uptime: number;
     checks: {
         redis: 'up' | 'down';
+        userData: UserDataDatabaseHealth;
     };
     runtime: {
         wsConnections: number;
@@ -37,14 +40,16 @@ async function pingRedis(redis: Redis): Promise<'up' | 'down'> {
 export async function getServiceHealth(input: {
     redis: Redis;
     wsConnections: number;
+    userData: UserDataDatabaseHealth;
 }): Promise<ServiceHealth> {
     const redisStatus = await pingRedis(input.redis);
+    const userDataUnavailable = input.userData === 'down';
 
     return {
-        status: redisStatus === 'up' ? 'ok' : 'degraded',
+        status: redisStatus === 'up' && !userDataUnavailable ? 'ok' : 'degraded',
         timestamp: Date.now(),
         uptime: process.uptime(),
-        checks: { redis: redisStatus },
+        checks: { redis: redisStatus, userData: input.userData },
         runtime: {
             wsConnections: input.wsConnections,
             memory: process.memoryUsage(),
