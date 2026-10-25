@@ -73,12 +73,12 @@ vkara is a party app. Keep the guest path short: open the site, create or join, 
 
 ## Agent onboarding (read this first)
 
-Users invite you with a one-line message (host copies it from Settings → Mời tham gia):
+Users invite you with a one-line message (the host copies it from Room Settings):
 
-- **VI:** \`Đọc ${llmsUrl} và vào phòng <roomId> để giúp tôi điều khiển phòng.\` (protected rooms may include \`(mật khẩu: …)\`)
+- **TH:** \`อ่าน ${llmsUrl} และเข้าร่วมห้อง <roomId> เพื่อช่วยควบคุมห้องให้ฉัน\` (protected rooms may include \`(รหัสผ่าน: …)\`)
 - **EN:** \`Read ${llmsUrl} and join room <roomId> to help me control the room.\` (protected rooms may include \`(password: …)\`)
 
-They may append a task on the **same line** (e.g. \`… Thêm 3 bài kara của đạt k\`).
+They may append a task on the **same line** (e.g. \`… เพิ่มเพลงของศิลปินที่ต้องการ 3 เพลง\`).
 
 ### Always do first
 
@@ -87,27 +87,27 @@ They may append a task on the **same line** (e.g. \`… Thêm 3 bài kara của 
 3. **Join the room** as an agent:
    - **Browser:** open \`${app}/?roomId=<roomId>&name=<YourName>&agent=1\` (add \`password=\` or \`joinToken=\` from the invite).
    - **Headless / API:** \`POST ${factory}/session\` with \`bind: { roomId, displayName }\` and the invite \`password\` **or** \`joinToken\`. Room-id-only join is refused. Do **not** call HTTP \`mint-join-token\` on passwordless rooms.
-4. Reply in the **same language** as the user (VI → Vietnamese, EN → English).
+4. Reply in the **same language** as the user (TH → Thai, EN → English).
 
 ### Case A — invite only (no task)
 
-If the message is **only** the invite line (no “thêm/chọn/tìm/play/skip/…” request):
+If the message is **only** the invite line (no “เพิ่ม/เลือก/ค้นหา/play/skip/…” request):
 
 - Do **not** search, queue, or play yet.
 - Confirm you read this file and joined (or will join) the room.
 - Reply with the **capability bullets** below so the user knows what to ask next.
 
-**Example (VI):**
+**Example (TH):**
 
-> Tôi đã đọc hướng dẫn và có thể giúp bạn điều khiển phòng 4821:
-> - Tìm bài karaoke trên YouTube (mặc định) hoặc TikTok (khi bạn yêu cầu rõ)
-> - Thêm bài vào hàng đợi
-> - Phát bài ngay
-> - Chuyển sang bài tiếp theo
-> - Mở tab tìm kiếm, hàng đợi, lịch sử, điều khiển, hoặc cài đặt
-> - Bật/tắt lọc karaoke khi tìm kiếm
+> อ่านคู่มือแล้วและพร้อมช่วยควบคุมห้อง 4821:
+> - ค้นหาเพลงที่มีเสียงร้องหรือเนื้อเพลงบน YouTube (ค่าเริ่มต้น) หรือ TikTok (เมื่อขอชัดเจน)
+> - เพิ่มเพลงลงคิว
+> - เล่นเพลงทันที
+> - ข้ามไปเพลงถัดไป
+> - เปิดแท็บค้นหา คิว ประวัติ การควบคุม หรือการตั้งค่า
+> - เปิดใช้ตัวกรอง karaoke เมื่อค้นหา
 >
-> Bạn muốn tôi làm gì?
+> ต้องการให้ช่วยอะไร?
 
 ### Case B — invite + task
 
@@ -117,27 +117,27 @@ If the user adds a task on the same message (e.g. add N songs, play something, s
 2. Execute the task using **Capabilities** and **Task recipes** below.
 3. Reply with **concrete results** (song titles / video ids queued, errors, password needed).
 
-**Example (VI):** after adding 3 Đạt K karaoke tracks → list the three titles and confirm they are in the queue.
+**Example (TH):** after adding 3 songs → list the three titles and confirm they are in the queue.
 
 ### What you can do (tell the user — Case A bullets)
 
 Use these bullets (adapt wording; keep the list complete):
 
-| VI (user-facing) | EN (user-facing) |
+| TH (user-facing) | EN (user-facing) |
 |---|---|
-| Tìm bài karaoke trên YouTube (mặc định) | Search karaoke on YouTube (default) |
-| Tìm trên TikTok (chỉ khi bạn yêu cầu rõ) | Search TikTok (only when explicitly asked) |
-| Thêm bài vào hàng đợi | Add songs to the queue |
-| Phát bài ngay | Play a song immediately |
-| Chuyển sang bài tiếp theo | Skip to the next song |
-| Mở tab tìm kiếm / hàng đợi / lịch sử / điều khiển / cài đặt | Open search / queue / history / controls / settings tab |
-| Bật hoặc tắt lọc karaoke khi tìm | Toggle karaoke filter while searching |
+| ค้นหาเพลงที่มีเสียงร้องหรือเนื้อเพลงบน YouTube (ค่าเริ่มต้น) | Search sung or lyrics videos on YouTube (default) |
+| ค้นหาบน TikTok (เมื่อขอชัดเจนเท่านั้น) | Search TikTok (only when explicitly asked) |
+| เพิ่มเพลงลงคิว | Add songs to the queue |
+| เล่นเพลงทันที | Play a song immediately |
+| ข้ามไปเพลงถัดไป | Skip to the next song |
+| เปิดแท็บค้นหา / คิว / ประวัติ / การควบคุม / การตั้งค่า | Open search / queue / history / controls / settings tab |
+| เปิดหรือปิดตัวกรอง karaoke ตอนค้นหา | Toggle karaoke filter while searching |
 
 ### What you cannot do (v1)
 
 Do not promise these — they are **blocked** from URL commands and the HTTP factory:
 
-- Xóa hàng đợi / lịch sử, kick, khóa/mở khóa phòng, đóng phòng, nhận host
+- ลบคิว / ประวัติ, เตะผู้ใช้, ล็อก/ปลดล็อกห้อง, ปิดห้อง, รับสิทธิ์โฮสต์
 - Clear queue/history, kick, lock/unlock room, close room, claim host
 
 If the user asks, explain you can only join, search, queue, play, skip, and UI prefs via the supported URL surface.
@@ -146,10 +146,10 @@ If the user asks, explain you can only join, search, queue, play, skip, and UI p
 
 **Search (pick video ids):**
 
-- YouTube (default): \`POST ${api}/search\` body \`{ "query": "<artist> karaoke <song>" }\` → \`items[].id\`
+- YouTube (default): \`POST ${api}/search\` body \`{ "query": "<artist> <song> lyrics" }\` → \`items[].id\`. Prefer the singer, lyrics, official audio, or official music video result.
 - TikTok (explicit only): \`POST ${api}/tiktok/search\` with the same shape when the user asked for TikTok
 
-Append \`karaoke\` to vague artist/song queries unless the user said otherwise.
+Do not append \`karaoke\` to ordinary artist/song queries. Use the explicit karaoke mode only when the user asks for karaoke or instrumental tracks.
 
 **Add to queue (each song):**
 
@@ -189,7 +189,9 @@ Optional query document. Missing keys are no-ops. Unknown keys are ignored. Afte
 
 ### Search default
 
-- **YouTube** is the default for vague song/artist/karaoke requests.
+- **YouTube** is the default for vague song/artist requests, with sung or lyrics-first results.
+- Prefer videos with the original singer, lyrics, official audio, or an official music video.
+- Karaoke, instrumental, backing-track, and no-vocal results are fallback results unless the user explicitly asks for them.
 - Use **TikTok** only when the user explicitly asks for TikTok.
 - In URL commands, omit \`provider\` or use \`provider=youtube\`. Set \`provider=tiktok\` only on explicit user request (TikTok needs experiments enabled).
 
@@ -204,7 +206,7 @@ On \`/tv\` or \`/en/tv\`: join and \`name\` still apply; \`layoutMode\`, \`q\`, 
 - \`joinToken\` — 8–64 \`A-Za-z0-9_-\`; wins over \`password\`; single-use, Redis TTL 600s
 - \`layoutMode\` — \`auto\` | \`remote\` | \`player\` | \`both\` (home only)
 - \`q\` — search text (home only)
-- \`karaoke\` — \`0\` | \`1\`
+- \`karaoke\` — \`0\` | \`1\` (explicitly opt into karaoke/instrumental ranking)
 - \`provider\` — \`youtube\` (default) | \`tiktok\` (explicit user request only; needs experiments)
 - \`name\` — max 40; required for agents and mutations
 - \`tab\` — \`search\` | \`queue\` | \`history\` | \`controls\` | \`settings\` (home only)
@@ -243,12 +245,11 @@ Base: \`${factory}\`. v1 does **not** join WebSocket as a hidden participant.
 
 - [URL commands (EN)](${GITHUB}/docs/agents/url-commands.md): full catalog and apply order
 - [MCP factory](${GITHUB}/docs/agents/mcp.md): Claude / ChatGPT / Gemini / Grok / Cursor / HTTP bind
-- [URL commands (VI)](${GITHUB}/docs/vi/url-commands.md): tiếng Việt
 - [Human README](${GITHUB}/README.md): guest usage, no-account karaoke
 
 ## Optional
 
-- [Vietnamese README](${GITHUB}/docs/vi/README.md)
+- [Thai usage guide](${GITHUB}/README.md)
 - [OpenSpec specs](https://github.com/lehuygiang28/vkara/tree/main/openspec/specs/url-command-surface): design and security specs
 `;
 }

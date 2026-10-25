@@ -6,7 +6,6 @@ export { setStaticParamsLocale };
 export const { getI18n, getScopedI18n, getCurrentLocale, getStaticParams } = createI18nServer(
     {
         th: () => import('./th'),
-        vi: () => import('./vi'),
         en: () => import('./en'),
     },
     {

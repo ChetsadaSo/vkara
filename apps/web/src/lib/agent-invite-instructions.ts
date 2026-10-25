@@ -17,18 +17,12 @@ export function buildAgentInviteInstructions(input: AgentInviteInstructionsInput
 
     const secret =
         trimmedPassword != null && trimmedPassword.length > 0
-            ? locale === 'vi'
-                ? ` (mật khẩu: ${trimmedPassword})`
-                : locale === 'th'
+            ? locale === 'th'
                   ? ` (รหัสผ่าน: ${trimmedPassword})`
                   : ` (password: ${trimmedPassword})`
             : trimmedToken
               ? ` (joinToken: ${trimmedToken})`
               : '';
-
-    if (locale === 'vi') {
-        return `Đọc ${llmsTxtUrl} và vào phòng ${roomId}${secret} để giúp tôi điều khiển phòng.`;
-    }
 
     if (locale === 'th') {
         return `อ่าน ${llmsTxtUrl} และเข้าร่วมห้อง ${roomId}${secret} เพื่อช่วยควบคุมห้องให้ฉัน`;

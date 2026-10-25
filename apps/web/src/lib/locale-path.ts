@@ -1,4 +1,4 @@
-export const APP_LOCALES = ['th', 'vi', 'en'] as const;
+export const APP_LOCALES = ['th', 'en'] as const;
 export type AppLocale = (typeof APP_LOCALES)[number];
 export const DEFAULT_APP_LOCALE: AppLocale = 'th';
 export const LOCALE_COOKIE_NAME = 'Next-Locale';
@@ -13,14 +13,14 @@ export function isAppLocale(segment: string): segment is AppLocale {
 }
 
 /**
- * Recover locale from malformed paths like `/vien` (vi + en glued, no slash).
- * Single-segment paths (`/vi`, `/en`) are handled by the normal stripper.
+ * Recover locale from malformed paths like `/then` (th + en glued, no slash).
+ * Single-segment paths (`/th`, `/en`) are handled by the normal stripper.
  */
 function parseConcatenatedLocalePrefix(pathname: string): {
     locale: AppLocale | null;
     cleanPath: string;
 } | null {
-    const match = pathname.match(/^\/((?:th|vi|en)+)(\/.*)?$/);
+    const match = pathname.match(/^\/((?:th|en)+)(\/.*)?$/);
     if (!match) {
         return null;
     }
@@ -37,11 +37,6 @@ function parseConcatenatedLocalePrefix(pathname: string): {
         }
         if (blob.startsWith('th', i)) {
             segments.push('th');
-            i += 2;
-            continue;
-        }
-        if (blob.startsWith('vi', i)) {
-            segments.push('vi');
             i += 2;
             continue;
         }
@@ -103,7 +98,7 @@ export function stripLocaleFromPath(pathname: string): {
     return { locale: detectedLocale, cleanPath: path };
 }
 
-/** Visible path when switching locale. Thai uses `/`, vi uses `/vi`, en uses `/en`. */
+/** Visible path when switching locale. Thai uses `/`, English uses `/en`. */
 export function buildLocalePrefixedPath(pathname: string, locale: AppLocale): string {
     const { cleanPath } = stripLocaleFromPath(pathname);
     const localeRoot = getLocalePublicPath(locale);
@@ -133,4 +128,13 @@ export function buildLocaleSharePath(locale: AppLocale): string {
 export function buildTvPublicPath(locale: AppLocale): string {
     const root = getLocalePublicPath(locale);
     return root === '/' ? '/tv' : `${root}/tv`;
+}
+
+/** Map retired Vietnamese public paths to the equivalent Thai path. */
+export function getLegacyVietnameseRedirectPath(pathname: string): string | null {
+    const match = pathname.match(/^\/vi(?=\/|$)(.*)$/);
+    if (!match) {
+        return null;
+    }
+    return match[1] || '/';
 }

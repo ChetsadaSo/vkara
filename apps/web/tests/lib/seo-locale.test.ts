@@ -19,12 +19,11 @@ describe('Thai SEO locale metadata', () => {
         expect(metadata.alternates?.languages).toEqual({
             'x-default': '/',
             th: '/',
-            vi: '/vi',
             en: '/en',
         });
         expect(metadata.openGraph).toMatchObject({
             locale: 'th_TH',
-            alternateLocale: ['vi_VN', 'en_US'],
+            alternateLocale: ['en_US'],
         });
     });
 
@@ -35,6 +34,6 @@ describe('Thai SEO locale metadata', () => {
         });
 
         expect(webApplication.inLanguage).toBe('th-TH');
-        expect(webSite.inLanguage).toEqual(['th-TH', 'vi-VN', 'en-US']);
+        expect(webSite.inLanguage).toEqual(['th-TH', 'en-US']);
     });
 });

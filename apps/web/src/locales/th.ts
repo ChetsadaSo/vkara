@@ -12,7 +12,6 @@ export default {
     'appearance.language': 'ภาษา',
     'appearance.languageThai': 'ภาษาไทย',
     'appearance.languageEnglish': 'English',
-    'appearance.languageVietnamese': 'Tiếng Việt',
 
     'settingsSections.pageTitle': 'การตั้งค่า',
     'settingsSections.pageDescription':
@@ -417,7 +416,7 @@ export default {
     'error.boundary.redirecting': 'กำลังพากลับ…',
 
     'credit.bylinePrefix': 'สร้างโดย',
-    'credit.tagline': 'จากเวียดนามด้วยความรัก ❤️',
+    'credit.tagline': 'สร้างด้วยความรัก ❤️',
 
     'seo.title': 'vkara - ร้องคาราโอเกะออนไลน์ด้วยกัน',
     'seo.description': 'vkara คือแอปคาราโอเกะออนไลน์ฟรี สร้างห้อง ชวนเพื่อน และร้องเพลงด้วยกันได้ทุกเมื่อผ่านวิดีโอ YouTube',

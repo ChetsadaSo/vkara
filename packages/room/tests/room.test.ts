@@ -45,10 +45,10 @@ describe('buildShareableRoomUrl', () => {
     it('builds room invite URL without password', () => {
         expect(
             buildShareableRoomUrl({
-                baseUrl: 'https://vkara.app/vi/',
+                baseUrl: 'https://vkara.app/',
                 roomId: '4821',
             }),
-        ).toBe('https://vkara.app/vi?roomId=4821');
+        ).toBe('https://vkara.app?roomId=4821');
     });
 
     it('includes password query param when provided', () => {

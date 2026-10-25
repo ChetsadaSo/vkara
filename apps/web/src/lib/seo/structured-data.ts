@@ -11,7 +11,6 @@ type StructuredDataInput = {
 
 const SCHEMA_LOCALE: Record<AppLocale, string> = {
     th: 'th-TH',
-    vi: 'vi-VN',
     en: 'en-US',
 };
 

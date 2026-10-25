@@ -448,7 +448,6 @@ export function TvSettingsPanel({ onCloseAction }: TvSettingsPanelProps) {
                         value={locale}
                         options={[
                             { value: 'th', label: tAppearance('languageThai') },
-                            { value: 'vi', label: tAppearance('languageVietnamese') },
                             { value: 'en', label: tAppearance('languageEnglish') },
                         ]}
                         onChangeAction={changeLocale}

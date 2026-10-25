@@ -23,7 +23,7 @@ export function resolveRoomPasswordForShare(
 
 /**
  * Build a shareable room invite URL (no browser APIs).
- * Example: `https://example.com/vi?roomId=1234&password=secret`
+ * Example: `https://example.com/?roomId=1234&password=secret`
  */
 export function buildShareableRoomUrl({
     baseUrl,

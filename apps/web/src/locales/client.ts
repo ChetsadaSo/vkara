@@ -6,7 +6,6 @@ import th from './th';
 export const { useI18n, useScopedI18n, I18nProviderClient, useCurrentLocale } = createI18nClient(
     {
         th: () => import('./th'),
-        vi: () => import('./vi'),
         en: () => import('./en'),
     },
     {
@@ -15,4 +14,4 @@ export const { useI18n, useScopedI18n, I18nProviderClient, useCurrentLocale } = 
     },
 );
 
-export type SUPPORTED_LOCALES = 'th' | 'vi' | 'en';
+export type SUPPORTED_LOCALES = 'th' | 'en';

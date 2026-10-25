@@ -40,7 +40,33 @@ const context = (query: string, metadata = emptyMetadata()) => ({
     metadata,
 });
 
+const generalContext = (query: string, metadata = emptyMetadata()) => ({
+    query,
+    mode: 'general' as const,
+    metadata,
+});
+
 describe('rankYoutubeSearchItems', () => {
+    it('prefers sung lyrics or official-audio results over karaoke tracks by default', () => {
+        const karaoke = video('karaoke', 'เพลงรัก คาราโอเกะ');
+        const sung = video('sung', 'เพลงรัก เนื้อเพลง Official Audio');
+
+        expect(
+            rankYoutubeSearchItems([karaoke, sung], generalContext('เพลงรัก')).map(
+                (item) => item.id,
+            ),
+        ).toEqual(['sung', 'karaoke']);
+    });
+
+    it('penalizes instrumental and no-vocal results in general mode', () => {
+        const instrumental = video('instrumental', 'เพลงรัก instrumental backing track');
+        const sung = video('sung', 'เพลงรัก Official Music Video');
+
+        expect(scoreYoutubeSearchItem(sung, generalContext('เพลงรัก')).score).toBeGreaterThan(
+            scoreYoutubeSearchItem(instrumental, generalContext('เพลงรัก')).score,
+        );
+    });
+
     it('puts an exact Thai song title and karaoke marker above an unrelated row', () => {
         const items = [
             video('unrelated', 'เพลงอื่น Official MV'),

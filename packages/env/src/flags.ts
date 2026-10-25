@@ -20,7 +20,7 @@ export const FLAG_DOCS = [
         name: 'VKARA_AIO',
         default: false,
         scope: 'web',
-        description: 'All-in-one deploy: skip /vi redirect middleware when set to 1.',
+        description: 'All-in-one deploy: skip legacy locale redirect middleware when set to 1.',
     },
     {
         name: 'VKARA_EXPERIMENTS',

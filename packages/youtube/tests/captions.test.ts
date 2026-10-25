@@ -15,6 +15,10 @@ const SAMPLE_TRACKS: CaptionTrack[] = [
 ];
 
 describe('isCaptionLanguageCode', () => {
+    it('defaults captions to Thai for the Thai product surface', () => {
+        expect(DEFAULT_CAPTION_LANGUAGE).toBe('th');
+    });
+
     it('accepts known codes', () => {
         for (const code of CAPTION_LANGUAGE_CODES) {
             expect(isCaptionLanguageCode(code)).toBe(true);

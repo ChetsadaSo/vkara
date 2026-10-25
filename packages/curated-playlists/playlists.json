@@ -3,14 +3,14 @@
     "catalogs": [
         {
             "id": "music",
-            "suggestLocales": ["th", "vi", "en"],
+            "suggestLocales": ["th", "en"],
             "playlists": [
                 "https://www.youtube.com/watch?v=HX3UcwUYMjM&list=PLRH1bes7ddmWZCJsf02s3WLhtMV2dXbWO"
             ]
         },
         {
             "id": "karaoke",
-            "suggestLocales": ["th", "vi", "en"],
+            "suggestLocales": ["th", "en"],
             "playlists": [
                 "https://www.youtube.com/watch?v=B4_ooSM3HDw&list=PLRH1bes7ddmVMYRkmPNJY4lFZsGlAAXbC",
                 "https://www.youtube.com/watch?v=sT49aWnNDpA&list=PLRH1bes7ddmVp0Cpe2OWJxK6zqA2h8CrD",
@@ -19,7 +19,7 @@
         },
         {
             "id": "karaoke",
-            "suggestLocales": ["th", "en", "vi"],
+            "suggestLocales": ["en", "th"],
             "playlists": [
                 "https://www.youtube.com/watch?v=o71_MatpYV0&list=PLRH1bes7ddmWO-sNw14I-FxKKvxMujKoc"
             ]

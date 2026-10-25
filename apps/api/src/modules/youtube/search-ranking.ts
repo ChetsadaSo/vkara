@@ -34,9 +34,11 @@ const INSTRUMENTAL_MARKERS = [
     'ดนตรีประกอบ',
 ] as const;
 
-const LYRICS_MARKERS = ['lyrics', 'lyric', 'เนื้อร้อง'] as const;
+const LYRICS_MARKERS = ['lyrics', 'lyric', 'เนื้อร้อง', 'เนื้อเพลง'] as const;
 
 const OFFICIAL_MV_MARKERS = ['official mv', 'official music video', 'มิวสิกวิดีโอ'] as const;
+
+const VOCAL_MARKERS = ['official audio', 'official song', 'เพลงเต็ม'] as const;
 
 const NEGATIVE_MARKERS = [
     'live stream',
@@ -158,7 +160,17 @@ export function scoreYoutubeSearchItem(
         addMarkerScore(result, searchableText, INSTRUMENTAL_MARKERS, 16, 'instrumental-marker');
         addMarkerScore(result, searchableText, LYRICS_MARKERS, 5, 'lyrics-marker');
         addMarkerScore(result, searchableText, OFFICIAL_MV_MARKERS, 2, 'official-mv-fallback');
+    } else {
+        // General search is for sing-along party content with the original singer audible.
+        // Karaoke/instrumental results remain available, but should not win by default.
+        addMarkerScore(result, searchableText, LYRICS_MARKERS, 12, 'lyrics-marker');
+        addMarkerScore(result, searchableText, VOCAL_MARKERS, 8, 'vocal-marker');
+        addMarkerScore(result, searchableText, OFFICIAL_MV_MARKERS, 6, 'official-mv-marker');
+        addMarkerScore(result, searchableText, KARAOKE_MARKERS, -18, 'karaoke-marker');
+        addMarkerScore(result, searchableText, INSTRUMENTAL_MARKERS, -22, 'no-vocal-marker');
+    }
 
+    if (context.mode === 'karaoke' || context.mode === 'general') {
         if (item.isLive) {
             result.score -= 36;
             result.reasons.push('live');

@@ -7,6 +7,7 @@ import {
     DEFAULT_APP_LOCALE,
     isAppLocale,
     LOCALE_COOKIE_NAME,
+    getLegacyVietnameseRedirectPath,
 } from '@/lib/locale-path';
 
 const I18nMiddleware = createI18nMiddleware({
@@ -18,10 +19,17 @@ const I18nMiddleware = createI18nMiddleware({
 
 /**
  * Default locale (th) is served at `/` with no prefix.
- * Vietnamese and English remain available at `/vi` and `/en`.
+ * English remains available at `/en`; retired Vietnamese paths redirect to Thai.
  */
 function middleware(request: NextRequest) {
     const { pathname } = request.nextUrl;
+
+    const legacyThaiPath = getLegacyVietnameseRedirectPath(pathname);
+    if (legacyThaiPath) {
+        const url = request.nextUrl.clone();
+        url.pathname = legacyThaiPath;
+        return NextResponse.redirect(url, 308);
+    }
 
     // Default locale Smart TV display at `/tv` without locale prefix.
     if (pathname === '/tv' || pathname.startsWith('/tv/')) {

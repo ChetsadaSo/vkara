@@ -16,6 +16,7 @@ describe('isAppLocale', () => {
             expect(isAppLocale(locale)).toBe(true);
         }
         expect(isAppLocale('fr')).toBe(false);
+        expect(isAppLocale('vi')).toBe(false);
         expect(isAppLocale('')).toBe(false);
     });
 });
@@ -24,7 +25,6 @@ describe('getLocalePublicPath', () => {
     it('omits prefix for default locale', () => {
         expect(getLocalePublicPath(DEFAULT_APP_LOCALE)).toBe('/');
         expect(getLocalePublicPath('th')).toBe('/');
-        expect(getLocalePublicPath('vi')).toBe('/vi');
         expect(getLocalePublicPath('en')).toBe('/en');
     });
 });
@@ -39,7 +39,7 @@ describe('stripLocaleFromPath', () => {
             locale: 'th',
             cleanPath: '/search',
         });
-        expect(stripLocaleFromPath('/vi')).toEqual({ locale: 'vi', cleanPath: '/' });
+        expect(stripLocaleFromPath('/vi')).toEqual({ locale: null, cleanPath: '/vi' });
     });
 
     it('leaves non-locale paths untouched', () => {
@@ -49,8 +49,8 @@ describe('stripLocaleFromPath', () => {
         });
     });
 
-    it('parses concatenated locale blobs like /vien', () => {
-        expect(stripLocaleFromPath('/vien/room')).toEqual({
+    it('parses concatenated locale blobs like /then', () => {
+        expect(stripLocaleFromPath('/then/room')).toEqual({
             locale: 'en',
             cleanPath: '/room',
         });
@@ -58,18 +58,14 @@ describe('stripLocaleFromPath', () => {
 });
 
 describe('buildLocalePrefixedPath', () => {
-    it('maps vi paths with its explicit prefix', () => {
-        expect(buildLocalePrefixedPath('/en/foo', 'vi')).toBe('/vi/foo');
-    });
-
     it('maps Thai paths without prefix', () => {
         expect(buildLocalePrefixedPath('/en/foo', 'th')).toBe('/foo');
         expect(buildLocalePrefixedPath('/', 'th')).toBe('/');
     });
 
     it('preserves the room path while switching locale', () => {
-        expect(buildLocalePrefixedPath('/th', 'vi')).toBe('/vi');
-        expect(buildLocalePrefixedPath('/vi', 'th')).toBe('/');
+        expect(buildLocalePrefixedPath('/th', 'en')).toBe('/en');
+        expect(buildLocalePrefixedPath('/en', 'th')).toBe('/');
     });
 
     it('prefixes en paths', () => {
@@ -81,7 +77,6 @@ describe('buildLocalePrefixedPath', () => {
 describe('buildLocaleSharePath', () => {
     it('matches public locale root', () => {
         expect(buildLocaleSharePath('th')).toBe('/');
-        expect(buildLocaleSharePath('vi')).toBe('/vi');
         expect(buildLocaleSharePath('en')).toBe('/en');
     });
 });

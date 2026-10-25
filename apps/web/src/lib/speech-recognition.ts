@@ -14,8 +14,6 @@ export function localeToSpeechLanguage(locale: string): string {
     switch (locale) {
         case 'th':
             return 'th';
-        case 'vi':
-            return 'vi';
         case 'en':
             return 'en';
         default:
@@ -27,8 +25,6 @@ export function localeToSpeechRecognitionLang(locale: string): string {
     switch (locale) {
         case 'th':
             return 'th-TH';
-        case 'vi':
-            return 'vi-VN';
         case 'en':
             return 'en-US';
         default:

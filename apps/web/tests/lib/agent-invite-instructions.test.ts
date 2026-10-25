@@ -3,15 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { buildAgentInviteInstructions } from '@/lib/agent-invite-instructions';
 
 describe('buildAgentInviteInstructions', () => {
-    it('returns one Vietnamese line with llms.txt and room id', () => {
+    it('returns one Thai line with llms.txt and room id', () => {
         const text = buildAgentInviteInstructions({
             llmsTxtUrl: 'https://vkara.vercel.app/llms.txt',
             roomId: '2690',
-            locale: 'vi',
+            locale: 'th',
         });
 
         expect(text).toBe(
-            'Đọc https://vkara.vercel.app/llms.txt và vào phòng 2690 để giúp tôi điều khiển phòng.',
+            'อ่าน https://vkara.vercel.app/llms.txt และเข้าร่วมห้อง 2690 เพื่อช่วยควบคุมห้องให้ฉัน',
         );
     });
 
@@ -27,28 +27,16 @@ describe('buildAgentInviteInstructions', () => {
         );
     });
 
-    it('returns one Thai line with llms.txt and room id', () => {
-        const text = buildAgentInviteInstructions({
-            llmsTxtUrl: 'https://vkara.vercel.app/llms.txt',
-            roomId: '2690',
-            locale: 'th',
-        });
-
-        expect(text).toBe(
-            'อ่าน https://vkara.vercel.app/llms.txt และเข้าร่วมห้อง 2690 เพื่อช่วยควบคุมห้องให้ฉัน',
-        );
-    });
-
     it('includes password when the host has it', () => {
         expect(
             buildAgentInviteInstructions({
                 llmsTxtUrl: 'https://vkara.vercel.app/llms.txt',
                 roomId: '2690',
-                locale: 'vi',
+                locale: 'th',
                 password: 'party',
             }),
         ).toBe(
-            'Đọc https://vkara.vercel.app/llms.txt và vào phòng 2690 (mật khẩu: party) để giúp tôi điều khiển phòng.',
+            'อ่าน https://vkara.vercel.app/llms.txt และเข้าร่วมห้อง 2690 (รหัสผ่าน: party) เพื่อช่วยควบคุมห้องให้ฉัน',
         );
 
         expect(
@@ -68,11 +56,11 @@ describe('buildAgentInviteInstructions', () => {
             buildAgentInviteInstructions({
                 llmsTxtUrl: 'https://vkara.vercel.app/llms.txt',
                 roomId: '2690',
-                locale: 'vi',
+                locale: 'th',
                 joinToken: 'tok_abc',
             }),
         ).toBe(
-            'Đọc https://vkara.vercel.app/llms.txt và vào phòng 2690 (joinToken: tok_abc) để giúp tôi điều khiển phòng.',
+            'อ่าน https://vkara.vercel.app/llms.txt และเข้าร่วมห้อง 2690 (joinToken: tok_abc) เพื่อช่วยควบคุมห้องให้ฉัน',
         );
     });
 });

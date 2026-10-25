@@ -12,7 +12,6 @@ export default {
     'appearance.language': 'Language',
     'appearance.languageThai': 'Thai',
     'appearance.languageEnglish': 'English',
-    'appearance.languageVietnamese': 'Tiếng Việt',
 
     'settingsSections.pageTitle': 'Settings',
     'settingsSections.pageDescription':
@@ -149,7 +148,7 @@ export default {
         'Your browser does not support built-in voice search. Whisper is used automatically when available.',
     'voiceSearchSettings.useWhisper': 'Use Whisper (AI)',
     'voiceSearchSettings.useWhisperHint':
-        'Better for Vietnamese; may take a few seconds after you stop speaking.',
+        'Better recognition for Thai; may take a few seconds after you stop speaking.',
 
     'experimentsSettings.sectionTitle': 'Experiments',
     'experimentsSettings.sectionHint': 'Unstable features for testing only',
@@ -440,7 +439,7 @@ export default {
     'error.boundary.redirecting': 'Taking you back…',
 
     'credit.bylinePrefix': 'Made by',
-    'credit.tagline': 'From Vietnam with love ❤️',
+    'credit.tagline': 'Made with love ❤️',
 
     'seo.title': 'vkara - Sing karaoke together online',
     'seo.description':

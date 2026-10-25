@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { recoveryPhaseLabel } from '@/lib/recovery-phase-label';
 
 describe('recoveryPhaseLabel', () => {
-    it('uses Vietnamese copy when lang is vi', () => {
-        expect(recoveryPhaseLabel('retrying', 'vi')).toBe('Đang tự khôi phục…');
-        expect(recoveryPhaseLabel('reporting', 'vi')).toBe('Đang ghi nhận lỗi…');
-        expect(recoveryPhaseLabel('redirecting', 'vi')).toBe('Đang đưa bạn về trang chính…');
+    it('uses Thai copy when lang is th', () => {
+        expect(recoveryPhaseLabel('retrying', 'th')).toBe('กำลังกู้คืนอัตโนมัติ…');
+        expect(recoveryPhaseLabel('reporting', 'th')).toBe('กำลังรายงานปัญหา…');
+        expect(recoveryPhaseLabel('redirecting', 'th')).toBe('กำลังพากลับ…');
     });
 
     it('uses English copy when lang is en', () => {

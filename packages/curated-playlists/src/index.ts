@@ -8,7 +8,7 @@ const playlistsFile = playlistsJson as CuratedPlaylistsFile;
 export type { CuratedCatalog, CuratedPlaylistsFile, UiLocale } from './schema';
 
 function isUiLocale(value: string): value is UiLocale {
-    return value === 'th' || value === 'vi' || value === 'en';
+    return value === 'th' || value === 'en';
 }
 
 function assertCatalogShape(catalog: unknown, index: number): asserts catalog is CuratedCatalog {
@@ -74,7 +74,7 @@ function mergeCatalogRowsById(rows: CuratedCatalog[]): CuratedCatalog[] {
 
 /**
  * Include every catalog row whose `suggestLocales` contains the UI locale.
- * Rows tagged with only `vi` or only `en` are excluded on the other locale.
+ * Rows tagged with only `th` or only `en` are excluded on the other locale.
  * Matching rows with the same `id` are merged into one section; playlists are
  * concatenated after sorting rows by locale priority, then file order.
  */

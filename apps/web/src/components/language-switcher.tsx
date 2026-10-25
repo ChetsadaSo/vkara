@@ -14,10 +14,9 @@ import {
 const LOCALE_OPTIONS: {
     code: SUPPORTED_LOCALES;
     shortLabel: string;
-    menuLabelKey: 'languageThai' | 'languageVietnamese' | 'languageEnglish';
+    menuLabelKey: 'languageThai' | 'languageEnglish';
 }[] = [
     { code: 'th', shortLabel: 'Th', menuLabelKey: 'languageThai' },
-    { code: 'vi', shortLabel: 'Vi', menuLabelKey: 'languageVietnamese' },
     { code: 'en', shortLabel: 'En', menuLabelKey: 'languageEnglish' },
 ];
 

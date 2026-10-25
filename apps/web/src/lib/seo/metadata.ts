@@ -20,7 +20,6 @@ export type SeoTranslations = {
 
 const OPEN_GRAPH_LOCALE: Record<AppLocale, string> = {
     th: 'th_TH',
-    vi: 'vi_VN',
     en: 'en_US',
 };
 
