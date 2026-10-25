@@ -1,14 +1,15 @@
 # Thai Karaoke Party — Phase 4 guest data operations
 
-สถานะ: implementation complete in `codex/release-oracle`; not enabled in Oracle Production
+สถานะ: enabled in Oracle Production on `codex/release-oracle` image
+`lehuygiang28/vkara-aio:kararod-3f50d7c`; the database remains private and
+guest persistence is additive to the Redis live-room path.
 
 Phase 4 is deliberately additive. Redis remains the source of truth for live
 rooms, queues, participants, and playback. PostgreSQL is an optional private
 boundary for anonymous guest favorites, bounded history, search history, and
-party playlists. The current Oracle release/tag and Cloudflare Tunnel are not
-changed by these instructions.
+party playlists.
 
-## Enable only in a disposable or explicitly approved environment
+## Production shape and controlled enablement
 
 The database service has no host port and is attached only to the existing
 Compose network:
@@ -99,6 +100,19 @@ restart the API/web services. The PostgreSQL volume and additive schema remain
 untouched. Re-enable only after the restored application has been verified with
 the same migration and health checks.
 
+## Verification record
+
+- Oracle VM is Linux AArch64; `postgres:16-alpine` was pulled for ARM64.
+- A disposable private target accepted the migration twice and passed the
+  identity/favorite/history/search/playlist/share integration flow.
+- A custom-format backup restored into a new target, migrations reran safely,
+  and health/row counts matched the source.
+- Production health reports `checks.redis: up` and `checks.userData: up`.
+- A production backup is stored privately at
+  `/home/opc/backups/vkara-user-data-20261025T134808Z.dump` with mode `600`.
+- A temporary public API CRUD/share smoke completed and its test rows were
+  removed. No guest token or credential was written to the release record.
+
 ## Current limits
 
 - Guest data follows the `vkara_identity` cookie; clearing cookies creates a new
@@ -111,8 +125,8 @@ the same migration and health checks.
   live room fully usable, but cannot produce durable attribution.
 - Playlist metadata has a refresh timestamp and share permissions are additive
   migration fields. A provider-aware metadata refresh worker is still deferred.
-- No PostgreSQL integration test was run unless a disposable PostgreSQL service
-  is explicitly started; unit tests cover the migration contract, disabled path,
-  cookie/hash policy, and route behavior.
-- External mobile-camera QR testing and Oracle/Cloudflare deployment are outside
-  this Phase 4 implementation run. Production remains untouched.
+- The disposable PostgreSQL integration test was run on Oracle ARM64; the
+  production database is private and is not exposed through Cloudflare.
+- External mobile-camera QR testing and waiting for a natural YouTube video end
+  remain outside the automation environment. The public room/remote flow and
+  WebSocket were tested directly.

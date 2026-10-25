@@ -35,9 +35,9 @@
 - Modify: this plan only as tasks complete
 - Test: existing repository baseline
 
-- [ ] **Step 1: Record the clean branch, release commit, and phase status.**
-- [ ] **Step 2: Run the full local CI gate and record exact results.**
-- [ ] **Step 3: Commit the completion design/plan and ledger.**
+- [x] **Step 1: Record the clean branch, release commit, and phase status.**
+- [x] **Step 2: Run the full local CI gate and record exact results.**
+- [x] **Step 3: Commit the completion design/plan and ledger.**
 
 ### Task 2: Prove the Phase 4 private database path
 
@@ -47,11 +47,11 @@
 - Modify only if a focused failing test finds a real defect
 - Record: `docs/deploy/thai-karaoke-party-phase4.md`
 
-- [ ] **Step 1: Add a focused failing test for every discovered migration/backup contract gap, if any.**
-- [ ] **Step 2: Run the test RED, make the smallest fix, then run it GREEN.**
-- [ ] **Step 3: Start only an isolated private PostgreSQL target, apply migrations twice, exercise identity/favorite/history/playlist/share permissions, and verify health.**
-- [ ] **Step 4: Create a custom-format backup, restore it into a new target, rerun migrations, and compare health/row counts.**
-- [ ] **Step 5: Record the exact evidence without writing credentials or tokens.**
+- [x] **Step 1: Add a focused failing test for every discovered migration/backup contract gap, if any.**
+- [x] **Step 2: Run the test RED, make the smallest fix, then run it GREEN.**
+- [x] **Step 3: Start only an isolated private PostgreSQL target, apply migrations twice, exercise identity/favorite/history/playlist/share permissions, and verify health.**
+- [x] **Step 4: Create a custom-format backup, restore it into a new target, rerun migrations, and compare health/row counts.**
+- [x] **Step 5: Record the exact evidence without writing credentials or tokens.**
 
 ### Task 3: Release Phase 4 to Oracle safely
 
@@ -60,11 +60,11 @@
 - Modify: release-only environment/Compose state on the Oracle VM, never committed secrets
 - Record: `docs/deploy/thai-karaoke-party-oracle.md`, `docs/deploy/thai-karaoke-party-phase4.md`
 
-- [ ] **Step 1: Inspect VM architecture/resources, current karaoke containers, volumes, ports, tunnel routes, and free disk.**
-- [ ] **Step 2: Create a private PostgreSQL service and durable volume with no host port; preserve the current image as rollback.**
-- [ ] **Step 3: Enable only Phase 4 runtime persistence and restart the approved karaoke stack.**
-- [ ] **Step 4: Verify health reports Redis and user data up, PostgreSQL is private, and unrelated containers are unchanged.**
-- [ ] **Step 5: Run external HTTPS/WSS/room/queue/refresh smoke checks and retain the old image for rollback.**
+- [x] **Step 1: Inspect VM architecture/resources, current karaoke containers, volumes, ports, tunnel routes, and free disk.**
+- [x] **Step 2: Create a private PostgreSQL service and durable volume with no host port; preserve the current image as rollback.**
+- [x] **Step 3: Enable only Phase 4 runtime persistence and restart the approved karaoke stack.**
+- [x] **Step 4: Verify health reports Redis and user data up, PostgreSQL is private, and unrelated containers are unchanged.**
+- [x] **Step 5: Run external HTTPS/WSS/room/queue/refresh smoke checks and retain the old image for rollback.**
 
 ### Task 4: Close Phase 5/6 and release documentation gaps
 
@@ -73,13 +73,13 @@
 - Modify: `README.md`, `docs/README.md`, phase operations notes, architecture/release record
 - Test: Compose config, worker syntax/contract checks, singing-score and vocal-separation suites
 
-- [ ] **Step 1: Verify Phase 5 worker/config contracts without enabling the worker in Production.**
-- [ ] **Step 2: Verify Phase 6 catalog/route/privacy contracts and keep both flags off.**
-- [ ] **Step 3: Update user-facing and operator documentation to say what is live, what is opt-in, and how to roll back.**
-- [ ] **Step 4: Run the complete release gate and record all skipped external scenarios explicitly.**
+- [x] **Step 1: Verify Phase 5 worker/config contracts without enabling the worker in Production.**
+- [x] **Step 2: Verify Phase 6 catalog/route/privacy contracts and keep both flags off.**
+- [x] **Step 3: Update user-facing and operator documentation to say what is live, what is opt-in, and how to roll back.**
+- [x] **Step 4: Run the complete release gate and record all skipped external scenarios explicitly.**
 
 ### Task 5: Final whole-branch review and handoff
 
-- [ ] **Step 1: Review the diff, branch, image tag, health evidence, and rollback path.**
-- [ ] **Step 2: Fix any critical/important release issue with a test-first change.**
-- [ ] **Step 3: Commit the release record and report the live URL, status, features, limits, restart, and log commands.**
+- [x] **Step 1: Review the diff, branch, image tag, health evidence, and rollback path.**
+- [x] **Step 2: Fix any critical/important release issue with a test-first change.**
+- [x] **Step 3: Commit the release record and report the live URL, status, features, limits, restart, and log commands.**

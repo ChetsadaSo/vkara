@@ -62,5 +62,6 @@ The worker uses Demucs v4 in an isolated Python image. The upstream project is
 not actively maintained, so keep the worker optional and pin/review the image
 before production use. CPU-only separation can be slow and memory-heavy; an
 ARM host may require a separate compatible worker host. No worker image build,
-Oracle deployment, mobile upload test, or external audio-quality test was run
-in this local implementation turn.
+Oracle worker deployment, mobile upload test, or external audio-quality test
+was run. The API route/config contracts and worker Python syntax passed the
+release gate; the worker remains off in Production.

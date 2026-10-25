@@ -12,8 +12,11 @@
 ## Deployed release
 
 - Git branch: `codex/release-oracle`
-- Deployed runtime source/image tag: `d607396`
-- Image: `lehuygiang28/vkara-aio:kararod-d607396` (Linux ARM64)
+- Deployed runtime source/image tag: `3f50d7c`
+- Image: `lehuygiang28/vkara-aio:kararod-3f50d7c` (Linux ARM64)
+- Previous rollback image retained: `lehuygiang28/vkara-aio:kararod-d607396`
+- Phase 4 guest persistence: enabled against the private PostgreSQL service
+  `vkara-user-data-db`; the database has no host-published port.
 - Singing-score/API and experiment flags: disabled; no reference catalog is mounted
 - AI/Whisper worker: not started
 - First-use guide: enabled in the TV and phone room lobbies; it opens once per browser and remains available from `วิธีใช้งาน` / `How it works`.
@@ -28,14 +31,18 @@ The release includes the production browser environment mirror for the disabled 
 - Cloudflare Tunnel: routes `karaoke.surerod.com` to the private Docker network
 - Public Redis/PostgreSQL/Admin ports: not exposed
 - Redis persistence: Docker volume `vkara-karaoke_vkara_aio_data`, AOF enabled
-- PostgreSQL: not required by the currently enabled room/queue flow
+- PostgreSQL: private `postgres:16-alpine` service for optional guest data;
+  Redis remains the source of truth for live rooms and playback.
 
-Only the Karaoke AIO and its dedicated Cloudflare Tunnel containers were started/recreated. Existing host services were not stopped or removed.
+Only the Karaoke AIO, its private user-data database, and its dedicated
+Cloudflare Tunnel containers were started/recreated. Existing host services
+and unrelated containers were not stopped or removed.
 
 ## Current containers
 
 ```text
-vkara-aio              lehuygiang28/vkara-aio:kararod-d607396    healthy
+vkara-aio              lehuygiang28/vkara-aio:kararod-3f50d7c    healthy
+vkara-user-data-db     postgres:16-alpine                        healthy
 vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
 ```
 
@@ -61,38 +68,54 @@ vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
 - The deployed build includes the first-use guide for TV/big-screen setup,
   phone/remote setup, joining the same room, queueing songs, and switching
   layout modes.
+- Phase 4 private PostgreSQL migration was applied twice on an Oracle ARM64
+  disposable target; favorites, history, search history, playlists, share
+  permissions/revocation, backup, restore, and row-count checks passed.
+- Production `GET /api/vkara/user-data` reported `enabled: true`; a temporary
+  favorite, playlist, item, and view-only share were created and cleaned up.
+- A production PostgreSQL custom-format backup was created at
+  `/home/opc/backups/vkara-user-data-20261025T134808Z.dump` with mode `600`.
+- After the final image deploy, `vkara-aio` was restarted and returned to
+  `healthy`; public HTTPS, API health, and WSS recovered.
 
-Physical phone-camera QR scanning and waiting for a full YouTube video to reach its natural end were not performed by the automation environment. The QR share URL and the remote-room flow were verified directly.
+Physical phone-camera QR scanning and waiting for a full YouTube video to reach
+its natural end were not performed by the automation environment. The QR share
+URL and the remote-room flow were verified directly. The dedicated `/th/tv`
+route is full-screen; the combined `/th` layout keeps search/queue on the
+right, while TV playback exposes its queue shelf through the TV controls.
 
 ## Operations
 
 Run on the VM:
 
 ```bash
-cd /home/opc/vkara-release-d607396
+cd /home/opc/vkara-release-3f50d7c
 
 # Status
-sudo -n env COMPOSE_TAG=kararod-d607396 NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com \
-  docker compose --profile aio -f docker-compose.yml -f docker-compose.oracle.yml ps
+sudo -n docker compose --profile aio --profile user-data \
+  -f docker-compose.yml -f docker-compose.oracle.yml -f docker-compose.user-data.yml ps
 
 # Logs
 sudo docker logs --tail=200 vkara-aio
+sudo docker logs --tail=200 vkara-user-data-db
 sudo docker logs --tail=200 vkara-karaoke-tunnel
 
 # Restart only Karaoke AIO
-sudo -n docker compose --profile aio -f docker-compose.yml -f docker-compose.oracle.yml restart vkara_aio
+sudo -n docker compose --profile aio --profile user-data \
+  -f docker-compose.yml -f docker-compose.oracle.yml -f docker-compose.user-data.yml restart vkara_aio
 ```
 
 ## Rollback
 
-The known-good image running immediately before this release was
-`kararod-7a28188`. To
-roll back only the Karaoke stack:
+The previous image retained for this release is `kararod-d607396`. To roll back
+only the AIO application while keeping the private guest-data volume:
 
 ```bash
-cd /home/opc/vkara-release-7a28188
-sudo -n env COMPOSE_TAG=kararod-7a28188 NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com \
-  docker compose --profile aio -f docker-compose.yml -f docker-compose.oracle.yml up -d --no-build vkara_aio vkara_tunnel
+cd /home/opc/vkara-release-d607396
+sudo -n env COMPOSE_TAG=kararod-d607396 NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com \
+  docker compose --profile aio --profile user-data \
+  -f docker-compose.yml -f docker-compose.oracle.yml -f docker-compose.user-data.yml \
+  up -d --no-build vkara_aio
 ```
 
 Do not run `docker system prune`, remove unrelated volumes, or expose the internal Redis/PostgreSQL services.
@@ -102,4 +125,7 @@ Do not run `docker system prune`, remove unrelated volumes, or expose the intern
 - This VM is shared with existing services; available disk and memory should be monitored.
 - Redis reports the host-level `vm.overcommit_memory` warning. It is non-fatal in the current run and was not changed globally because the VM is shared.
 - AI/Whisper/TikTok-specific experimental paths are disabled in this first production release.
+- A restart can produce brief Cloudflare 502 entries while the AIO health check is
+  still `starting`; in the final test the container became healthy and public
+  HTTPS/WSS recovered within seconds.
 - Cloudflare/Next static assets are long-lived cached assets. Deployments should use a new image tag and be tested in a fresh browser; stale browser caches may require a hard refresh.

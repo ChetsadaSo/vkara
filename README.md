@@ -2,7 +2,7 @@
   <img src="apps/web/public/icons/vkara-icon.svg" alt="vkara logo" width="72" height="72" />
 </p>
 
-<h1 align="center">vkara</h1>
+<h1 align="center">คารารถ · kararod</h1>
 
 <p align="center">
   <strong>Turn your TV into a karaoke machine.</strong><br />
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  Open vkara on a TV or laptop. Everyone joins from their phone, searches YouTube songs, adds them to the queue, and controls playback together - <strong>no app install, no account</strong>.
+  Open คารารถ on a TV or laptop. Everyone joins from their phone, searches YouTube songs, adds them to the queue, and controls playback together - <strong>no app install, no account</strong>.
 </p>
 
 <p align="center">
@@ -25,13 +25,13 @@
 </p>
 
 <p align="center">
-  <a href="https://vkara.vercel.app/en"><strong>Try it live → vkara.vercel.app/en</strong></a>
+  <a href="https://karaoke.surerod.com/th"><strong>ลองใช้งานจริง → karaoke.surerod.com/th</strong></a>
 </p>
 
 <p align="center">
   <a href="README.md"><strong>English</strong></a>
   ·
-  <a href="https://vkara.vercel.app/th"><strong>ภาษาไทย</strong></a>
+  <a href="https://karaoke.surerod.com/th"><strong>ภาษาไทย</strong></a>
   <!-- · <a href="docs/xx/README.md">Language</a> -->
 </p>
 
@@ -82,7 +82,7 @@
 
 ### Host (TV / laptop)
 
-1. Open [vkara](https://vkara.vercel.app/) in Chrome or Edge on the big screen. The Thai UI is the default for this installation.
+1. Open [คารารถ](https://karaoke.surerod.com/th) in Chrome or Edge on the big screen. The Thai UI is the default for this installation.
 2. Share the **code** or **QR** with friends.
 3. Hit fullscreen and let the queue run.
 
@@ -98,8 +98,8 @@
 | ---------------------- | ----------------------------------------- |
 | Old or slow TV browser | Plug in a laptop via HDMI                 |
 | Want karaoke versions  | Turn on the karaoke filter when searching |
-| App UI · English       | Open [/en](https://vkara.vercel.app/en)   |
-| App UI · Thai          | Open [`/`](https://vkara.vercel.app/) or [/th](https://vkara.vercel.app/th) |
+| App UI · English       | Open [/en](https://karaoke.surerod.com/en)   |
+| App UI · Thai          | Open [/th](https://karaoke.surerod.com/th) |
 
 ## FAQ
 

@@ -180,7 +180,7 @@ creation, WebSocket reconnect, queue add, and YouTube playback after rollback.
 - No reference catalog is bundled. The production flags remain off until an
   operator supplies and reviews rights-confirmed references.
 - The runtime image was built for Oracle Linux AArch64 and deployed as
-  `lehuygiang28/vkara-aio:kararod-d607396`. The production flags remain off and no
-  reference catalog is mounted; external karaoke room/search/queue/WSS smoke
-  tests passed, but external mobile microphone permission/scoring QA was not
-  performed.
+  `lehuygiang28/vkara-aio:kararod-3f50d7c`. The production flags remain off
+  and no reference catalog is mounted; external karaoke room/search/queue/WSS
+  smoke tests passed, but external mobile microphone permission/scoring QA was
+  not performed.
