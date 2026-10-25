@@ -12,8 +12,8 @@
 ## Deployed release
 
 - Git branch: `codex/release-oracle`
-- Deployed runtime source/image tag: `c1f2575`
-- Image: `lehuygiang28/vkara-aio:kararod-c1f2575` (Linux ARM64)
+- Deployed runtime source/image tag: `adc25c1`
+- Image: `lehuygiang28/vkara-aio:kararod-adc25c1` (Linux ARM64)
 - Previous rollback image retained: `lehuygiang28/vkara-aio:kararod-6cdea38`
 - Phase 4 guest persistence: enabled against the private PostgreSQL service
   `vkara-user-data-db`; the database has no host-published port.
@@ -32,6 +32,8 @@
   excluded; opening the queue/settings exits fullscreen first and then opens the panel.
 - Player QR visibility follows the room's `แสดง QR ในหน้าจอทีวี` setting in both
   player and combined layouts.
+- Narrow player surfaces use icon-only queue/fullscreen controls to prevent the
+  right-corner controls from colliding with each other or the QR marker.
 - First-use guide: enabled in the TV and phone room lobbies; it opens once per browser and remains available from `วิธีใช้งาน` / `How it works`.
 
 The release includes the production browser environment mirror for the disabled experiments flag. This prevents the client bundle from reading the server-only flag at runtime.
@@ -54,7 +56,7 @@ and unrelated containers were not stopped or removed.
 ## Current containers
 
 ```text
-vkara-aio              lehuygiang28/vkara-aio:kararod-c1f2575    healthy
+vkara-aio              lehuygiang28/vkara-aio:kararod-adc25c1    healthy
 vkara-user-data-db     postgres:16-alpine                        healthy
 vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
 ```
@@ -95,7 +97,7 @@ vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
   Tunnel containers were left in place. Public HTTPS/API/WSS checks passed after
   the switch, and the fresh TV page showed Thai singer-first playback plus the
   fullscreen control.
-- Release `c1f2575` passed the full local gate (`bun run ci`: 157 test files / 837
+- Release `adc25c1` passed the full local gate (`bun run ci`: 157 test files / 837
   tests, API and web typecheck, lint, production build, and TV verification), was
   built as an ARM64 image, and was deployed by recreating only `vkara-aio`.
 - After the switch, the public site returned HTTP 200, API health reported
@@ -128,7 +130,7 @@ right, while TV playback exposes its queue shelf through the TV controls.
 Run on the VM:
 
 ```bash
-cd /home/opc/vkara-release-c1f2575
+cd /home/opc/vkara-release-adc25c1
 
 # Status
 sudo -n docker compose --profile aio --profile user-data \
