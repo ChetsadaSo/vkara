@@ -1,4 +1,11 @@
 services:
+    vkara_aio:
+        environment:
+            # The public hostname is needed by server-rendered metadata and the
+            # API's YouTube embed-origin checks behind the Cloudflare tunnel.
+            NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+            PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:3000}
+
     vkara_tunnel:
         container_name: vkara-karaoke-tunnel
         image: cloudflare/cloudflared:2026.6.1
