@@ -1,6 +1,6 @@
 # Thai Karaoke Party — Oracle Production Handoff
 
-สถานะ: deployed and externally reachable
+สถานะ: deployed and externally reachable; browser-local singing score fallback enabled
 
 ## Production endpoint
 
@@ -12,13 +12,15 @@
 ## Deployed release
 
 - Git branch: `codex/release-oracle`
-- Deployed runtime source/image tag: `3b1101d`
-- Image: `lehuygiang28/vkara-aio:kararod-3b1101d` (Linux ARM64)
-- Previous rollback image retained: `lehuygiang28/vkara-aio:kararod-d607396`
+- Deployed runtime source/image tag: `159c271`
+- Image: `lehuygiang28/vkara-aio:kararod-159c271` (Linux ARM64)
+- Previous rollback image retained: `lehuygiang28/vkara-aio:kararod-3b1101d`
 - Phase 4 guest persistence: enabled against the private PostgreSQL service
   `vkara-user-data-db`; the database has no host-published port.
-- Singing-score/API and experiment flags: disabled; no reference catalog is mounted
-- AI/Whisper worker: not started
+- Browser singing-score flag: enabled at build time (`NEXT_PUBLIC_VKARA_SINGING_SCORE=true`)
+- Singing-score API/catalog flag: disabled (`VKARA_SINGING_SCORE=false`); no reference catalog is mounted,
+  so the public route intentionally returns 404 and the browser uses the basic fallback score
+- Vocal separation/AI/Whisper worker: disabled/not started
 - Starter catalog now contains Thai singer-first music playlists only; the retired
   Vietnamese starter playlists and karaoke-only starter catalog are no longer shipped.
 - TV playback controls now include a browser/TV fullscreen toggle beside settings.
@@ -44,7 +46,7 @@ and unrelated containers were not stopped or removed.
 ## Current containers
 
 ```text
-vkara-aio              lehuygiang28/vkara-aio:kararod-3b1101d    healthy
+vkara-aio              lehuygiang28/vkara-aio:kararod-159c271    healthy
 vkara-user-data-db     postgres:16-alpine                        healthy
 vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
 ```
@@ -85,6 +87,24 @@ vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
   Tunnel containers were left in place. Public HTTPS/API/WSS checks passed after
   the switch, and the fresh TV page showed Thai singer-first playback plus the
   fullscreen control.
+- Release `159c271` passed the full local gate (`bun run ci`: 157 test files / 833
+  tests, API and web typecheck, lint, production build, and TV verification), was
+  built as an ARM64 image, and was deployed by recreating only `vkara-aio`.
+- After the switch, the public site returned HTTP 200, API health reported
+  `status: ok` with Redis and PostgreSQL guest data up, and an external WSS client
+  received `pong`.
+- A fresh HTTPS browser joined room `4760`, rendered the current YouTube video,
+  opened mobile Settings, and showed `ใช้คะแนนพื้นฐานได้ทันที`; while playback was
+  running the `เริ่มให้คะแนน` control became enabled. Browser console error logs
+  were empty. Microphone permission and an actual singing session were not granted
+  or run by automation, so that final device-permission step remains manual QA.
+- The deployed public reference lookup returned HTTP 404 as intended because the
+  rights-confirmed catalog/API flag remains disabled. This is what activates the
+  no-AI browser-local performance fallback.
+- To make build space on the shared VM, only three unreferenced obsolete vkara AIO
+  image tags (`kararod-3f50d7c`, `kararod-7a28188`, `fb77ac7`) were removed. No
+  containers, volumes, Redis data, PostgreSQL data, unrelated images, or Docker
+  system-wide prune were used.
 
 Physical phone-camera QR scanning and waiting for a full YouTube video to reach
 its natural end were not performed by the automation environment. The QR share
@@ -97,7 +117,7 @@ right, while TV playback exposes its queue shelf through the TV controls.
 Run on the VM:
 
 ```bash
-cd /home/opc/vkara-release-3b1101d
+cd /home/opc/vkara-release-159c271
 
 # Status
 sudo -n docker compose --profile aio --profile user-data \
@@ -115,15 +135,15 @@ sudo -n docker compose --profile aio --profile user-data \
 
 ## Rollback
 
-The previous image retained for this release is `kararod-d607396`. To roll back
+The previous image retained for this release is `kararod-3b1101d`. To roll back
 only the AIO application while keeping the private guest-data volume:
 
 ```bash
-cd /home/opc/vkara-release-d607396
-sudo -n env COMPOSE_TAG=kararod-d607396 NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com \
+cd /home/opc/vkara-release-3b1101d
+sudo -n env COMPOSE_TAG=kararod-3b1101d NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com NEXT_PUBLIC_VKARA_SINGING_SCORE=false \
   docker compose --profile aio --profile user-data \
   -f docker-compose.yml -f docker-compose.oracle.yml -f docker-compose.user-data.yml \
-  up -d --no-build vkara_aio
+  up -d --no-build --no-deps vkara_aio
 ```
 
 Do not run `docker system prune`, remove unrelated volumes, or expose the internal Redis/PostgreSQL services.
@@ -133,6 +153,13 @@ Do not run `docker system prune`, remove unrelated volumes, or expose the intern
 - This VM is shared with existing services; available disk and memory should be monitored.
 - Redis reports the host-level `vm.overcommit_memory` warning. It is non-fatal in the current run and was not changed globally because the VM is shared.
 - AI/Whisper/TikTok-specific experimental paths are disabled in this first production release.
+- The basic singing score is intentionally not melody-accurate: it measures local
+  pitch stability and coverage until an approved reference catalog is available.
+  Exact reference scoring remains implemented but unavailable for ordinary songs.
+- Remote singing audio/WebRTC routing is not deployed. The microphone remains on
+  the singer's device and no audio is sent to the room.
+- Global song popularity aggregation and recommendation UI are not deployed yet;
+  the current starter playlists are Thai singer-first curated lists.
 - A restart can produce brief Cloudflare 502 entries while the AIO health check is
   still `starting`; in the final test the container became healthy and public
   HTTPS/WSS recovered within seconds.

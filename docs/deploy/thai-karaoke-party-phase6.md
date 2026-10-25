@@ -1,6 +1,6 @@
 # Thai Karaoke Party — Phase 6 singing score operations
 
-สถานะ: implementation complete on `codex/phase6-singing-score`; production currently runs `kararod-d607396` in Oracle, with singing score disabled by default
+สถานะ: browser-local score implementation deployed on `codex/release-oracle` as `kararod-159c271`; exact reference catalog/API remains disabled
 
 Phase 6 is an opt-in browser-local singing score. The remote device captures
 microphone samples only after the singer presses Start, estimates pitch with Web
@@ -94,9 +94,10 @@ API flag off, the route is not mounted and returns the normal 404 behavior.
 
 1. Open the room on the TV/player and join the same room from the singer's phone.
 2. Open device Settings and wait for the currently playing video to resolve.
-3. If no exact reference exists, the panel shows Unsupported and playback is
-   unaffected.
-4. If supported, set the local latency correction between 0 and 500 ms, then
+3. If no exact reference exists, the panel offers a clearly labeled Basic
+   performance score. It measures vocal stability and coverage, not melody
+   accuracy; playback is unaffected.
+4. If an exact reference is supported, set the local latency correction between 0 and 500 ms, then
    press Start and accept the browser microphone prompt.
 5. Press Stop/finish to show overall, pitch, timing, and matched-note scores.
 
@@ -141,7 +142,7 @@ The Phase 6 release gate completed locally on Apple Silicon macOS with Bun
 
 | Check | Result |
 | --- | --- |
-| `bun run test` | Pass; 156 files / 822 tests |
+| `bun run test` | Pass; 157 files / 833 tests |
 | `bun run typecheck` | Pass; API + web |
 | `bun run lint` | Pass; 14 tasks |
 | `bunx turbo run build --force` | Pass; API + web, 14 static pages, TV verification OK |
@@ -150,9 +151,10 @@ The Phase 6 release gate completed locally on Apple Silicon macOS with Bun
 | Private database overlay config with `VKARA_POSTGRES_PASSWORD` supplied only for validation | Pass |
 | `git diff --check` | Pass |
 
-Docker containers and external mobile microphone behavior were not exercised in
-this local gate. The Docker daemon must be available for container execution,
-and an HTTPS browser session is required for real microphone permission testing.
+The ARM64 Docker image and external HTTPS/API/WSS smoke checks were completed in
+Oracle. The browser opened the fallback score panel and enabled Start while a
+YouTube video was playing; microphone permission and actual singing still require
+manual QA on the singer's device.
 
 ## Rollback
 
@@ -177,10 +179,9 @@ creation, WebSocket reconnect, queue add, and YouTube playback after rollback.
   browser/device behavior can affect the score.
 - There is no automatic melody extraction, server-side scoring, lyrics display,
   leaderboard, or persistent score history in this phase.
-- No reference catalog is bundled. The production flags remain off until an
-  operator supplies and reviews rights-confirmed references.
+- No reference catalog is bundled. The exact-reference API flag remains off;
+  ordinary songs use the browser-local performance fallback.
 - The runtime image was built for Oracle Linux AArch64 and deployed as
-  `lehuygiang28/vkara-aio:kararod-3f50d7c`. The production flags remain off
-  and no reference catalog is mounted; external karaoke room/search/queue/WSS
-  smoke tests passed, but external mobile microphone permission/scoring QA was
-  not performed.
+  `lehuygiang28/vkara-aio:kararod-159c271`. External HTTPS/API/WSS and the
+  fresh mobile settings panel passed; external microphone permission/scoring QA
+  still requires a human to grant microphone access and sing.
