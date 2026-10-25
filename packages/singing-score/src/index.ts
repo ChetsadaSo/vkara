@@ -87,7 +87,11 @@ export function parseReferenceMelody(input: unknown): ReferenceMelody | null {
     if (!isFiniteInteger(durationMs) || durationMs <= 0 || durationMs > MAX_REFERENCE_DURATION_MS) {
         return null;
     }
-    if (!Array.isArray(input.notes) || input.notes.length === 0 || input.notes.length > MAX_REFERENCE_NOTES) {
+    if (
+        !Array.isArray(input.notes) ||
+        input.notes.length === 0 ||
+        input.notes.length > MAX_REFERENCE_NOTES
+    ) {
         return null;
     }
     if (input.source !== 'rights-confirmed-midi' && input.source !== 'rights-confirmed-manual') {
@@ -149,9 +153,7 @@ function notePitchScore(note: MelodyNote, samples: PitchSample[]): number {
 }
 
 function noteTimingScore(note: MelodyNote, samples: PitchSample[]): number {
-    const onset = samples.find(
-        (sample) => sample.atMs >= note.startMs && sample.atMs < note.endMs,
-    );
+    const onset = samples.find((sample) => sample.atMs >= note.startMs && sample.atMs < note.endMs);
     if (!onset) return 0;
 
     const errorMs = Math.abs(onset.atMs - note.startMs);
@@ -178,7 +180,7 @@ export function scoreSinging(
     options: SingingScoreOptions = {},
 ): SingingScore {
     const latencyMs = clamp(
-        Number.isFinite(options.latencyMs ?? 0) ? options.latencyMs ?? 0 : 0,
+        Number.isFinite(options.latencyMs ?? 0) ? (options.latencyMs ?? 0) : 0,
         0,
         MAX_LATENCY_MS,
     );
@@ -228,7 +230,8 @@ export function scoreVocalPerformance(
     samples: readonly PitchSample[],
     durationMs: number,
 ): SingingScore {
-    const safeDurationMs = Number.isFinite(durationMs) && durationMs > 0 ? Math.round(durationMs) : 0;
+    const safeDurationMs =
+        Number.isFinite(durationMs) && durationMs > 0 ? Math.round(durationMs) : 0;
     const validSamples = samples
         .map((sample) => validSample(sample, 0))
         .filter((sample): sample is PitchSample => sample !== null)

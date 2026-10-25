@@ -94,9 +94,7 @@ describe('scoreSinging', () => {
 
     it('scores missing notes as zero without throwing', () => {
         const parsed = parseReferenceMelody(reference);
-        const result = scoreSinging(parsed!, [
-            { atMs: 500, frequencyHz: 0, confidence: 0 },
-        ]);
+        const result = scoreSinging(parsed!, [{ atMs: 500, frequencyHz: 0, confidence: 0 }]);
 
         expect(result.matchedNotes).toBe(0);
         expect(result.overall).toBe(0);
