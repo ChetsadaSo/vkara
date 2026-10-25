@@ -12,9 +12,9 @@
 ## Deployed release
 
 - Git branch: `codex/release-oracle`
-- Deployed runtime source/image tag: `6a3e137`
-- Image: `lehuygiang28/vkara-aio:kararod-6a3e137` (Linux ARM64)
-- Previous rollback image retained: `lehuygiang28/vkara-aio:kararod-159c271`
+- Deployed runtime source/image tag: `6cdea38`
+- Image: `lehuygiang28/vkara-aio:kararod-6cdea38` (Linux ARM64)
+- Previous rollback image retained: `lehuygiang28/vkara-aio:kararod-6a3e137`
 - Phase 4 guest persistence: enabled against the private PostgreSQL service
   `vkara-user-data-db`; the database has no host-published port.
 - Browser singing-score flag: enabled at build time (`NEXT_PUBLIC_VKARA_SINGING_SCORE=true`)
@@ -26,6 +26,8 @@
 - TV playback controls now include a browser/TV fullscreen toggle beside settings.
 - Player mode now shows an explicit `เปิดคิว` / `Open queue` button, including on
   touch devices, so the queue panel can be opened without switching layouts.
+- The player overlay now has explicit `ปิดคิว` / `Close queue` and
+  `เต็มจอ` / `Fullscreen` controls for touch devices.
 - First-use guide: enabled in the TV and phone room lobbies; it opens once per browser and remains available from `วิธีใช้งาน` / `How it works`.
 
 The release includes the production browser environment mirror for the disabled experiments flag. This prevents the client bundle from reading the server-only flag at runtime.
@@ -48,7 +50,7 @@ and unrelated containers were not stopped or removed.
 ## Current containers
 
 ```text
-vkara-aio              lehuygiang28/vkara-aio:kararod-6a3e137    healthy
+vkara-aio              lehuygiang28/vkara-aio:kararod-6cdea38    healthy
 vkara-user-data-db     postgres:16-alpine                        healthy
 vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
 ```
@@ -89,7 +91,7 @@ vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
   Tunnel containers were left in place. Public HTTPS/API/WSS checks passed after
   the switch, and the fresh TV page showed Thai singer-first playback plus the
   fullscreen control.
-- Release `6a3e137` passed the full local gate (`bun run ci`: 157 test files / 835
+- Release `6cdea38` passed the full local gate (`bun run ci`: 157 test files / 835
   tests, API and web typecheck, lint, production build, and TV verification), was
   built as an ARM64 image, and was deployed by recreating only `vkara-aio`.
 - After the switch, the public site returned HTTP 200, API health reported
@@ -122,7 +124,7 @@ right, while TV playback exposes its queue shelf through the TV controls.
 Run on the VM:
 
 ```bash
-cd /home/opc/vkara-release-6a3e137
+cd /home/opc/vkara-release-6cdea38
 
 # Status
 sudo -n docker compose --profile aio --profile user-data \
@@ -140,12 +142,12 @@ sudo -n docker compose --profile aio --profile user-data \
 
 ## Rollback
 
-The previous image retained for this release is `kararod-159c271`. To roll back
+The previous image retained for this release is `kararod-6a3e137`. To roll back
 only the AIO application while keeping the private guest-data volume:
 
 ```bash
-cd /home/opc/vkara-release-159c271
-sudo -n env COMPOSE_TAG=kararod-159c271 NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com NEXT_PUBLIC_VKARA_SINGING_SCORE=true \
+cd /home/opc/vkara-release-6a3e137
+sudo -n env COMPOSE_TAG=kararod-6a3e137 NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com NEXT_PUBLIC_VKARA_SINGING_SCORE=true \
   docker compose --profile aio --profile user-data \
   -f docker-compose.yml -f docker-compose.oracle.yml -f docker-compose.user-data.yml \
   up -d --no-build --no-deps vkara_aio
