@@ -1,6 +1,6 @@
 # Thai Karaoke Party — Phase 6 singing score operations
 
-สถานะ: implementation complete on `codex/phase6-singing-score`; runtime deployed in Oracle as `fb77ac7`, but disabled by default and not enabled
+สถานะ: implementation complete on `codex/phase6-singing-score`; production currently runs `kararod-d607396` in Oracle, with singing score disabled by default
 
 Phase 6 is an opt-in browser-local singing score. The remote device captures
 microphone samples only after the singer presses Start, estimates pitch with Web
@@ -180,7 +180,7 @@ creation, WebSocket reconnect, queue add, and YouTube playback after rollback.
 - No reference catalog is bundled. The production flags remain off until an
   operator supplies and reviews rights-confirmed references.
 - The runtime image was built for Oracle Linux AArch64 and deployed as
-  `lehuygiang28/vkara-aio:fb77ac7`. The production flags remain off and no
+  `lehuygiang28/vkara-aio:kararod-d607396`. The production flags remain off and no
   reference catalog is mounted; external karaoke room/search/queue/WSS smoke
   tests passed, but external mobile microphone permission/scoring QA was not
   performed.

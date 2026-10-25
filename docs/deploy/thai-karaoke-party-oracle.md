@@ -12,10 +12,11 @@
 ## Deployed release
 
 - Git branch: `codex/release-oracle`
-- Deployed runtime source/image tag: `fb77ac7`
-- Image: `lehuygiang28/vkara-aio:fb77ac7` (Linux ARM64)
+- Deployed runtime source/image tag: `d607396`
+- Image: `lehuygiang28/vkara-aio:kararod-d607396` (Linux ARM64)
 - Singing-score/API and experiment flags: disabled; no reference catalog is mounted
 - AI/Whisper worker: not started
+- First-use guide: enabled in the TV and phone room lobbies; it opens once per browser and remains available from `วิธีใช้งาน` / `How it works`.
 
 The release includes the production browser environment mirror for the disabled experiments flag. This prevents the client bundle from reading the server-only flag at runtime.
 
@@ -34,7 +35,7 @@ Only the Karaoke AIO and its dedicated Cloudflare Tunnel containers were started
 ## Current containers
 
 ```text
-vkara-aio              lehuygiang28/vkara-aio:fb77ac7    healthy
+vkara-aio              lehuygiang28/vkara-aio:kararod-d607396    healthy
 vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
 ```
 
@@ -57,6 +58,9 @@ vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
   added two videos from the remote client, and advanced with `videoFinished`.
 - The deployed AIO container was restarted after that smoke test and returned to
   `healthy`; the public page, API health, and WSS handshake recovered.
+- The deployed build includes the first-use guide for TV/big-screen setup,
+  phone/remote setup, joining the same room, queueing songs, and switching
+  layout modes.
 
 Physical phone-camera QR scanning and waiting for a full YouTube video to reach its natural end were not performed by the automation environment. The QR share URL and the remote-room flow were verified directly.
 
@@ -65,10 +69,11 @@ Physical phone-camera QR scanning and waiting for a full YouTube video to reach 
 Run on the VM:
 
 ```bash
-cd /home/opc/vkara-release-a1abf48
+cd /home/opc/vkara-release-d607396
 
 # Status
-sudo docker compose --profile aio -f docker-compose.yml -f docker-compose.oracle.yml ps
+sudo -n env COMPOSE_TAG=kararod-d607396 NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com \
+  docker compose --profile aio -f docker-compose.yml -f docker-compose.oracle.yml ps
 
 # Logs
 sudo docker logs --tail=200 vkara-aio
@@ -80,12 +85,14 @@ sudo -n docker compose --profile aio -f docker-compose.yml -f docker-compose.ora
 
 ## Rollback
 
-The known-good image running immediately before this release was `6556ebe`. To
+The known-good image running immediately before this release was
+`kararod-7a28188`. To
 roll back only the Karaoke stack:
 
 ```bash
-cd /home/opc/vkara-release-a1abf48
-sudo -n env COMPOSE_TAG=6556ebe docker compose --profile aio -f docker-compose.yml -f docker-compose.oracle.yml up -d --no-build vkara_aio vkara_tunnel
+cd /home/opc/vkara-release-7a28188
+sudo -n env COMPOSE_TAG=kararod-7a28188 NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com \
+  docker compose --profile aio -f docker-compose.yml -f docker-compose.oracle.yml up -d --no-build vkara_aio vkara_tunnel
 ```
 
 Do not run `docker system prune`, remove unrelated volumes, or expose the internal Redis/PostgreSQL services.
