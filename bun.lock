@@ -194,6 +194,10 @@
         "@vkara/youtube": "workspace:*",
       },
     },
+    "packages/singing-score": {
+      "name": "@vkara/singing-score",
+      "version": "0.0.1",
+    },
     "packages/tiktok": {
       "name": "@vkara/tiktok",
       "version": "0.0.1",
@@ -1057,6 +1061,8 @@
     "@vkara/redis": ["@vkara/redis@workspace:packages/redis"],
 
     "@vkara/room": ["@vkara/room@workspace:packages/room"],
+
+    "@vkara/singing-score": ["@vkara/singing-score@workspace:packages/singing-score"],
 
     "@vkara/tiktok": ["@vkara/tiktok@workspace:packages/tiktok"],
 

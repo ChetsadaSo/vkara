@@ -132,6 +132,14 @@ export default defineConfig({
                     environment: 'node',
                 },
             },
+            {
+                test: {
+                    name: '@vkara/singing-score',
+                    root: path.join(repoRoot, 'packages/singing-score'),
+                    include: ['tests/**/*.test.ts'],
+                    environment: 'node',
+                },
+            },
         ],
     },
 });
