@@ -19,6 +19,14 @@ export function canJoinWhenLocked(
     return Boolean(room.participants[deviceId]);
 }
 
+/** A TV role can only be rejoined by the device that already owns that role. */
+export function canRejoinAsTv(
+    room: Pick<Room, 'participants'>,
+    deviceId: string,
+): boolean {
+    return room.participants[deviceId]?.isTvConnection === true;
+}
+
 /** Drop offline participants past the grace window so lock allowlists stay accurate. */
 export function pruneStaleParticipants(
     room: Room,

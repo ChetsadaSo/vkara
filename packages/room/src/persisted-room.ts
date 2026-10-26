@@ -49,6 +49,12 @@ export function normalizePersistedRoom(
         playingNow: rawPlayingNow ? normalizeQueueItem(rawPlayingNow, room.id, 'playing', 0) : null,
         isPlaying: room.isPlaying ?? false,
         currentTime: typeof room.currentTime === 'number' ? room.currentTime : 0,
+        playbackRevision:
+            typeof room.playbackRevision === 'number' &&
+            Number.isSafeInteger(room.playbackRevision) &&
+            room.playbackRevision >= 0
+                ? room.playbackRevision
+                : 0,
         tiktokPhotoIndex:
             typeof room.tiktokPhotoIndex === 'number'
                 ? Math.max(0, Math.floor(room.tiktokPhotoIndex))

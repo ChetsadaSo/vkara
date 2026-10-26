@@ -8,6 +8,7 @@ import { getTikTokPhotoMaxIndex, isTikTokVideo } from '@vkara/tiktok';
 import {
     ErrorCode,
     RoomError,
+    bumpPlaybackRevision,
     createQueueItem,
     shuffleFairQueue,
     type QueueMode,
@@ -23,7 +24,11 @@ import type { ClientMessage, TvRoomRestoreState } from '@vkara/validators/ws/cli
 import type { PlayAttributionEvent } from '@/modules/room/play-attribution';
 import type { VideoMetadataInput } from '@/persistence/user-data-repository';
 import { applyTvRestoreToRoom } from '@/modules/room/apply-tv-restore';
-import { applyClaimHost, canJoinWhenLocked } from '@/modules/room/participant-policy';
+import {
+    applyClaimHost,
+    canJoinWhenLocked,
+    canRejoinAsTv,
+} from '@/modules/room/participant-policy';
 import { assignHostOnJoin } from '@/modules/room/assign-host';
 import { upsertParticipant } from '@/modules/room/upsert-participant';
 import { publishToRoom } from '@/modules/room/room-broadcast';
@@ -617,6 +622,7 @@ export function createRoomService({
             creatorId: ws.id,
             isPlaying: false,
             currentTime: 0,
+            playbackRevision: 0,
             tiktokPhotoIndex: 0,
             tiktokPhotoMaxIndex: 0,
             locked: false,
@@ -652,18 +658,23 @@ export function createRoomService({
     ) {
         const isRejoin = options.isRejoin === true;
         const deviceId = resolveDeviceId(ws, options.deviceId);
-        const isTvClient = options.isTvClient === true;
+        const requestedIsTvClient = options.isTvClient === true;
+        let isTvClient = false;
 
         roomLogger.info(isRejoin ? 'Client rejoining room' : 'Client joining room', {
             clientId: ws.id,
             roomId,
             isRejoin,
             deviceId,
-            isTvClient,
+            isTvClient: requestedIsTvClient,
             isAgent: options.isAgent === true,
         });
 
         const room = await requireRoom(roomId, isRejoin);
+        // Only the original server-assigned TV participant can rejoin as TV.
+        // A fresh device joining an existing room is always a remote; browsers
+        // cannot prove physical TV hardware to the server.
+        isTvClient = canRejoinAsTv(room, deviceId);
 
         const expectedPassword = normalizeRoomPassword(room.password);
         let usedJoinToken = false;
@@ -1004,6 +1015,7 @@ export function createRoomService({
                     typeof room.playingNow?.duration === 'number'
                         ? Math.round(room.playingNow.duration * 1_000)
                         : null,
+                activePlaybackRevision: room.playbackRevision,
                 tvScoreCapability: state?.tvScoreCapability ?? null,
             })
         ) {
@@ -1011,7 +1023,9 @@ export function createRoomService({
         }
 
         // Re-read immediately before broadcasting so a concurrent next/playNow
-        // command is rejected instead of being forwarded as a stale score.
+        // command is rejected when it has already committed. The revision is
+        // included in the event as a second guard: clients discard any event
+        // that races with a playback commit after this read.
         const latestRoom = await requireRoom(roomId);
         if (
             !validateSingingScoreUpdate(message, {
@@ -1021,6 +1035,7 @@ export function createRoomService({
                     typeof latestRoom.playingNow?.duration === 'number'
                         ? Math.round(latestRoom.playingNow.duration * 1_000)
                         : null,
+                activePlaybackRevision: latestRoom.playbackRevision,
                 tvScoreCapability: state?.tvScoreCapability ?? null,
             })
         ) {
@@ -1155,6 +1170,7 @@ export function createRoomService({
             room.currentTime = 0;
             resetTikTokPhotoIndex(room);
             room.isPlaying = true;
+            bumpPlaybackRevision(room);
             lastPlaybackBroadcastByRoom.delete(roomId);
         });
 
@@ -1595,6 +1611,7 @@ export function createRoomService({
                 room.playingNow = { ...queueItem, priority: false };
                 room.isPlaying = true;
                 room.currentTime = 0;
+                bumpPlaybackRevision(room);
                 resetTikTokPhotoIndex(room);
                 lastPlaybackBroadcastByRoom.delete(roomId);
             } else {

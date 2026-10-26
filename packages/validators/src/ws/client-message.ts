@@ -36,6 +36,12 @@ const singingScoreDurationSchema = z
     .positive()
     .max(SINGING_SCORE_MAX_DURATION_MS)
     .refine(Number.isSafeInteger, 'score durations must be safe integers');
+const singingScoreRevisionSchema = z
+    .number()
+    .finite()
+    .int()
+    .nonnegative()
+    .refine(Number.isSafeInteger, 'playback revisions must be safe integers');
 const singingScoreSummarySchema = z
     .object({
         mode: z.enum(['reference', 'performance']),
@@ -197,6 +203,7 @@ const wsClientMessageShapeSchema = z.discriminatedUnion('type', [
     withBase({
         type: z.literal('publishSingingScore'),
         videoId: z.string().trim().min(1).max(128),
+        playbackRevision: singingScoreRevisionSchema,
         tvScoreCapability: z.string().trim().min(1).max(128),
         status: singingScoreStatusSchema,
         result: singingScoreSummarySchema.optional(),

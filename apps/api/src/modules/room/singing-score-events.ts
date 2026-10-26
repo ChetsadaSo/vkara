@@ -10,6 +10,7 @@ export type SingingScoreUpdateContext = {
     isTvConnection: boolean;
     activeVideoId: string | null;
     activeDurationMs: number | null;
+    activePlaybackRevision: number;
     tvScoreCapability: string | null;
 };
 
@@ -75,6 +76,7 @@ export function validateSingingScoreUpdate(
         !context.isTvConnection ||
         !context.tvScoreCapability ||
         message.tvScoreCapability !== context.tvScoreCapability ||
+        message.playbackRevision !== context.activePlaybackRevision ||
         message.videoId.length === 0
     ) {
         return false;
@@ -99,6 +101,7 @@ export function toSingingScoreUpdate(
 ): Extract<SingingScoreUpdate, { status: 'recording' | 'completed' | 'idle' | 'error' }> {
     return {
         videoId: message.videoId,
+        playbackRevision: message.playbackRevision,
         status: message.status,
         ...(message.result ? { result: message.result } : {}),
         ...(message.error ? { error: message.error } : {}),

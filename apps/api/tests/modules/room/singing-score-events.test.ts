@@ -7,6 +7,7 @@ import { validateSingingScoreUpdate } from '@/modules/room/singing-score-events'
 const base = {
     id: 'score-message-1',
     timestamp: 1,
+    playbackRevision: 0,
     tvScoreCapability: 'tv-capability',
 };
 
@@ -45,6 +46,7 @@ describe('validateSingingScoreUpdate', () => {
                 isTvConnection: true,
                 activeVideoId: 'video-123',
                 activeDurationMs: 180_000,
+                activePlaybackRevision: 0,
                 tvScoreCapability: 'tv-capability',
             }),
         ).toBe(true);
@@ -61,6 +63,7 @@ describe('validateSingingScoreUpdate', () => {
                     isTvConnection: true,
                     activeVideoId: 'video-123',
                     activeDurationMs: 180_000,
+                    activePlaybackRevision: 0,
                     tvScoreCapability: 'tv-capability',
                 },
             ),
@@ -75,6 +78,7 @@ describe('validateSingingScoreUpdate', () => {
                     isTvConnection: true,
                     activeVideoId: 'video-123',
                     activeDurationMs: 180_000,
+                    activePlaybackRevision: 0,
                     tvScoreCapability: 'tv-capability',
                 },
             ),
@@ -90,6 +94,7 @@ describe('validateSingingScoreUpdate', () => {
                     isTvConnection: true,
                     activeVideoId: 'video-123',
                     activeDurationMs: 180_000,
+                    activePlaybackRevision: 0,
                     tvScoreCapability: 'tv-capability',
                 },
             ),
@@ -102,6 +107,7 @@ describe('validateSingingScoreUpdate', () => {
                 isTvConnection: false,
                 activeVideoId: 'video-123',
                 activeDurationMs: 180_000,
+                activePlaybackRevision: 0,
                 tvScoreCapability: null,
             }),
         ).toBe(false);
@@ -110,6 +116,7 @@ describe('validateSingingScoreUpdate', () => {
                 isTvConnection: true,
                 activeVideoId: 'video-456',
                 activeDurationMs: 180_000,
+                activePlaybackRevision: 0,
                 tvScoreCapability: 'tv-capability',
             }),
         ).toBe(false);
@@ -118,6 +125,7 @@ describe('validateSingingScoreUpdate', () => {
                 isTvConnection: true,
                 activeVideoId: 'video-123',
                 activeDurationMs: 180_000,
+                activePlaybackRevision: 0,
                 tvScoreCapability: 'another-tv-capability',
             }),
         ).toBe(false);
@@ -131,6 +139,7 @@ describe('validateSingingScoreUpdate', () => {
                     isTvConnection: true,
                     activeVideoId: null,
                     activeDurationMs: null,
+                    activePlaybackRevision: 0,
                     tvScoreCapability: 'tv-capability',
                 },
             ),
@@ -147,9 +156,22 @@ describe('validateSingingScoreUpdate', () => {
                     isTvConnection: true,
                     activeVideoId: 'video-123',
                     activeDurationMs: 180_000,
+                    activePlaybackRevision: 0,
                     tvScoreCapability: 'tv-capability',
                 },
             ),
+        ).toBe(false);
+    });
+
+    it('rejects a score from an earlier playback session of the same video', () => {
+        expect(
+            validateSingingScoreUpdate(parseUpdate({ playbackRevision: 0 }), {
+                isTvConnection: true,
+                activeVideoId: 'video-123',
+                activeDurationMs: 180_000,
+                activePlaybackRevision: 1,
+                tvScoreCapability: 'tv-capability',
+            }),
         ).toBe(false);
     });
 });

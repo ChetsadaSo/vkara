@@ -58,6 +58,8 @@ export interface Room {
     creatorId: string;
     isPlaying: boolean;
     currentTime: number;
+    /** Monotonic playback session revision; changes on track changes and replay. */
+    playbackRevision: number;
     /** TikTok photo-post carousel index (synced across clients). */
     tiktokPhotoIndex: number;
     /** Highest image index reported by the TV embed for the current photo post. */
@@ -95,6 +97,7 @@ export type SingingScoreUpdateError = 'microphone_denied' | 'microphone_unsuppor
 
 export type SingingScoreUpdate = {
     videoId: string;
+    playbackRevision: number;
     status: SingingScoreUpdateStatus;
     result?: SingingScoreSummary;
     error?: SingingScoreUpdateError;

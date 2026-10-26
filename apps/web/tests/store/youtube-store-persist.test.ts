@@ -44,6 +44,7 @@ describe('youtubeStore persist partialize', () => {
                 playingNow: null,
                 isPlaying: true,
                 currentTime: 123,
+                playbackRevision: 0,
                 lastActivity: Date.now(),
                 creatorId: 'c1',
                 locked: false,

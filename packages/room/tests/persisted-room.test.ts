@@ -29,6 +29,7 @@ describe('normalizePersistedRoom', () => {
             captionsLanguage: DEFAULT_CAPTION_LANGUAGE,
             captionTracks: [],
             captionTracksVideoId: null,
+            playbackRevision: 0,
             isPlaying: false,
             currentTime: 0,
             tiktokPhotoIndex: 0,

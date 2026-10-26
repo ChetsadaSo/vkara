@@ -113,4 +113,14 @@ describe('playVideoNowInRoom', () => {
             expect.objectContaining({ type: 'roomUpdate' }),
         );
     });
+
+    it('creates a new playback session when replaying the same video', async () => {
+        roomState.current.playingNow = video('now');
+        roomState.current.playbackRevision = 4;
+
+        await playVideoNowInRoom('4821', video('now'));
+
+        expect(roomState.current.playbackRevision).toBe(5);
+        expect(publishToRoom).toHaveBeenCalledWith('4821', { type: 'replay' });
+    });
 });

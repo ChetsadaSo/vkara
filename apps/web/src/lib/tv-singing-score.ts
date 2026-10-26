@@ -67,15 +67,27 @@ export function toSingingScoreSummary(result: SingingScore): SingingScoreSummary
 export function shouldDiscardTvSingingScoreSession(
     previousVideoId: string | null,
     nextVideoId: string | null,
+    previousPlaybackRevision: number | null = null,
+    nextPlaybackRevision: number | null = null,
 ): boolean {
-    return Boolean(previousVideoId && previousVideoId !== nextVideoId);
+    return Boolean(
+        previousVideoId &&
+            (previousVideoId !== nextVideoId ||
+                (previousPlaybackRevision !== null &&
+                    nextPlaybackRevision !== null &&
+                    previousPlaybackRevision !== nextPlaybackRevision)),
+    );
 }
 
 export function shouldAcceptSingingScoreUpdate(
     update: SingingScoreUpdate,
     activeVideoId: string | null,
+    activePlaybackRevision: number | null = null,
 ): boolean {
     if (!update.videoId) return false;
+    if (activePlaybackRevision !== null && update.playbackRevision !== activePlaybackRevision) {
+        return false;
+    }
     if (update.status === 'idle' && activeVideoId === null) return true;
     return Boolean(activeVideoId && update.videoId === activeVideoId);
 }

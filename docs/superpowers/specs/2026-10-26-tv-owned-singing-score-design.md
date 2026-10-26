@@ -58,6 +58,7 @@
 {
   type: 'publishSingingScore',
   videoId: string,
+  playbackRevision: number,
   tvScoreCapability: string,
   status: 'recording' | 'completed' | 'idle' | 'error',
   result?: SingingScoreSummary,
@@ -90,6 +91,7 @@ Server validation:
 - ต้องมาจาก participant/connection ที่ `isTvConnection === true`
 - ต้องมี `tvScoreCapability` ตรงกับ capability ที่ server ออกให้ connection นั้น
 - `videoId` ต้องตรงกับ `room.playingNow.id` ยกเว้น `idle` ที่ส่งตอนกำลังล้าง state
+- `playbackRevision` ต้องตรงกับ session ของการเล่นปัจจุบัน เพื่อกัน replay/late event ของเพลงเดิม
 - reject payload ที่มีค่า NaN, Infinity, เกิน bounds หรือ result ไม่สอดคล้องกับ mode
 - ไม่ persist event และไม่ให้ event เปลี่ยน room playback state
 

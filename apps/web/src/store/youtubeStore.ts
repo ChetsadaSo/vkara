@@ -139,6 +139,7 @@ export const useYouTubeStore = create(
                 set((state) => {
                     const normalizedRoom = room ? normalizePersistedRoom(room) : null;
                     const activeVideoId = normalizedRoom?.playingNow?.id ?? null;
+                    const activePlaybackRevision = normalizedRoom?.playbackRevision ?? null;
                     const sameRoom = Boolean(
                         normalizedRoom && state.room && normalizedRoom.id === state.room.id,
                     );
@@ -154,6 +155,7 @@ export const useYouTubeStore = create(
                             shouldAcceptSingingScoreUpdate(
                                 state.singingScoreUpdate,
                                 activeVideoId,
+                                activePlaybackRevision,
                             )
                                 ? state.singingScoreUpdate
                                 : null,
@@ -288,6 +290,7 @@ export const useYouTubeStore = create(
                             }
                             const prevPlayingId = state.room?.playingNow?.id ?? null;
                             const nextPlayingId = updatedRoom?.playingNow?.id ?? null;
+                            const nextPlaybackRevision = updatedRoom?.playbackRevision ?? null;
                             const prevPlaying = state.room?.isPlaying;
                             const nextPlaying = updatedRoom?.isPlaying;
                             if (prevPlayingId !== nextPlayingId) {
@@ -314,6 +317,7 @@ export const useYouTubeStore = create(
                                     shouldAcceptSingingScoreUpdate(
                                         state.singingScoreUpdate,
                                         nextPlayingId,
+                                        nextPlaybackRevision,
                                     )
                                         ? state.singingScoreUpdate
                                         : null,
@@ -323,7 +327,14 @@ export const useYouTubeStore = create(
                     case 'singingScoreUpdated':
                         set((state) => {
                             const activeVideoId = state.room?.playingNow?.id ?? null;
-                            if (!shouldAcceptSingingScoreUpdate(message, activeVideoId)) {
+                            const activePlaybackRevision = state.room?.playbackRevision ?? null;
+                            if (
+                                !shouldAcceptSingingScoreUpdate(
+                                    message,
+                                    activeVideoId,
+                                    activePlaybackRevision,
+                                )
+                            ) {
                                 return state;
                             }
                             if (message.status === 'idle') {
@@ -331,6 +342,7 @@ export const useYouTubeStore = create(
                             }
                             const update: SingingScoreUpdate = {
                                 videoId: message.videoId,
+                                playbackRevision: message.playbackRevision,
                                 status: message.status,
                                 ...(message.result ? { result: message.result } : {}),
                                 ...(message.error ? { error: message.error } : {}),

@@ -14,6 +14,7 @@ import { fetchSingingReference } from '@/services/singing-score-api';
 import { useYouTubeStore } from '@/store/youtubeStore';
 import {
     canStartTvSingingScore,
+    shouldDiscardTvSingingScoreSession,
     toSingingScoreSummary,
 } from '@/lib/tv-singing-score';
 import {
@@ -65,6 +66,7 @@ export function TvSingingScorePanel({
     const tvScoreCapability = useYouTubeStore((state) => state.tvScoreCapability);
     const playingVideo = room?.playingNow ?? null;
     const playingId = playingVideo?.id ?? null;
+    const playbackRevision = room?.playbackRevision ?? null;
     const playingDurationMs = Math.max(0, (playingVideo?.duration ?? 0) * 1_000);
     const currentTimeMs = Math.max(0, (room?.currentTime ?? 0) * 1_000);
     const isPlaying = Boolean(room?.isPlaying && playingId);
@@ -73,6 +75,7 @@ export function TvSingingScorePanel({
     const [latencyMs, setLatencyMs] = useState(0);
     const timelineStartRef = useRef(currentTimeMs);
     const previousPlayingIdRef = useRef(playingId);
+    const previousPlaybackRevisionRef = useRef(playbackRevision);
     const publishedRecordingVideoIdRef = useRef<string | null>(null);
     const hasReference = referenceStatus === 'supported' && Boolean(reference);
     const performanceFallbackAvailable = Boolean(
@@ -81,7 +84,10 @@ export function TvSingingScorePanel({
         (referenceStatus === 'unsupported' || referenceStatus === 'error'),
     );
     const scoringMode: SingingScoreMode = hasReference ? 'reference' : 'performance';
-    const { ensureConnectedAndSend: sendWithContext } = useWebSocket();
+    const {
+        connectionStatus,
+        ensureConnectedAndSend: sendWithContext,
+    } = useWebSocket();
 
     const publishUpdate = useCallback(
         (
@@ -89,19 +95,20 @@ export function TvSingingScorePanel({
             result?: SingingScore,
             error?: 'microphone_denied' | 'microphone_unsupported',
         ) => {
-            if (!playingId || !tvScoreCapability) return;
+            if (!playingId || playbackRevision === null || !tvScoreCapability) return;
             const summary = result ? toSingingScoreSummary(result) : null;
             if (result && !summary) return;
             sendWithContext({
                 type: 'publishSingingScore',
                 videoId: playingId,
+                playbackRevision,
                 tvScoreCapability,
                 status,
                 ...(summary ? { result: summary } : {}),
                 ...(error ? { error } : {}),
             });
         },
-        [playingId, sendWithContext, tvScoreCapability],
+        [playbackRevision, playingId, sendWithContext, tvScoreCapability],
     );
 
     const handleResult = useCallback(
@@ -157,7 +164,14 @@ export function TvSingingScorePanel({
     }, [featureEnabled, playingId]);
 
     useEffect(() => {
-        if (previousPlayingIdRef.current && previousPlayingIdRef.current !== playingId) {
+        if (
+            shouldDiscardTvSingingScoreSession(
+                previousPlayingIdRef.current,
+                playingId,
+                previousPlaybackRevisionRef.current,
+                playbackRevision,
+            )
+        ) {
             // The scoring hook updates its refs before this effect runs. Stopping
             // here could therefore score the old microphone samples with the new
             // video's metadata. A track change discards the session instead.
@@ -166,7 +180,8 @@ export function TvSingingScorePanel({
             timelineStartRef.current = currentTimeMs;
         }
         previousPlayingIdRef.current = playingId;
-    }, [currentTimeMs, playingId, resetSinging]);
+        previousPlaybackRevisionRef.current = playbackRevision;
+    }, [currentTimeMs, playbackRevision, playingId, resetSinging]);
 
     useEffect(() => {
         if (!isPlaying && (score.status === 'starting' || score.status === 'recording')) {
@@ -203,7 +218,7 @@ export function TvSingingScorePanel({
         playingVideoId: playingId,
         durationMs: playingDurationMs,
         status: score.status,
-    });
+    }) && connectionStatus === 'OPEN' && Boolean(tvScoreCapability && playbackRevision !== null);
     const hookError = errorLabel(score.error, t);
     const showScoringControls = hasReference || performanceFallbackAvailable;
     const cycleLatency = () => {

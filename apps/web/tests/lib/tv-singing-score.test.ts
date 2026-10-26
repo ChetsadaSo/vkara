@@ -73,22 +73,30 @@ describe('TV singing score helpers', () => {
     it('marks an active score session for discard when the song changes', () => {
         expect(shouldDiscardTvSingingScoreSession('video-123', 'video-456')).toBe(true);
         expect(shouldDiscardTvSingingScoreSession('video-123', 'video-123')).toBe(false);
+        expect(shouldDiscardTvSingingScoreSession('video-123', 'video-123', 0, 1)).toBe(true);
         expect(shouldDiscardTvSingingScoreSession(null, 'video-456')).toBe(false);
     });
 
     it('accepts only score events for the active video', () => {
         const current: SingingScoreUpdate = {
             videoId: 'video-123',
+            playbackRevision: 0,
             status: 'completed',
             result: toSingingScoreSummary(score)!,
         };
         expect(shouldAcceptSingingScoreUpdate(current, 'video-123')).toBe(true);
         expect(shouldAcceptSingingScoreUpdate(current, 'video-456')).toBe(false);
         expect(shouldAcceptSingingScoreUpdate(current, null)).toBe(false);
+        expect(shouldAcceptSingingScoreUpdate(current, 'video-123', 1)).toBe(false);
+        expect(shouldAcceptSingingScoreUpdate(current, 'video-123', 0)).toBe(true);
     });
 
     it('allows an idle update to clear score state after the room has no song', () => {
-        const idle: SingingScoreUpdate = { videoId: 'video-123', status: 'idle' };
+        const idle: SingingScoreUpdate = {
+            videoId: 'video-123',
+            playbackRevision: 0,
+            status: 'idle',
+        };
         expect(shouldAcceptSingingScoreUpdate(idle, null)).toBe(true);
         expect(shouldAcceptSingingScoreUpdate(idle, 'video-456')).toBe(false);
     });

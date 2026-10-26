@@ -19,6 +19,7 @@ const result = {
 function roomWithVideo(videoId: string) {
     return createTestPersistedRoom({
         playingNow: { id: videoId, duration: 180 } as never,
+        playbackRevision: 0,
         isPlaying: true,
     });
 }
@@ -69,19 +70,19 @@ describe('youtubeStore singing score state', () => {
     it('accepts a score event only when it matches the active video', () => {
         useYouTubeStore.setState({ room: roomWithVideo('video-123') });
 
-        sendScoreUpdate({ videoId: 'video-123', status: 'completed', result });
+        sendScoreUpdate({ videoId: 'video-123', playbackRevision: 0, status: 'completed', result });
         expect(useYouTubeStore.getState().singingScoreUpdate).toMatchObject({
             videoId: 'video-123',
             status: 'completed',
         });
 
-        sendScoreUpdate({ videoId: 'video-456', status: 'completed', result });
+        sendScoreUpdate({ videoId: 'video-456', playbackRevision: 0, status: 'completed', result });
         expect(useYouTubeStore.getState().singingScoreUpdate?.videoId).toBe('video-123');
     });
 
     it('clears a result when room playback advances to another video', () => {
         useYouTubeStore.setState({ room: roomWithVideo('video-123') });
-        sendScoreUpdate({ videoId: 'video-123', status: 'completed', result });
+        sendScoreUpdate({ videoId: 'video-123', playbackRevision: 0, status: 'completed', result });
 
         useYouTubeStore.getState().handleServerMessage(
             {
@@ -96,7 +97,7 @@ describe('youtubeStore singing score state', () => {
 
     it('clears a recording event when the active song is paused', () => {
         useYouTubeStore.setState({ room: roomWithVideo('video-123') });
-        sendScoreUpdate({ videoId: 'video-123', status: 'recording' });
+        sendScoreUpdate({ videoId: 'video-123', playbackRevision: 0, status: 'recording' });
 
         useYouTubeStore.getState().handleServerMessage(
             {
@@ -109,10 +110,30 @@ describe('youtubeStore singing score state', () => {
         expect(useYouTubeStore.getState().singingScoreUpdate).toBeNull();
     });
 
+    it('clears a result when the same video starts a new playback session', () => {
+        useYouTubeStore.setState({ room: roomWithVideo('video-123') });
+        sendScoreUpdate({ videoId: 'video-123', playbackRevision: 0, status: 'completed', result });
+
+        useYouTubeStore.getState().handleServerMessage(
+            {
+                type: 'roomUpdate',
+                room: { ...roomWithVideo('video-123'), playbackRevision: 1 },
+            },
+            undefined as never,
+        );
+
+        expect(useYouTubeStore.getState().singingScoreUpdate).toBeNull();
+    });
+
     it('does not persist ephemeral score state', () => {
         useYouTubeStore.setState({
             room: roomWithVideo('video-123'),
-            singingScoreUpdate: { videoId: 'video-123', status: 'completed', result },
+            singingScoreUpdate: {
+                videoId: 'video-123',
+                playbackRevision: 0,
+                status: 'completed',
+                result,
+            },
             tvScoreCapability: 'tv-capability',
         });
 

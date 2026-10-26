@@ -5,6 +5,7 @@ import {
     ErrorCode,
     orderQueueForPlayback,
     RoomError,
+    bumpPlaybackRevision,
     type Room,
 } from '@vkara/room';
 
@@ -67,6 +68,7 @@ export async function addVideoToRoom(
                 room.playingNow = queueItem;
                 room.isPlaying = true;
                 room.currentTime = 0;
+                bumpPlaybackRevision(room);
                 resetTikTokPhotoIndex(room);
                 markCaptionTracksPending(room, video.id);
                 lastPlaybackBroadcastByRoom.delete(roomId);
@@ -99,6 +101,7 @@ export async function playVideoNowInRoom(
             restartedSameVideo = true;
             room.isPlaying = true;
             room.currentTime = 0;
+            bumpPlaybackRevision(room);
             resetTikTokPhotoIndex(room);
             lastPlaybackBroadcastByRoom.delete(roomId);
             return;
@@ -120,6 +123,7 @@ export async function playVideoNowInRoom(
         room.playingNow = queueItem;
         room.isPlaying = true;
         room.currentTime = 0;
+        bumpPlaybackRevision(room);
         resetTikTokPhotoIndex(room);
         markCaptionTracksPending(room, video.id);
         lastPlaybackBroadcastByRoom.delete(roomId);
@@ -182,6 +186,8 @@ export async function nextVideoInRoom(
                 resetTikTokPhotoIndex(room);
                 markCaptionTracksPending(room, null);
             }
+
+            bumpPlaybackRevision(room);
 
             lastPlaybackBroadcastByRoom.delete(roomId);
         });

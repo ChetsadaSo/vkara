@@ -5,6 +5,7 @@ import { wsClientMessageSchema } from '../src/ws/client-message';
 const base = {
     id: 'score-message-1',
     timestamp: 1,
+    playbackRevision: 0,
     tvScoreCapability: 'tv-capability',
 };
 

@@ -108,7 +108,9 @@ The API issues a short-lived capability to the TV WebSocket session after the
 room join; score messages must carry that capability and the server-side
 participant role. A browser cannot cryptographically prove that it is a
 physical television, so this is a session/role boundary rather than hardware
-attestation.
+attestation. A new device joining an existing room is treated as a remote;
+the TV score session is the room creator or a previously assigned TV
+participant.
 
 The latency value is local to that browser tab. It is subtracted from the local
 sample timeline before scoring and is not stored in Redis, sent through
@@ -152,7 +154,7 @@ deployment:
 
 | Check | Result |
 | --- | --- |
-| `bun run test` | Pass; 162 files / 857 tests |
+| `bun run test` | Pass; 162 files / 862 tests |
 | `bun run typecheck` | Pass; API + web |
 | `bun run lint` | Pass; 14 tasks |
 | `bun run build` | Pass; API + web, 14 static pages, TV verification OK |

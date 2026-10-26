@@ -14,6 +14,7 @@ export function createTestPersistedRoom(overrides: Partial<PersistedRoom> = {}):
         captionsLanguage: 'vi',
         captionTracks: [],
         captionTracksVideoId: null,
+        playbackRevision: 0,
         playingNow: null,
         lastActivity: 0,
         creatorId: 'c1',
