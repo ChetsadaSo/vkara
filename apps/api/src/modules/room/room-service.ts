@@ -26,6 +26,10 @@ import { applyClaimHost, canJoinWhenLocked } from '@/modules/room/participant-po
 import { assignHostOnJoin } from '@/modules/room/assign-host';
 import { upsertParticipant } from '@/modules/room/upsert-participant';
 import { publishToRoom } from '@/modules/room/room-broadcast';
+import {
+    toSingingScoreUpdate,
+    validateSingingScoreUpdate,
+} from '@/modules/room/singing-score-events';
 import { addVideoToRoom, nextVideoInRoom, playVideoNowInRoom } from '@/modules/room/room-commands';
 import {
     applyQueueItemMove,
@@ -973,6 +977,27 @@ export function createRoomService({
         broadcastRoomState(roomId, room);
     }
 
+    async function publishSingingScore(
+        ws: ElysiaWS,
+        message: Extract<ClientMessage, { type: 'publishSingingScore' }>,
+    ): Promise<void> {
+        const roomId = await validateClientInRoom(ws);
+        const room = await requireRoom(roomId);
+        const state = getWsDeviceState(ws);
+        if (
+            !validateSingingScoreUpdate(message, {
+                isTvConnection: state?.isTvConnection === true,
+                activeVideoId: room.playingNow?.id ?? null,
+            })
+        ) {
+            throw new RoomError(ErrorCode.INVALID_MESSAGE, 'Invalid TV singing score update');
+        }
+        publishToRoom(roomId, {
+            type: 'singingScoreUpdated',
+            ...toSingingScoreUpdate(message),
+        });
+    }
+
     async function leaveRoom(ws: ElysiaWS) {
         await leaveCurrentRoom(ws, { removeParticipant: true });
         sendToClient(ws, { type: 'leftRoom' });
@@ -1745,6 +1770,9 @@ export function createRoomService({
                 });
                 break;
             }
+            case 'publishSingingScore':
+                await publishSingingScore(ws, message);
+                break;
             case 'addVideo':
                 if (!message.video) {
                     throw new RoomError(ErrorCode.INVALID_MESSAGE, 'Missing video data');

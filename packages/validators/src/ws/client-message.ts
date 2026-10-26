@@ -19,6 +19,24 @@ const captionTrackSchema = z.object({
 
 export const queueModeSchema = z.enum(['fifo', 'fair']);
 
+const singingScorePercentSchema = z.number().finite().min(0).max(100);
+const singingScoreCountSchema = z.number().finite().int().nonnegative();
+const singingScoreDurationSchema = z.number().finite().int().positive();
+const singingScoreSummarySchema = z
+    .object({
+        mode: z.enum(['reference', 'performance']),
+        overall: singingScorePercentSchema,
+        pitchAccuracy: singingScorePercentSchema,
+        timingAccuracy: singingScorePercentSchema,
+        matchedNotes: singingScoreCountSchema,
+        totalNotes: singingScoreCountSchema,
+        durationMs: singingScoreDurationSchema,
+        coveredDurationMs: z.number().finite().int().nonnegative(),
+    })
+    .strict();
+const singingScoreStatusSchema = z.enum(['recording', 'completed', 'idle', 'error']);
+const singingScoreErrorSchema = z.enum(['microphone_denied', 'microphone_unsupported']);
+
 const queueReferenceString = z.string().trim().min(1).max(128).optional();
 const queueItemIdsSchema = z
     .array(z.string().trim().min(1).max(128))
@@ -157,6 +175,13 @@ const wsClientMessageShapeSchema = z.discriminatedUnion('type', [
     withBase({ type: z.literal('clearQueue') }),
     withBase({ type: z.literal('clearHistory') }),
     withBase({
+        type: z.literal('publishSingingScore'),
+        videoId: z.string().trim().min(1).max(128),
+        status: singingScoreStatusSchema,
+        result: singingScoreSummarySchema.optional(),
+        error: singingScoreErrorSchema.optional(),
+    }).strict(),
+    withBase({
         type: z.literal('addVideoAndMoveToTop'),
         video: youtubeVideoSchema,
         singerName: displayNameSchema.optional(),
@@ -190,6 +215,57 @@ export const wsClientMessageSchema = wsClientMessageShapeSchema.superRefine(
                 message: 'queueItemId or videoId is required',
                 path: ['queueItemId'],
             });
+        }
+
+        if (message.type === 'publishSingingScore') {
+            if (message.status === 'completed' && !message.result) {
+                context.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message: 'completed score result is required',
+                    path: ['result'],
+                });
+            }
+            if (message.status !== 'completed' && message.result) {
+                context.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message: 'score result is only valid when completed',
+                    path: ['result'],
+                });
+            }
+            if (message.status === 'error' && !message.error) {
+                context.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message: 'score error is required',
+                    path: ['error'],
+                });
+            }
+            if (message.status !== 'error' && message.error) {
+                context.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message: 'score error is only valid when status is error',
+                    path: ['error'],
+                });
+            }
+            if (
+                message.result &&
+                message.result.coveredDurationMs > message.result.durationMs
+            ) {
+                context.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message: 'covered duration cannot exceed song duration',
+                    path: ['result', 'coveredDurationMs'],
+                });
+            }
+            if (
+                message.result?.mode === 'performance' &&
+                (message.result.matchedNotes !== 0 || message.result.totalNotes !== 0)
+            ) {
+                context.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message: 'performance score cannot contain matched notes',
+                    path: ['result', 'matchedNotes'],
+                });
+            }
         }
     },
 );

@@ -79,6 +79,27 @@ type DistributiveOmit<T, K extends keyof T> = T extends unknown ? Omit<T, K> : n
 /** Client payload before `id` / `timestamp` are attached (see `websocketStore.sendMessage`). */
 export type RawClientMessage = DistributiveOmit<ClientMessage, 'id' | 'timestamp'>;
 
+export type SingingScoreSummary = {
+    mode: 'reference' | 'performance';
+    overall: number;
+    pitchAccuracy: number;
+    timingAccuracy: number;
+    matchedNotes: number;
+    totalNotes: number;
+    durationMs: number;
+    coveredDurationMs: number;
+};
+
+export type SingingScoreUpdateStatus = 'recording' | 'completed' | 'idle' | 'error';
+export type SingingScoreUpdateError = 'microphone_denied' | 'microphone_unsupported';
+
+export type SingingScoreUpdate = {
+    videoId: string;
+    status: SingingScoreUpdateStatus;
+    result?: SingingScoreSummary;
+    error?: SingingScoreUpdateError;
+};
+
 export type ServerMessage =
     | { type: 'pong' }
     | { type: 'ack'; messageId: string }
@@ -99,6 +120,7 @@ export type ServerMessage =
     | { type: 'pause' }
     | { type: 'volumeChanged'; volume: number }
     | { type: 'currentTimeChanged'; currentTime: number; videoId: string | null }
+    | ({ type: 'singingScoreUpdated' } & SingingScoreUpdate)
     | {
           type: 'tiktokPhotoIndexChanged';
           index: number;
