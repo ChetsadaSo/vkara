@@ -20,8 +20,10 @@ const performanceResult = {
     coveredDurationMs: 120_000,
 };
 
-function parseUpdate(overrides: Record<string, unknown> = {}) {
-    return wsClientMessageSchema.parse({
+function parseUpdate(
+    overrides: Record<string, unknown> = {},
+): Extract<ClientMessage, { type: 'publishSingingScore' }> {
+    const parsed = wsClientMessageSchema.parse({
         ...base,
         type: 'publishSingingScore',
         videoId: 'video-123',
@@ -29,6 +31,10 @@ function parseUpdate(overrides: Record<string, unknown> = {}) {
         result: performanceResult,
         ...overrides,
     });
+    if (parsed.type !== 'publishSingingScore') {
+        throw new Error('Expected publishSingingScore message');
+    }
+    return parsed;
 }
 
 describe('validateSingingScoreUpdate', () => {
