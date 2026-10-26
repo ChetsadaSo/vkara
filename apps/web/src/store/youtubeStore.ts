@@ -8,6 +8,7 @@ import {
     isRedundantPlaybackTimeStoreUpdate,
     type Room,
     type ServerMessage,
+    type SingingScoreUpdate,
 } from '@vkara/room';
 import { createMigratingPersistStorage } from '@/lib/persisted-storage';
 import { useCuratedStore } from '@/store/curatedStore';
@@ -33,6 +34,7 @@ import { shouldApplyRemoteVolumeChange } from '@/lib/remote-gesture-sync';
 import { useRoomSettingsStore } from '@/store/roomSettingsStore';
 import { useRoomRejoinSecretStore } from '@/store/roomRejoinSecretStore';
 import { clearStaleRoomSession } from '@/lib/room-session-lifecycle';
+import { shouldAcceptSingingScoreUpdate } from '@/lib/tv-singing-score';
 
 export type TvLobbyBanner = {
     title: string;
@@ -77,6 +79,8 @@ interface YouTubeState {
     tvSuppressAutoCreate: boolean;
     /** Non-toast join error banner shown on the TV lobby. */
     tvLobbyBanner: TvLobbyBanner | null;
+    /** Latest ephemeral score event for the active song; never persisted. */
+    singingScoreUpdate: SingingScoreUpdate | null;
 
     setWsId: (wsId: string | null) => void;
     setPlayer: (player: YT.Player | null) => void;
@@ -89,6 +93,7 @@ interface YouTubeState {
     enableAutoLayoutMode: () => void;
     applyAutoLayoutMode: (suggested: YouTubeStoreLayoutMode) => void;
     enterTvLobby: () => void;
+    clearSingingScoreUpdate: () => void;
 
     addVideo: (video: YouTubeVideo) => void;
     removeVideo: (videoId: string) => void;
@@ -116,6 +121,7 @@ export const useYouTubeStore = create(
             layoutModeSource: 'auto',
             tvSuppressAutoCreate: false,
             tvLobbyBanner: null,
+            singingScoreUpdate: null,
 
             setWsId: (wsId) => set({ wsId }),
             setPlayer: (player) => set({ player }),
@@ -127,9 +133,22 @@ export const useYouTubeStore = create(
                 curated.closeCuratedPreview({ restoreReturnTo: false });
             },
             setRoom: (room) =>
-                set({
-                    room: room ? normalizePersistedRoom(room) : null,
-                    ...(room ? {} : { player: null }),
+                set((state) => {
+                    const normalizedRoom = room ? normalizePersistedRoom(room) : null;
+                    const activeVideoId = normalizedRoom?.playingNow?.id ?? null;
+                    return {
+                        room: normalizedRoom,
+                        ...(room ? {} : { player: null }),
+                        singingScoreUpdate:
+                            normalizedRoom &&
+                            state.singingScoreUpdate &&
+                            shouldAcceptSingingScoreUpdate(
+                                state.singingScoreUpdate,
+                                activeVideoId,
+                            )
+                                ? state.singingScoreUpdate
+                                : null,
+                    };
                 }),
             setIsLoading: (isLoading) => set({ isLoading }),
             setError: (error) => set({ error }),
@@ -150,7 +169,10 @@ export const useYouTubeStore = create(
                     }
                     return { layoutMode: suggested };
                 }),
-            enterTvLobby: () => set({ room: null, player: null, tvSuppressAutoCreate: true }),
+            enterTvLobby: () =>
+                set({ room: null, player: null, tvSuppressAutoCreate: true, singingScoreUpdate: null }),
+
+            clearSingingScoreUpdate: () => set({ singingScoreUpdate: null }),
 
             addVideo: (video) =>
                 set((state) => ({
@@ -186,11 +208,12 @@ export const useYouTubeStore = create(
                                   : state.room.historyQueue,
                           }
                         : null,
+                    singingScoreUpdate: null,
                 })),
 
             nextVideo: () =>
                 set((state) => {
-                    if (!state.room) return { room: null };
+                    if (!state.room) return { room: null, singingScoreUpdate: null };
                     const nextVideo = state.room.videoQueue[0];
                     return {
                         room: {
@@ -203,6 +226,7 @@ export const useYouTubeStore = create(
                                 ? [state.room.playingNow, ...state.room.historyQueue]
                                 : state.room.historyQueue,
                         },
+                        singingScoreUpdate: null,
                     };
                 }),
 
@@ -234,6 +258,7 @@ export const useYouTubeStore = create(
                                 room: joinedRoom,
                                 wsId: message.yourId,
                                 volume: roomVolume,
+                                singingScoreUpdate: null,
                             };
                         });
                         break;
@@ -264,7 +289,35 @@ export const useYouTubeStore = create(
                                 });
                             }
                             confirmPendingQueueAdd(state.room, updatedRoom);
-                            return { room: updatedRoom };
+                            return {
+                                room: updatedRoom,
+                                singingScoreUpdate:
+                                    state.singingScoreUpdate &&
+                                    shouldAcceptSingingScoreUpdate(
+                                        state.singingScoreUpdate,
+                                        nextPlayingId,
+                                    )
+                                        ? state.singingScoreUpdate
+                                        : null,
+                            };
+                        });
+                        break;
+                    case 'singingScoreUpdated':
+                        set((state) => {
+                            const activeVideoId = state.room?.playingNow?.id ?? null;
+                            if (!shouldAcceptSingingScoreUpdate(message, activeVideoId)) {
+                                return state;
+                            }
+                            if (message.status === 'idle') {
+                                return { ...state, singingScoreUpdate: null };
+                            }
+                            const update: SingingScoreUpdate = {
+                                videoId: message.videoId,
+                                status: message.status,
+                                ...(message.result ? { result: message.result } : {}),
+                                ...(message.error ? { error: message.error } : {}),
+                            };
+                            return { ...state, singingScoreUpdate: update };
                         });
                         break;
                     case 'leftRoom':
@@ -275,6 +328,7 @@ export const useYouTubeStore = create(
                             return {
                                 room: null,
                                 player: null,
+                                singingScoreUpdate: null,
                                 tvSuppressAutoCreate:
                                     state.tvSuppressAutoCreate || Boolean(options?.isTvLayout),
                             };
@@ -288,6 +342,7 @@ export const useYouTubeStore = create(
                             return {
                                 room: null,
                                 player: null,
+                                singingScoreUpdate: null,
                                 tvSuppressAutoCreate:
                                     state.tvSuppressAutoCreate || Boolean(options?.isTvLayout),
                             };
@@ -309,6 +364,7 @@ export const useYouTubeStore = create(
                             return {
                                 room: null,
                                 player: null,
+                                singingScoreUpdate: null,
                                 tvSuppressAutoCreate:
                                     state.tvSuppressAutoCreate || Boolean(options?.isTvLayout),
                             };

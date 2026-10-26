@@ -34,6 +34,7 @@ import { getOrCreateDeviceId } from '@/lib/device-id';
 import { TvFocusable } from './tv-focusable';
 import { TvSpatialOverlayShell } from './tv-spatial-overlay-shell';
 import { TvParticipantsPanel } from './tv-participants-panel';
+import { TvSingingScorePanel } from './tv-singing-score-panel';
 
 type TvSettingsPanelProps = {
     onCloseAction: () => void;
@@ -439,6 +440,8 @@ export function TvSettingsPanel({ onCloseAction }: TvSettingsPanelProps) {
                         scrollContainerRef={scrollRef}
                         peekScrollUpOnUp={!(roomLocked || isHost)}
                     />
+
+                    <TvSingingScorePanel {...scrollProps} />
 
                     <SettingsDropdown
                         {...scrollProps}

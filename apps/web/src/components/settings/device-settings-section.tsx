@@ -8,7 +8,6 @@ import { VoiceSearchSettingsRow } from '@/components/settings/voice-search-setti
 import { LibrarySettingsRow } from '@/components/settings/library-settings-row';
 import { LayoutModePicker } from '@/components/layout-mode-picker';
 import { VocalSeparationPanel } from '@/components/settings/vocal-separation-panel';
-import { SingingScorePanel } from '@/components/settings/singing-score-panel';
 import { useScopedI18n } from '@/locales/client';
 
 export function DeviceSettingsSection() {
@@ -31,7 +30,6 @@ export function DeviceSettingsSection() {
                     <SearchHistorySettingsRow />
                     <LibrarySettingsRow />
                     <VocalSeparationPanel />
-                    <SingingScorePanel />
                     <AppearanceSettingsInline />
                 </SettingsGroup>
             </SettingsSection>

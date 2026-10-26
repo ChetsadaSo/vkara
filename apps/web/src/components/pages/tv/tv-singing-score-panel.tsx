@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { parseEnvFlagValue } from '@vkara/env';
 import type { ReferenceMelody, SingingScore, SingingScoreMode } from '@vkara/singing-score';
 
-import { useSingingScore, type SingingScoreStatus } from '@/hooks/use-singing-score';
+import { useSingingScore } from '@/hooks/use-singing-score';
 import { useWebSocket } from '@/providers/websocket-provider';
 import { useScopedI18n } from '@/locales/client';
 import { env } from '@/env';

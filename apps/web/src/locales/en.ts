@@ -411,24 +411,24 @@ export default {
 
     'singingScore.title': 'Singing score',
     'singingScore.description':
-        'Use your microphone locally to measure vocal stability and coverage, or compare against an approved melody reference when available.',
-    'singingScore.noRoom': 'Join a room and start a song to use singing score.',
+        'The TV uses its microphone to measure vocal stability and coverage, or compare against an approved melody reference when available.',
+    'singingScore.noRoom': 'Join a room and start a song on the TV to use singing score.',
     'singingScore.loadingReference': 'Checking for a melody reference…',
     'singingScore.unsupportedTitle': 'Score unavailable for this song',
     'singingScore.unsupportedDescription':
         'This song has no rights-confirmed reference melody. Playback and karaoke still work normally.',
     'singingScore.supportedHint':
-        'Microphone audio stays on this device and is not recorded or uploaded.',
+        'TV microphone audio stays on the TV and is not recorded or uploaded.',
     'singingScore.performanceTitle': 'Basic performance score is available',
     'singingScore.performanceDescription':
         'This song has no reference melody. The score measures vocal stability and how much of the song you cover, not melody accuracy.',
     'singingScore.performanceHint':
-        'The basic score analyzes microphone audio on this device only. Nothing is recorded or uploaded.',
+        'The basic score analyzes the TV microphone only. Nothing is recorded or uploaded.',
     'singingScore.start': 'Start scoring',
     'singingScore.stop': 'Finish and show score',
-    'singingScore.recording': 'Listening locally…',
+    'singingScore.recording': 'Listening from the TV microphone…',
     'singingScore.microphonePermission':
-        'Your browser will ask for microphone permission after you start.',
+        'Press Start on the TV; its browser will ask for microphone permission.',
     'singingScore.microphoneUnsupported': 'This browser cannot analyze microphone audio.',
     'singingScore.microphoneDenied': 'Microphone access was denied. Allow it and try again.',
     'singingScore.referenceFailed': 'Could not check the melody reference.',
