@@ -5,6 +5,7 @@ import type { SingingScoreUpdate } from '@vkara/room';
 import type { SingingScoreStatus } from '@/hooks/use-singing-score';
 import {
     canStartTvSingingScore,
+    shouldDiscardTvSingingScoreSession,
     shouldAcceptSingingScoreUpdate,
     toSingingScoreSummary,
 } from '@/lib/tv-singing-score';
@@ -54,6 +55,7 @@ describe('TV singing score helpers', () => {
     });
 
     it('normalizes a score result to finite bounded transport values', () => {
+        expect(toSingingScoreSummary(score)).toEqual(score);
         expect(
             toSingingScoreSummary({
                 ...score,
@@ -65,23 +67,20 @@ describe('TV singing score helpers', () => {
                 durationMs: 1_000,
                 coveredDurationMs: 2_000,
             }),
-        ).toEqual({
-            mode: 'reference',
-            overall: 0,
-            pitchAccuracy: 0,
-            timingAccuracy: 100,
-            matchedNotes: 2,
-            totalNotes: 2,
-            durationMs: 1_000,
-            coveredDurationMs: 1_000,
-        });
+        ).toBeNull();
+    });
+
+    it('marks an active score session for discard when the song changes', () => {
+        expect(shouldDiscardTvSingingScoreSession('video-123', 'video-456')).toBe(true);
+        expect(shouldDiscardTvSingingScoreSession('video-123', 'video-123')).toBe(false);
+        expect(shouldDiscardTvSingingScoreSession(null, 'video-456')).toBe(false);
     });
 
     it('accepts only score events for the active video', () => {
         const current: SingingScoreUpdate = {
             videoId: 'video-123',
             status: 'completed',
-            result: toSingingScoreSummary(score),
+            result: toSingingScoreSummary(score)!,
         };
         expect(shouldAcceptSingingScoreUpdate(current, 'video-123')).toBe(true);
         expect(shouldAcceptSingingScoreUpdate(current, 'video-456')).toBe(false);

@@ -20,8 +20,22 @@ const captionTrackSchema = z.object({
 export const queueModeSchema = z.enum(['fifo', 'fair']);
 
 const singingScorePercentSchema = z.number().finite().min(0).max(100);
-const singingScoreCountSchema = z.number().finite().int().nonnegative();
-const singingScoreDurationSchema = z.number().finite().int().positive();
+const SINGING_SCORE_MAX_NOTES = 2_000;
+const SINGING_SCORE_MAX_DURATION_MS = 15 * 60 * 1_000;
+const singingScoreCountSchema = z
+    .number()
+    .finite()
+    .int()
+    .nonnegative()
+    .max(SINGING_SCORE_MAX_NOTES)
+    .refine(Number.isSafeInteger, 'score counts must be safe integers');
+const singingScoreDurationSchema = z
+    .number()
+    .finite()
+    .int()
+    .positive()
+    .max(SINGING_SCORE_MAX_DURATION_MS)
+    .refine(Number.isSafeInteger, 'score durations must be safe integers');
 const singingScoreSummarySchema = z
     .object({
         mode: z.enum(['reference', 'performance']),
@@ -31,7 +45,13 @@ const singingScoreSummarySchema = z
         matchedNotes: singingScoreCountSchema,
         totalNotes: singingScoreCountSchema,
         durationMs: singingScoreDurationSchema,
-        coveredDurationMs: z.number().finite().int().nonnegative(),
+        coveredDurationMs: z
+            .number()
+            .finite()
+            .int()
+            .nonnegative()
+            .max(SINGING_SCORE_MAX_DURATION_MS)
+            .refine(Number.isSafeInteger, 'score durations must be safe integers'),
     })
     .strict();
 const singingScoreStatusSchema = z.enum(['recording', 'completed', 'idle', 'error']);
@@ -177,6 +197,7 @@ const wsClientMessageShapeSchema = z.discriminatedUnion('type', [
     withBase({
         type: z.literal('publishSingingScore'),
         videoId: z.string().trim().min(1).max(128),
+        tvScoreCapability: z.string().trim().min(1).max(128),
         status: singingScoreStatusSchema,
         result: singingScoreSummarySchema.optional(),
         error: singingScoreErrorSchema.optional(),

@@ -11,6 +11,9 @@ export type TvSingingScoreStartInput = {
     status: SingingScoreStatus;
 };
 
+const SINGING_SCORE_MAX_NOTES = 2_000;
+const SINGING_SCORE_MAX_DURATION_MS = 15 * 60 * 1_000;
+
 export function canStartTvSingingScore(input: TvSingingScoreStartInput): boolean {
     return (
         input.featureEnabled &&
@@ -23,34 +26,49 @@ export function canStartTvSingingScore(input: TvSingingScoreStartInput): boolean
     );
 }
 
-function boundedPercent(value: number): number {
-    if (!Number.isFinite(value)) return 0;
-    return Math.round(Math.min(100, Math.max(0, value)));
+function isBoundedPercent(value: number): boolean {
+    return Number.isFinite(value) && value >= 0 && value <= 100;
 }
 
-function boundedCount(value: number, max = Number.POSITIVE_INFINITY): number {
-    if (!Number.isFinite(value)) return 0;
-    return Math.min(max, Math.max(0, Math.floor(value)));
+function isSafeCount(value: number, max: number): boolean {
+    return Number.isSafeInteger(value) && value >= 0 && value <= max;
 }
 
-export function toSingingScoreSummary(result: SingingScore): SingingScoreSummary {
-    const durationMs = Math.max(
-        1,
-        boundedCount(Number.isFinite(result.durationMs) ? result.durationMs : 1),
-    );
-    const totalNotes = boundedCount(result.totalNotes);
-    const matchedNotes = boundedCount(result.matchedNotes, totalNotes);
+export function toSingingScoreSummary(result: SingingScore): SingingScoreSummary | null {
+    if (
+        !isBoundedPercent(result.overall) ||
+        !isBoundedPercent(result.pitchAccuracy) ||
+        !isBoundedPercent(result.timingAccuracy) ||
+        !isSafeCount(result.matchedNotes, SINGING_SCORE_MAX_NOTES) ||
+        !isSafeCount(result.totalNotes, SINGING_SCORE_MAX_NOTES) ||
+        !Number.isSafeInteger(result.durationMs) ||
+        result.durationMs <= 0 ||
+        result.durationMs > SINGING_SCORE_MAX_DURATION_MS ||
+        !isSafeCount(result.coveredDurationMs, SINGING_SCORE_MAX_DURATION_MS) ||
+        result.coveredDurationMs > result.durationMs ||
+        result.matchedNotes > result.totalNotes ||
+        (result.mode === 'performance' && (result.matchedNotes !== 0 || result.totalNotes !== 0))
+    ) {
+        return null;
+    }
 
     return {
         mode: result.mode,
-        overall: boundedPercent(result.overall),
-        pitchAccuracy: boundedPercent(result.pitchAccuracy),
-        timingAccuracy: boundedPercent(result.timingAccuracy),
-        matchedNotes,
-        totalNotes,
-        durationMs,
-        coveredDurationMs: boundedCount(result.coveredDurationMs, durationMs),
+        overall: result.overall,
+        pitchAccuracy: result.pitchAccuracy,
+        timingAccuracy: result.timingAccuracy,
+        matchedNotes: result.matchedNotes,
+        totalNotes: result.totalNotes,
+        durationMs: result.durationMs,
+        coveredDurationMs: result.coveredDurationMs,
     };
+}
+
+export function shouldDiscardTvSingingScoreSession(
+    previousVideoId: string | null,
+    nextVideoId: string | null,
+): boolean {
+    return Boolean(previousVideoId && previousVideoId !== nextVideoId);
 }
 
 export function shouldAcceptSingingScoreUpdate(

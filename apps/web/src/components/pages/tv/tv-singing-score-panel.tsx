@@ -62,6 +62,7 @@ export function TvSingingScorePanel({
     const t = useScopedI18n('singingScore');
     const featureEnabled = parseEnvFlagValue(env.NEXT_PUBLIC_VKARA_SINGING_SCORE, false);
     const room = useYouTubeStore((state) => state.room);
+    const tvScoreCapability = useYouTubeStore((state) => state.tvScoreCapability);
     const playingVideo = room?.playingNow ?? null;
     const playingId = playingVideo?.id ?? null;
     const playingDurationMs = Math.max(0, (playingVideo?.duration ?? 0) * 1_000);
@@ -84,20 +85,23 @@ export function TvSingingScorePanel({
 
     const publishUpdate = useCallback(
         (
-            status: 'recording' | 'completed' | 'error',
+            status: 'recording' | 'completed' | 'idle' | 'error',
             result?: SingingScore,
             error?: 'microphone_denied' | 'microphone_unsupported',
         ) => {
-            if (!playingId) return;
+            if (!playingId || !tvScoreCapability) return;
+            const summary = result ? toSingingScoreSummary(result) : null;
+            if (result && !summary) return;
             sendWithContext({
                 type: 'publishSingingScore',
                 videoId: playingId,
+                tvScoreCapability,
                 status,
-                ...(result ? { result: toSingingScoreSummary(result) } : {}),
+                ...(summary ? { result: summary } : {}),
                 ...(error ? { error } : {}),
             });
         },
-        [playingId, sendWithContext],
+        [playingId, sendWithContext, tvScoreCapability],
     );
 
     const handleResult = useCallback(
@@ -121,7 +125,6 @@ export function TvSingingScorePanel({
         onResult: handleResult,
         onError: handleScoreError,
     });
-    const stopSinging = score.stop;
     const resetSinging = score.reset;
 
     useEffect(() => {
@@ -155,18 +158,23 @@ export function TvSingingScorePanel({
 
     useEffect(() => {
         if (previousPlayingIdRef.current && previousPlayingIdRef.current !== playingId) {
-            stopSinging();
+            // The scoring hook updates its refs before this effect runs. Stopping
+            // here could therefore score the old microphone samples with the new
+            // video's metadata. A track change discards the session instead.
             resetSinging();
             publishedRecordingVideoIdRef.current = null;
+            timelineStartRef.current = currentTimeMs;
         }
         previousPlayingIdRef.current = playingId;
-    }, [playingId, resetSinging, stopSinging]);
+    }, [currentTimeMs, playingId, resetSinging]);
 
     useEffect(() => {
         if (!isPlaying && (score.status === 'starting' || score.status === 'recording')) {
-            stopSinging();
+            publishUpdate('idle');
+            resetSinging();
+            publishedRecordingVideoIdRef.current = null;
         }
-    }, [isPlaying, score.status, stopSinging]);
+    }, [isPlaying, publishUpdate, resetSinging, score.status]);
 
     useEffect(() => {
         if (score.status === 'recording' && playingId) {
@@ -183,9 +191,9 @@ export function TvSingingScorePanel({
 
     useEffect(() => {
         return () => {
-            stopSinging();
+            resetSinging();
         };
-    }, [stopSinging]);
+    }, [resetSinging]);
 
     if (!featureEnabled) return null;
 

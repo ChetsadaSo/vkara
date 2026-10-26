@@ -103,7 +103,13 @@ export type SingingScoreUpdate = {
 export type ServerMessage =
     | { type: 'pong' }
     | { type: 'ack'; messageId: string }
-    | { type: 'roomJoined'; yourId: string; room: Omit<Room, 'clients'> }
+    | {
+          type: 'roomJoined';
+          yourId: string;
+          room: Omit<Room, 'clients'>;
+          /** Server-issued capability for score updates from this TV connection only. */
+          tvScoreCapability?: string;
+      }
     | { type: 'roomCreated'; roomId: string }
     | { type: 'roomUpdate'; room: Omit<Room, 'clients'> }
     | { type: 'roomNotFound' }

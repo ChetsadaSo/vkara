@@ -61,7 +61,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-    useYouTubeStore.setState({ room: null, singingScoreUpdate: null });
+    useYouTubeStore.setState({ room: null, singingScoreUpdate: null, tvScoreCapability: null });
     vi.unstubAllGlobals();
 });
 
@@ -94,10 +94,26 @@ describe('youtubeStore singing score state', () => {
         expect(useYouTubeStore.getState().singingScoreUpdate).toBeNull();
     });
 
+    it('clears a recording event when the active song is paused', () => {
+        useYouTubeStore.setState({ room: roomWithVideo('video-123') });
+        sendScoreUpdate({ videoId: 'video-123', status: 'recording' });
+
+        useYouTubeStore.getState().handleServerMessage(
+            {
+                type: 'roomUpdate',
+                room: { ...roomWithVideo('video-123'), isPlaying: false },
+            },
+            undefined as never,
+        );
+
+        expect(useYouTubeStore.getState().singingScoreUpdate).toBeNull();
+    });
+
     it('does not persist ephemeral score state', () => {
         useYouTubeStore.setState({
             room: roomWithVideo('video-123'),
             singingScoreUpdate: { videoId: 'video-123', status: 'completed', result },
+            tvScoreCapability: 'tv-capability',
         });
 
         const persistApi = (
@@ -115,5 +131,6 @@ describe('youtubeStore singing score state', () => {
         >;
 
         expect('singingScoreUpdate' in partial).toBe(false);
+        expect('tvScoreCapability' in partial).toBe(false);
     });
 });

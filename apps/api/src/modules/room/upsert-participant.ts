@@ -28,10 +28,9 @@ export function upsertParticipant(
             existing.connectionIds.push(wsId);
         }
         existing.lastSeen = Date.now();
-        if (isTvClient && !existing.isTvConnection) {
-            existing.isTvConnection = true;
-            existing.displayName = existing.displayName || 'TV';
-        }
+        // A reconnecting device keeps the role it originally joined with. The
+        // client may request TV mode, but it cannot upgrade an existing remote
+        // participant after the server has assigned the participant role.
         if (isAgent) {
             existing.isAgent = true;
         }

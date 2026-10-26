@@ -1,4 +1,5 @@
 import type { ElysiaWS } from 'elysia/ws';
+import { randomUUID } from 'node:crypto';
 
 import { cleanUpRoomField, generateRandomNumber, shuffleArray } from '@/utils/common';
 import { roomLogger, createContextLogger } from '@/utils/logger';
@@ -72,6 +73,7 @@ const MAX_DISPLAY_NAME_LENGTH = 40;
 interface WsDeviceState {
     deviceId: string;
     isTvConnection: boolean;
+    tvScoreCapability?: string;
     displayName?: string;
     identityId?: string;
 }
@@ -301,6 +303,7 @@ export function createRoomService({
         setWsDeviceState(ws, {
             deviceId: existing?.deviceId ?? `anon-${ws.id}`,
             isTvConnection: existing?.isTvConnection ?? false,
+            tvScoreCapability: existing?.tvScoreCapability,
             displayName: existing?.displayName,
             identityId: identityId ?? existing?.identityId,
         });
@@ -444,6 +447,7 @@ export function createRoomService({
             removeParticipant: !leavingSameRoom,
         });
 
+        let joinedAsTv = opts.isTvClient;
         const room = await mutateRoom(
             roomId,
             (room) => {
@@ -483,8 +487,9 @@ export function createRoomService({
                     opts.displayName,
                     opts.isAgent,
                 );
+                joinedAsTv = participant.isTvConnection;
                 assignHostOnJoin(room, participant, {
-                    isTvClient: opts.isTvClient,
+                    isTvClient: participant.isTvConnection,
                     isAgent: opts.isAgent,
                 });
             },
@@ -493,6 +498,7 @@ export function createRoomService({
 
         ws.subscribe(roomId);
         const identityId = getWsDeviceState(ws)?.identityId;
+        const tvScoreCapability = joinedAsTv ? randomUUID() : undefined;
         await redis.hset(
             `client:${ws.id}`,
             'roomId',
@@ -503,11 +509,17 @@ export function createRoomService({
         );
         setWsDeviceState(ws, {
             deviceId: opts.deviceId,
-            isTvConnection: opts.isTvClient,
+            isTvConnection: joinedAsTv,
+            tvScoreCapability,
             displayName: opts.displayName,
             identityId,
         });
-        sendToClient(ws, { type: 'roomJoined', yourId: ws.id, room: cleanUpRoomField(room) });
+        sendToClient(ws, {
+            type: 'roomJoined',
+            yourId: ws.id,
+            room: cleanUpRoomField(room),
+            ...(tvScoreCapability ? { tvScoreCapability } : {}),
+        });
         if (room.hostDeviceId === opts.deviceId) {
             sendToClient(ws, { type: 'youAreHost' });
         } else if (room.participants[opts.deviceId]?.role === 'host') {
@@ -988,9 +1000,31 @@ export function createRoomService({
             !validateSingingScoreUpdate(message, {
                 isTvConnection: state?.isTvConnection === true,
                 activeVideoId: room.playingNow?.id ?? null,
+                activeDurationMs:
+                    typeof room.playingNow?.duration === 'number'
+                        ? Math.round(room.playingNow.duration * 1_000)
+                        : null,
+                tvScoreCapability: state?.tvScoreCapability ?? null,
             })
         ) {
             throw new RoomError(ErrorCode.INVALID_MESSAGE, 'Invalid TV singing score update');
+        }
+
+        // Re-read immediately before broadcasting so a concurrent next/playNow
+        // command is rejected instead of being forwarded as a stale score.
+        const latestRoom = await requireRoom(roomId);
+        if (
+            !validateSingingScoreUpdate(message, {
+                isTvConnection: state?.isTvConnection === true,
+                activeVideoId: latestRoom.playingNow?.id ?? null,
+                activeDurationMs:
+                    typeof latestRoom.playingNow?.duration === 'number'
+                        ? Math.round(latestRoom.playingNow.duration * 1_000)
+                        : null,
+                tvScoreCapability: state?.tvScoreCapability ?? null,
+            })
+        ) {
+            throw new RoomError(ErrorCode.INVALID_MESSAGE, 'Stale TV singing score update');
         }
         publishToRoom(roomId, {
             type: 'singingScoreUpdated',
@@ -1670,6 +1704,7 @@ export function createRoomService({
             setWsDeviceState(ws, {
                 deviceId: boundDeviceId ?? message.deviceId,
                 isTvConnection: existing?.isTvConnection ?? false,
+                tvScoreCapability: existing?.tvScoreCapability,
                 displayName: existing?.displayName,
                 identityId: existing?.identityId,
             });

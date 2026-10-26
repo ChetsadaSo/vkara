@@ -81,6 +81,8 @@ interface YouTubeState {
     tvLobbyBanner: TvLobbyBanner | null;
     /** Latest ephemeral score event for the active song; never persisted. */
     singingScoreUpdate: SingingScoreUpdate | null;
+    /** Server-issued capability for the current TV WebSocket session; never persisted. */
+    tvScoreCapability: string | null;
 
     setWsId: (wsId: string | null) => void;
     setPlayer: (player: YT.Player | null) => void;
@@ -122,6 +124,7 @@ export const useYouTubeStore = create(
             tvSuppressAutoCreate: false,
             tvLobbyBanner: null,
             singingScoreUpdate: null,
+            tvScoreCapability: null,
 
             setWsId: (wsId) => set({ wsId }),
             setPlayer: (player) => set({ player }),
@@ -136,9 +139,15 @@ export const useYouTubeStore = create(
                 set((state) => {
                     const normalizedRoom = room ? normalizePersistedRoom(room) : null;
                     const activeVideoId = normalizedRoom?.playingNow?.id ?? null;
+                    const sameRoom = Boolean(
+                        normalizedRoom && state.room && normalizedRoom.id === state.room.id,
+                    );
                     return {
                         room: normalizedRoom,
-                        ...(room ? {} : { player: null }),
+                        ...(room
+                            ? {}
+                            : { player: null, tvScoreCapability: null }),
+                        ...(room && !sameRoom ? { tvScoreCapability: null } : {}),
                         singingScoreUpdate:
                             normalizedRoom &&
                             state.singingScoreUpdate &&
@@ -170,7 +179,13 @@ export const useYouTubeStore = create(
                     return { layoutMode: suggested };
                 }),
             enterTvLobby: () =>
-                set({ room: null, player: null, tvSuppressAutoCreate: true, singingScoreUpdate: null }),
+                set({
+                    room: null,
+                    player: null,
+                    tvSuppressAutoCreate: true,
+                    singingScoreUpdate: null,
+                    tvScoreCapability: null,
+                }),
 
             clearSingingScoreUpdate: () => set({ singingScoreUpdate: null }),
 
@@ -233,6 +248,7 @@ export const useYouTubeStore = create(
             setIsPlaying: (isPlaying) =>
                 set((state) => ({
                     room: state.room ? { ...state.room, isPlaying } : null,
+                    ...(isPlaying ? {} : { singingScoreUpdate: null }),
                 })),
 
             handleServerMessage: (message, t, options) => {
@@ -259,6 +275,7 @@ export const useYouTubeStore = create(
                                 wsId: message.yourId,
                                 volume: roomVolume,
                                 singingScoreUpdate: null,
+                                tvScoreCapability: message.tvScoreCapability ?? null,
                             };
                         });
                         break;
@@ -292,6 +309,7 @@ export const useYouTubeStore = create(
                             return {
                                 room: updatedRoom,
                                 singingScoreUpdate:
+                                    nextPlaying !== false &&
                                     state.singingScoreUpdate &&
                                     shouldAcceptSingingScoreUpdate(
                                         state.singingScoreUpdate,
@@ -329,6 +347,7 @@ export const useYouTubeStore = create(
                                 room: null,
                                 player: null,
                                 singingScoreUpdate: null,
+                                tvScoreCapability: null,
                                 tvSuppressAutoCreate:
                                     state.tvSuppressAutoCreate || Boolean(options?.isTvLayout),
                             };
@@ -343,6 +362,7 @@ export const useYouTubeStore = create(
                                 room: null,
                                 player: null,
                                 singingScoreUpdate: null,
+                                tvScoreCapability: null,
                                 tvSuppressAutoCreate:
                                     state.tvSuppressAutoCreate || Boolean(options?.isTvLayout),
                             };
@@ -365,6 +385,7 @@ export const useYouTubeStore = create(
                                 room: null,
                                 player: null,
                                 singingScoreUpdate: null,
+                                tvScoreCapability: null,
                                 tvSuppressAutoCreate:
                                     state.tvSuppressAutoCreate || Boolean(options?.isTvLayout),
                             };
@@ -525,6 +546,7 @@ export const useYouTubeStore = create(
                                 return {
                                     ...state,
                                     room: state.room ? { ...state.room, isPlaying: false } : null,
+                                    singingScoreUpdate: null,
                                 };
                             });
                         }
@@ -704,6 +726,7 @@ export const useYouTubeStore = create(
                     layoutModeSource,
                     tvSuppressAutoCreate: false,
                     tvLobbyBanner: null,
+                    tvScoreCapability: null,
                 };
 
                 if (layoutModeSource === 'auto') {

@@ -107,10 +107,12 @@ export function useSingingScore({
     }, []);
 
     const finish = useCallback(() => {
+        const samples = samplesRef.current;
+        samplesRef.current = [];
         releaseAudio();
         const currentReference = referenceRef.current;
         if (currentReference && modeRef.current === 'reference') {
-            const nextResult = scoreSinging(currentReference, samplesRef.current, {
+            const nextResult = scoreSinging(currentReference, samples, {
                 latencyMs: latencyMsRef.current,
             });
             setResult(nextResult);
@@ -122,7 +124,7 @@ export function useSingingScore({
             setCurrentStatus('completed');
             return null;
         }
-        const nextResult = scoreVocalPerformance(samplesRef.current, durationMsRef.current);
+        const nextResult = scoreVocalPerformance(samples, durationMsRef.current);
         setResult(nextResult);
         setCurrentStatus('completed');
         onResultRef.current?.(nextResult);
@@ -230,6 +232,7 @@ export function useSingingScore({
                 stopSingingScoreStream(localStream);
                 closeSingingScoreContext(localContext);
             }
+            samplesRef.current = [];
             if (requestIdRef.current !== requestId) return;
             const message = 'microphone_denied';
             setError(message);
@@ -255,6 +258,7 @@ export function useSingingScore({
         return () => {
             requestIdRef.current += 1;
             releaseAudio();
+            samplesRef.current = [];
         };
     }, [releaseAudio]);
 

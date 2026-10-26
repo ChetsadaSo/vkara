@@ -5,6 +5,7 @@ import { wsClientMessageSchema } from '../src/ws/client-message';
 const base = {
     id: 'score-message-1',
     timestamp: 1,
+    tvScoreCapability: 'tv-capability',
 };
 
 const performanceResult = {
@@ -62,6 +63,33 @@ describe('singing score WebSocket messages', () => {
                 videoId: 'video-123',
                 status: 'completed',
                 result: { ...performanceResult, overall: 101 },
+            }).success,
+        ).toBe(false);
+    });
+
+    it('rejects score payloads outside the bounded session limits', () => {
+        expect(
+            wsClientMessageSchema.safeParse({
+                ...base,
+                type: 'publishSingingScore',
+                videoId: 'video-123',
+                status: 'completed',
+                result: { ...performanceResult, durationMs: 900_001 },
+            }).success,
+        ).toBe(false);
+
+        expect(
+            wsClientMessageSchema.safeParse({
+                ...base,
+                type: 'publishSingingScore',
+                videoId: 'video-123',
+                status: 'completed',
+                result: {
+                    ...performanceResult,
+                    mode: 'reference',
+                    matchedNotes: 2_001,
+                    totalNotes: 2_001,
+                },
             }).success,
         ).toBe(false);
     });

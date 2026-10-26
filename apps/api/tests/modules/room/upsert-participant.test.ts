@@ -34,4 +34,12 @@ describe('upsertParticipant isAgent', () => {
 
         expect(upgraded.isAgent).toBe(true);
     });
+
+    it('keeps an existing remote participant from upgrading to TV', () => {
+        const room = createTestRoom({ participants: {} });
+        upsertParticipant(room, 'd1', 'ws-1', false, 'Remote');
+        const rejoined = upsertParticipant(room, 'd1', 'ws-2', true, undefined, false);
+
+        expect(rejoined.isTvConnection).toBe(false);
+    });
 });

@@ -7,6 +7,7 @@ import { validateSingingScoreUpdate } from '@/modules/room/singing-score-events'
 const base = {
     id: 'score-message-1',
     timestamp: 1,
+    tvScoreCapability: 'tv-capability',
 };
 
 const performanceResult = {
@@ -43,6 +44,8 @@ describe('validateSingingScoreUpdate', () => {
             validateSingingScoreUpdate(parseUpdate(), {
                 isTvConnection: true,
                 activeVideoId: 'video-123',
+                activeDurationMs: 180_000,
+                tvScoreCapability: 'tv-capability',
             }),
         ).toBe(true);
     });
@@ -55,8 +58,10 @@ describe('validateSingingScoreUpdate', () => {
                     status: 'recording',
                 } as Extract<ClientMessage, { type: 'publishSingingScore' }>,
                 {
-                isTvConnection: true,
-                activeVideoId: 'video-123',
+                    isTvConnection: true,
+                    activeVideoId: 'video-123',
+                    activeDurationMs: 180_000,
+                    tvScoreCapability: 'tv-capability',
                 },
             ),
         ).toBe(false);
@@ -66,7 +71,12 @@ describe('validateSingingScoreUpdate', () => {
                     ...parseUpdate({ status: 'error', result: undefined, error: 'microphone_denied' }),
                     error: undefined,
                 } as Extract<ClientMessage, { type: 'publishSingingScore' }>,
-                { isTvConnection: true, activeVideoId: 'video-123' },
+                {
+                    isTvConnection: true,
+                    activeVideoId: 'video-123',
+                    activeDurationMs: 180_000,
+                    tvScoreCapability: 'tv-capability',
+                },
             ),
         ).toBe(false);
         expect(
@@ -76,7 +86,12 @@ describe('validateSingingScoreUpdate', () => {
                     result: undefined,
                     error: 'microphone_denied',
                 }),
-                { isTvConnection: true, activeVideoId: 'video-123' },
+                {
+                    isTvConnection: true,
+                    activeVideoId: 'video-123',
+                    activeDurationMs: 180_000,
+                    tvScoreCapability: 'tv-capability',
+                },
             ),
         ).toBe(true);
     });
@@ -86,12 +101,24 @@ describe('validateSingingScoreUpdate', () => {
             validateSingingScoreUpdate(parseUpdate(), {
                 isTvConnection: false,
                 activeVideoId: 'video-123',
+                activeDurationMs: 180_000,
+                tvScoreCapability: null,
             }),
         ).toBe(false);
         expect(
             validateSingingScoreUpdate(parseUpdate(), {
                 isTvConnection: true,
                 activeVideoId: 'video-456',
+                activeDurationMs: 180_000,
+                tvScoreCapability: 'tv-capability',
+            }),
+        ).toBe(false);
+        expect(
+            validateSingingScoreUpdate(parseUpdate(), {
+                isTvConnection: true,
+                activeVideoId: 'video-123',
+                activeDurationMs: 180_000,
+                tvScoreCapability: 'another-tv-capability',
             }),
         ).toBe(false);
     });
@@ -100,8 +127,29 @@ describe('validateSingingScoreUpdate', () => {
         expect(
             validateSingingScoreUpdate(
                 parseUpdate({ status: 'idle', result: undefined }),
-                { isTvConnection: true, activeVideoId: null },
+                {
+                    isTvConnection: true,
+                    activeVideoId: null,
+                    activeDurationMs: null,
+                    tvScoreCapability: 'tv-capability',
+                },
             ),
         ).toBe(true);
+    });
+
+    it('rejects a completed result longer than the active video', () => {
+        expect(
+            validateSingingScoreUpdate(
+                parseUpdate({
+                    result: { ...performanceResult, durationMs: 180_001 },
+                }),
+                {
+                    isTvConnection: true,
+                    activeVideoId: 'video-123',
+                    activeDurationMs: 180_000,
+                    tvScoreCapability: 'tv-capability',
+                },
+            ),
+        ).toBe(false);
     });
 });

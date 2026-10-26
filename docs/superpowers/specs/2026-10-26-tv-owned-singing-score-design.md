@@ -1,7 +1,7 @@
 # TV-owned singing score design
 
-**Date:** 2026-10-26  
-**Status:** Proposed  
+**Date:** 2026-10-26
+**Status:** Proposed
 **Decision owner:** SureRod product owner
 
 ## Goal
@@ -27,7 +27,7 @@
 
 1. TV เป็นอุปกรณ์เดียวที่ขอ microphone permission, เก็บ pitch samples ใน memory และเรียก scorer
 2. TV ส่งผ่าน WebSocket เฉพาะ lifecycle/status และผลคะแนนที่เป็นตัวเลข ไม่ส่ง raw audio หรือ pitch samples
-3. Server รับ score event จาก connection ที่ถูกระบุว่าเป็น TV เท่านั้น ตรวจสอบห้องและ `videoId` ปัจจุบัน แล้ว broadcast ผลแบบชั่วคราวให้สมาชิก
+3. Server ออก capability แบบผูกกับ WebSocket session ของ TV และรับ score event เฉพาะ connection/participant ที่ผ่าน capability นี้ ตรวจสอบห้องและ `videoId` ปัจจุบัน แล้ว broadcast ผลแบบชั่วคราวให้สมาชิก
 4. TV แสดงปุ่มเริ่ม/หยุดและผลคะแนนหลักในแผง TV settings; ไม่เพิ่มปุ่มซ้อนบน video controls bar
 5. รีโมตไม่แสดงปุ่มเริ่มคะแนนและไม่ขอไมโครโฟน อาจแสดงสถานะว่า TV กำลังให้คะแนน/คะแนนล่าสุดของเพลงนั้นได้ในภายหลัง แต่ไม่ใช่ตัวควบคุม
 6. score event ไม่ถูกเก็บใน Redis/PostgreSQL และไม่ถูกกู้คืนหลัง TV refresh; room playback และ queue ไม่ขึ้นกับ score
@@ -58,6 +58,7 @@
 {
   type: 'publishSingingScore',
   videoId: string,
+  tvScoreCapability: string,
   status: 'recording' | 'completed' | 'idle' | 'error',
   result?: SingingScoreSummary,
   error?: 'microphone_denied' | 'microphone_unsupported'
@@ -87,6 +88,7 @@ Server validation:
 
 - ต้องอยู่ในห้อง
 - ต้องมาจาก participant/connection ที่ `isTvConnection === true`
+- ต้องมี `tvScoreCapability` ตรงกับ capability ที่ server ออกให้ connection นั้น
 - `videoId` ต้องตรงกับ `room.playingNow.id` ยกเว้น `idle` ที่ส่งตอนกำลังล้าง state
 - reject payload ที่มีค่า NaN, Infinity, เกิน bounds หรือ result ไม่สอดคล้องกับ mode
 - ไม่ persist event และไม่ให้ event เปลี่ยน room playback state
