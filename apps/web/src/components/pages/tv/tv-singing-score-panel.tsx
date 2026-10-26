@@ -76,7 +76,10 @@ export function TvSingingScorePanel({
     const timelineStartRef = useRef(currentTimeMs);
     const previousPlayingIdRef = useRef(playingId);
     const previousPlaybackRevisionRef = useRef(playbackRevision);
-    const publishedRecordingVideoIdRef = useRef<string | null>(null);
+    const publishedRecordingSessionKeyRef = useRef<string | null>(null);
+    const suppressStaleRecordingRef = useRef(false);
+    const scoreSessionKey =
+        playingId && playbackRevision !== null ? `${playingId}:${playbackRevision}` : null;
     const hasReference = referenceStatus === 'supported' && Boolean(reference);
     const performanceFallbackAvailable = Boolean(
         playingId &&
@@ -175,8 +178,9 @@ export function TvSingingScorePanel({
             // The scoring hook updates its refs before this effect runs. Stopping
             // here could therefore score the old microphone samples with the new
             // video's metadata. A track change discards the session instead.
+            suppressStaleRecordingRef.current = true;
             resetSinging();
-            publishedRecordingVideoIdRef.current = null;
+            publishedRecordingSessionKeyRef.current = null;
             timelineStartRef.current = currentTimeMs;
         }
         previousPlayingIdRef.current = playingId;
@@ -187,28 +191,36 @@ export function TvSingingScorePanel({
         if (!isPlaying && (score.status === 'starting' || score.status === 'recording')) {
             publishUpdate('idle');
             resetSinging();
-            publishedRecordingVideoIdRef.current = null;
+            publishedRecordingSessionKeyRef.current = null;
         }
     }, [isPlaying, publishUpdate, resetSinging, score.status]);
 
     useEffect(() => {
-        if (score.status === 'recording' && playingId) {
-            if (publishedRecordingVideoIdRef.current !== playingId) {
-                publishedRecordingVideoIdRef.current = playingId;
+        if (suppressStaleRecordingRef.current) {
+            if (score.status !== 'starting' && score.status !== 'recording') {
+                suppressStaleRecordingRef.current = false;
+            }
+            return;
+        }
+        if (score.status === 'recording' && isPlaying && scoreSessionKey) {
+            if (publishedRecordingSessionKeyRef.current !== scoreSessionKey) {
+                publishedRecordingSessionKeyRef.current = scoreSessionKey;
                 publishUpdate('recording');
             }
             return;
         }
         if (score.status !== 'starting' && score.status !== 'recording') {
+            publishedRecordingSessionKeyRef.current = null;
             timelineStartRef.current = currentTimeMs;
         }
-    }, [currentTimeMs, playingId, publishUpdate, score.status]);
+    }, [currentTimeMs, isPlaying, publishUpdate, score.status, scoreSessionKey]);
 
     useEffect(() => {
         return () => {
+            publishUpdate('idle');
             resetSinging();
         };
-    }, [resetSinging]);
+    }, [publishUpdate, resetSinging]);
 
     if (!featureEnabled) return null;
 

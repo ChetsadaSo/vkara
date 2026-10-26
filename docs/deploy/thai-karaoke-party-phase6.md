@@ -154,7 +154,7 @@ deployment:
 
 | Check | Result |
 | --- | --- |
-| `bun run test` | Pass; 162 files / 862 tests |
+| `bun run test` | Pass; 163 files / 862 tests |
 | `bun run typecheck` | Pass; API + web |
 | `bun run lint` | Pass; 14 tasks |
 | `bun run build` | Pass; API + web, 14 static pages, TV verification OK |
