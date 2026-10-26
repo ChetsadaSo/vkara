@@ -1,9 +1,10 @@
 # Thai Karaoke Party — Phase 6 singing score operations
 
-สถานะ: browser-local score implementation deployed on `codex/release-oracle` as `kararod-572ac56`; exact reference catalog/API remains disabled
+สถานะ: implemented on `codex/release-oracle`; ยังไม่ deploy Production ในรอบนี้ และ exact reference catalog/API remains disabled
 
-Phase 6 is an opt-in browser-local singing score. The remote device captures
-microphone samples only after the singer presses Start, estimates pitch with Web
+Phase 6 is an opt-in browser-local singing score owned by the TV/player page.
+The TV device captures microphone samples only after the singer presses Start,
+estimates pitch with Web
 Audio, and compares the result with a private reference melody for the exact
 YouTube `videoId` currently playing in the room.
 
@@ -93,13 +94,16 @@ API flag off, the route is not mounted and returns the normal 404 behavior.
 ## User flow and calibration
 
 1. Open the room on the TV/player and join the same room from the singer's phone.
-2. Open device Settings and wait for the currently playing video to resolve.
-3. If no exact reference exists, the panel offers a clearly labeled Basic
+2. On the TV/player, open Settings and wait for the currently playing video to resolve.
+3. If no exact reference exists, the TV panel offers a clearly labeled Basic
    performance score. It measures vocal stability and coverage, not melody
    accuracy; playback is unaffected.
 4. If an exact reference is supported, set the local latency correction between 0 and 500 ms, then
-   press Start and accept the browser microphone prompt.
+   press Start on the TV and accept the TV browser microphone prompt.
 5. Press Stop/finish to show overall, pitch, timing, and matched-note scores.
+
+The phone remains a remote/controller. It does not capture the singer's
+microphone and the old remote-device score panel is intentionally not mounted.
 
 The latency value is local to that browser tab. It is subtracted from the local
 sample timeline before scoring and is not stored in Redis, sent through
@@ -115,7 +119,8 @@ capture session.
 - Captured pitch samples are bounded in memory and discarded when the session
   stops, the track changes, playback pauses, the component unmounts, or an
   error occurs.
-- Browser microphone permissions are controlled by the user/browser. A denied
+- Browser microphone permissions are controlled by the user/browser on the TV.
+  A denied
   permission is surfaced in the panel and does not affect room playback.
 - Reference melodies are operator-provided metadata and should be treated as
   private operational data. Do not put unapproved lyrics, recordings, or
@@ -137,24 +142,21 @@ Tunnel. Browser microphone testing must be performed from an HTTPS origin (or a
 localhost development origin) and should cover permission grant, permission
 denial, pause, track change, Stop, and refresh.
 
-The Phase 6 release gate completed locally on Apple Silicon macOS with Bun
-1.4.4 and Node 24.14.0:
+The TV-owned score release gate is run locally on Apple Silicon macOS before
+deployment:
 
 | Check | Result |
 | --- | --- |
-| `bun run test` | Pass; 157 files / 835 tests |
+| `bun run test` | Pass; 162 files / 853 tests |
 | `bun run typecheck` | Pass; API + web |
 | `bun run lint` | Pass; 14 tasks |
-| `bunx turbo run build --force` | Pass; API + web, 14 static pages, TV verification OK |
-| `docker compose -f docker-compose.yml config --quiet` | Pass |
-| Oracle overlay config with `--profile aio` | Pass |
-| Private database overlay config with `VKARA_POSTGRES_PASSWORD` supplied only for validation | Pass |
+| `bun run build` | Pass; API + web, 14 static pages, TV verification OK |
 | `git diff --check` | Pass |
 
-The ARM64 Docker image and external HTTPS/API/WSS smoke checks were completed in
-Oracle. The browser opened the fallback score panel and enabled Start while a
-YouTube video was playing; microphone permission and actual singing still require
-manual QA on the singer's device.
+The TV-owned change has not been deployed to Oracle in this pass. Therefore
+external HTTPS/API/WSS smoke checks and physical-TV microphone/singing QA are
+still pending and must not be reported as passed until they are run against the
+new release.
 
 ## Rollback
 
@@ -181,7 +183,8 @@ creation, WebSocket reconnect, queue add, and YouTube playback after rollback.
   leaderboard, or persistent score history in this phase.
 - No reference catalog is bundled. The exact-reference API flag remains off;
   ordinary songs use the browser-local performance fallback.
-- The runtime image was built for Oracle Linux AArch64 and deployed as
-  `lehuygiang28/vkara-aio:kararod-100cc99`. External HTTPS/API/WSS and the
-  fresh mobile settings panel passed; external microphone permission/scoring QA
-  still requires a human to grant microphone access and sing.
+- Production remains on the previously deployed release until this branch has
+  passed the local release gate and a separate deployment is explicitly run.
+- The new score flow requires manual QA on the actual TV/browser: grant
+  microphone access, sing, stop, change tracks, pause, reconnect the phone, and
+  confirm the result appears on TV only.
