@@ -83,12 +83,33 @@ interface WsDeviceState {
     identityId?: string;
 }
 
+// Elysia creates a new ElysiaWS wrapper for each lifecycle callback/message.
+// Keep connection state by ws.id so capabilities survive those wrappers.
+const wsDeviceStates = new Map<string, WsDeviceState>();
+
 function getWsDeviceState(ws: ElysiaWS): WsDeviceState | undefined {
+    const wsId = (ws as unknown as { id?: unknown }).id;
+    if (typeof wsId === 'string') {
+        const stored = wsDeviceStates.get(wsId);
+        if (stored) return stored;
+    }
     return (ws as unknown as { __vkaraDevice?: WsDeviceState }).__vkaraDevice;
 }
 
 function setWsDeviceState(ws: ElysiaWS, state: WsDeviceState): void {
+    const wsId = (ws as unknown as { id?: unknown }).id;
+    if (typeof wsId === 'string') {
+        wsDeviceStates.set(wsId, state);
+    }
     (ws as unknown as { __vkaraDevice?: WsDeviceState }).__vkaraDevice = state;
+}
+
+function clearWsDeviceState(ws: ElysiaWS): void {
+    const wsId = (ws as unknown as { id?: unknown }).id;
+    if (typeof wsId === 'string') {
+        wsDeviceStates.delete(wsId);
+    }
+    delete (ws as unknown as { __vkaraDevice?: WsDeviceState }).__vkaraDevice;
 }
 
 function resolveDeviceId(ws: ElysiaWS, incoming?: string): string {
@@ -1989,6 +2010,7 @@ export function createRoomService({
         handleMessage,
         leaveCurrentRoom,
         bindGuestIdentity,
+        clearWsDeviceState,
     };
 }
 

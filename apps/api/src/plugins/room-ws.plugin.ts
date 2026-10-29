@@ -110,6 +110,7 @@ export const createRoomWsPlugin = ({
                     extras: { clientId: ws.id },
                 });
             } finally {
+                roomService.clearWsDeviceState(ws);
                 wsConnections.delete(ws.id);
             }
 
