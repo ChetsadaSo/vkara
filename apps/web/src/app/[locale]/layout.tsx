@@ -36,6 +36,8 @@ const geistMono = Geist_Mono({
     subsets: ['latin'],
 });
 
+const shouldLoadVercelAnalytics = process.env.VERCEL === '1';
+
 export async function generateMetadata({
     params,
 }: {
@@ -119,7 +121,7 @@ export default async function RootLayout({
                         </Suspense>
                     </I18nProvider>
                 </ThemeProvider>
-                <Analytics />
+                {shouldLoadVercelAnalytics ? <Analytics /> : null}
                 {env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID && (
                     <GoogleAnalytics gaId={env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID} />
                 )}
