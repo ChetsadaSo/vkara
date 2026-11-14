@@ -23,6 +23,30 @@ export type ActivePlaybackContext = {
     youtubePlayer: YT.Player | null;
 };
 
+export type PlaybackIntentSnapshot = {
+    roomId: string | undefined;
+    videoId: string | undefined;
+    isTikTok: boolean;
+    isPlaying: boolean;
+};
+
+/** Queue-only room updates must not re-apply play/pause to the active embed. */
+export function hasPlaybackIntentChanged(
+    previous: PlaybackIntentSnapshot | null,
+    next: PlaybackIntentSnapshot,
+): boolean {
+    if (!previous) {
+        return true;
+    }
+
+    return (
+        previous.roomId !== next.roomId ||
+        previous.videoId !== next.videoId ||
+        previous.isTikTok !== next.isTikTok ||
+        previous.isPlaying !== next.isPlaying
+    );
+}
+
 export function isTikTokPlayback({ video }: { video: ActivePlaybackVideo }): boolean {
     return Boolean(video && isTikTokVideo(video));
 }

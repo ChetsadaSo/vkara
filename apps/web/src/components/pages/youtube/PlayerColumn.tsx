@@ -20,7 +20,12 @@ import {
     listYoutubeCaptionTracks,
     scheduleCaptionTrackSync,
 } from '@/lib/youtube-captions';
-import { applyPlaybackIntent, isTikTokPlayback } from '@/lib/active-playback';
+import {
+    applyPlaybackIntent,
+    hasPlaybackIntentChanged,
+    isTikTokPlayback,
+    type PlaybackIntentSnapshot,
+} from '@/lib/active-playback';
 import {
     applyPreferredPlaybackQuality,
     applyRoomPlaybackToPlayer,
@@ -127,6 +132,7 @@ function PlayerColumnInner({
     const endedForVideoIdRef = useRef<string | null>(null);
     const captionSyncCleanupRef = useRef<(() => void) | null>(null);
     const prevPlayingNowIdRef = useRef<string | null>(null);
+    const playbackIntentRef = useRef<PlaybackIntentSnapshot | null>(null);
     /** Frozen `videoId` prop — track advances use `loadVideoById`, not react-youtube reset. */
     const embedSeedVideoIdRef = useRef<string | null>(null);
     /** Keep the YouTube iframe mounted (hidden) while TikTok plays so mixed queues can resume. */
@@ -234,9 +240,28 @@ function PlayerColumnInner({
     const isTikTokNow = isTikTokPlayback({ video: playingNow });
 
     useEffect(() => {
-        if (effectiveLayoutMode === 'remote' || !roomId || !playingNowId) {
+        if (effectiveLayoutMode === 'remote') {
             return;
         }
+
+        if (!roomId || !playingNowId) {
+            playbackIntentRef.current = null;
+            return;
+        }
+
+        const nextPlaybackIntent: PlaybackIntentSnapshot = {
+            roomId,
+            videoId: playingNowId,
+            isTikTok: isTikTokNow,
+            isPlaying: roomIsPlaying,
+        };
+        const previousPlaybackIntent = playbackIntentRef.current;
+        playbackIntentRef.current = nextPlaybackIntent;
+
+        if (!hasPlaybackIntentChanged(previousPlaybackIntent, nextPlaybackIntent)) {
+            return;
+        }
+
         if (isTikTokNow) {
             applyPlaybackIntent({
                 video: playingNow,
