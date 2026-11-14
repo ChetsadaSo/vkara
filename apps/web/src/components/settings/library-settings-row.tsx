@@ -53,9 +53,7 @@ export function LibrarySettingsRow() {
             const token = await sharePlaylist(playlistId, permission);
             if (!token || typeof window === 'undefined') return;
             const sharePath = buildLocalePrefixedPath(`/shared-playlists/${token}`, locale);
-            const copied = await copyTextToClipboard(
-                `${window.location.origin}${sharePath}`,
-            );
+            const copied = await copyTextToClipboard(`${window.location.origin}${sharePath}`);
             if (copied) {
                 setCopiedPlaylistId(playlistId);
                 window.setTimeout(() => setCopiedPlaylistId(null), 2000);
@@ -84,10 +82,10 @@ export function LibrarySettingsRow() {
     );
 
     return (
-        <div className="px-4 py-3.5">
+        <div className="min-w-0 px-4 py-3.5">
             <div className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                    <div>
+                <div className="flex min-w-0 flex-wrap items-start gap-1.5">
+                    <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium">{t('title')}</p>
                         <p className="text-xs text-muted-foreground">{t('description')}</p>
                     </div>
@@ -112,9 +110,12 @@ export function LibrarySettingsRow() {
                             {favorites.slice(0, 8).map((favorite) => (
                                 <div
                                     key={favorite.videoId}
-                                    className="flex items-center gap-2 rounded-md border bg-background/50 px-2 py-1.5"
+                                    className="flex min-w-0 flex-wrap items-center gap-2 rounded-md border bg-background/50 px-2 py-1.5"
                                 >
-                                    <span className="min-w-0 flex-1 truncate text-xs" title={favorite.title}>
+                                    <span
+                                        className="min-w-0 flex-1 basis-full truncate text-xs sm:basis-auto"
+                                        title={favorite.title}
+                                    >
                                         {favorite.title}
                                     </span>
                                     <Button
@@ -135,7 +136,9 @@ export function LibrarySettingsRow() {
                                         size="icon"
                                         className="h-7 w-7"
                                         aria-label={t('remove')}
-                                        onClick={() => void toggleFavorite(fromUserDataVideo(favorite))}
+                                        onClick={() =>
+                                            void toggleFavorite(fromUserDataVideo(favorite))
+                                        }
                                     >
                                         <Trash2 className="h-3.5 w-3.5" />
                                     </Button>
@@ -157,9 +160,12 @@ export function LibrarySettingsRow() {
                             {playHistory.slice(0, 8).map((history, index) => (
                                 <div
                                     key={`${history.videoId}-${history.playedAt}-${index}`}
-                                    className="flex items-center gap-2 rounded-md border bg-background/50 px-2 py-1.5"
+                                    className="flex min-w-0 flex-wrap items-center gap-2 rounded-md border bg-background/50 px-2 py-1.5"
                                 >
-                                    <span className="min-w-0 flex-1 truncate text-xs" title={history.title}>
+                                    <span
+                                        className="min-w-0 flex-1 basis-full truncate text-xs sm:basis-auto"
+                                        title={history.title}
+                                    >
                                         {history.title}
                                     </span>
                                     <Button
@@ -184,7 +190,7 @@ export function LibrarySettingsRow() {
                     <div className="text-xs font-medium text-muted-foreground">
                         {t('playlistsTitle')}
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <Input
                             value={playlistName}
                             onChange={(event) => setPlaylistName(event.target.value)}
@@ -193,7 +199,7 @@ export function LibrarySettingsRow() {
                             }}
                             placeholder={t('playlistNamePlaceholder')}
                             aria-label={t('playlistNamePlaceholder')}
-                            className="h-8 text-xs"
+                            className="h-8 min-w-0 flex-1 basis-48 text-xs"
                         />
                         <Button
                             type="button"
@@ -214,20 +220,24 @@ export function LibrarySettingsRow() {
                                     key={playlist.id}
                                     className="space-y-2 rounded-md border bg-background/50 px-2 py-2"
                                 >
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex min-w-0 flex-wrap items-center gap-2">
                                         {editingPlaylistId === playlist.id ? (
                                             <Input
                                                 value={editingPlaylistName}
-                                                onChange={(event) => setEditingPlaylistName(event.target.value)}
+                                                onChange={(event) =>
+                                                    setEditingPlaylistName(event.target.value)
+                                                }
                                                 onKeyDown={(event) => {
-                                                    if (event.key === 'Enter') void handleSavePlaylistName();
-                                                    if (event.key === 'Escape') setEditingPlaylistId(null);
+                                                    if (event.key === 'Enter')
+                                                        void handleSavePlaylistName();
+                                                    if (event.key === 'Escape')
+                                                        setEditingPlaylistId(null);
                                                 }}
                                                 className="h-7 min-w-0 flex-1 text-xs"
                                                 aria-label={t('playlistNamePlaceholder')}
                                             />
                                         ) : (
-                                            <span className="min-w-0 flex-1 truncate text-xs font-medium">
+                                            <span className="min-w-0 flex-1 basis-full truncate text-xs font-medium sm:basis-auto">
                                                 {playlist.name}
                                             </span>
                                         )}
@@ -306,7 +316,9 @@ export function LibrarySettingsRow() {
                                             variant="ghost"
                                             size="sm"
                                             className="h-7 px-2 text-[11px]"
-                                            onClick={() => void handleSharePlaylist(playlist.id, 'view')}
+                                            onClick={() =>
+                                                void handleSharePlaylist(playlist.id, 'view')
+                                            }
                                         >
                                             <Link2 className="h-3.5 w-3.5" />
                                             {copiedPlaylistId === playlist.id
@@ -318,7 +330,9 @@ export function LibrarySettingsRow() {
                                             variant="ghost"
                                             size="sm"
                                             className="h-7 px-2 text-[11px]"
-                                            onClick={() => void handleSharePlaylist(playlist.id, 'edit')}
+                                            onClick={() =>
+                                                void handleSharePlaylist(playlist.id, 'edit')
+                                            }
                                         >
                                             <Link2 className="h-3.5 w-3.5" />
                                             {t('shareEdit')}

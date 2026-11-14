@@ -18,10 +18,10 @@ export function SettingsSection({
     children,
 }: SettingsSectionProps) {
     return (
-        <section className="space-y-2">
+        <section className="min-w-0 space-y-2">
             <div className="space-y-1 px-1">
-                <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="min-w-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                         {title}
                     </h2>
                     {scope && scopeLabel ? <ScopeBadge scope={scope} label={scopeLabel} /> : null}
@@ -37,7 +37,7 @@ export function SettingsSection({
 
 export function SettingsGroup({ children }: { children: ReactNode }) {
     return (
-        <div className="divide-y divide-border overflow-hidden rounded-xl border bg-card">
+        <div className="min-w-0 divide-y divide-border overflow-hidden rounded-xl border bg-card">
             {children}
         </div>
     );
@@ -52,7 +52,7 @@ export function SettingsSubheader({ children }: { children: ReactNode }) {
 }
 
 export function SettingsBlock({ children }: { children: ReactNode }) {
-    return <div className="space-y-4 px-4 py-4">{children}</div>;
+    return <div className="min-w-0 space-y-4 px-4 py-4">{children}</div>;
 }
 
 export function SettingsActions({ children }: { children: ReactNode }) {

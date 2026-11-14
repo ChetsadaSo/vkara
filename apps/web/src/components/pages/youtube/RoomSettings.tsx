@@ -32,7 +32,7 @@ export function RoomSettings() {
             </header>
 
             <ScrollArea className="min-h-0 flex-1" hideScrollbar>
-                <div className="space-y-6 px-safe-offset py-4">
+                <div className="min-w-0 space-y-6 px-safe-offset py-4">
                     <RoomSettingsSection isRemoteLayout={isRemoteLayout} />
                     <DeviceSettingsSection />
                     <CreatorCredit />
