@@ -49,7 +49,7 @@ import { LanguageSwitcher } from '@/components/language-switcher';
 import { ControlsStageThumbnail } from './ControlsStageThumbnail';
 import { LayoutModeSwitch, RECOVERY_MODE_CHOICES } from '@/components/layout-mode-switch';
 import { useViewportWidth } from '@/hooks/use-viewport-layout';
-import { TV_MIN_WIDTH_PX } from '@/lib/layout-mode';
+import { shouldShowModeRecoveryBar, TV_MIN_WIDTH_PX } from '@/lib/layout-mode';
 import { TvIdleLayoutSwitch } from './TvIdleLayoutSwitch';
 import { TvPlayerQrZone } from './TvPlayerQrZone';
 import { TvRoomLobby } from './TvRoomLobby';
@@ -155,12 +155,14 @@ function PlayerColumnInner({
     const viewportWidth = useViewportWidth();
     const useCompactPlayerControls = viewportWidth > 0 && viewportWidth < 520;
     const isNarrowViewport = viewportWidth > 0 && viewportWidth < TV_MIN_WIDTH_PX;
-    const needsModeRecovery =
-        effectiveLayoutMode === 'player' && (isNarrowViewport || !hasFinePointer);
-    const showRecoveryModeBar =
-        needsModeRecovery && !isFullscreen && (isTvPlayerIdle || Boolean(playingNow));
+    const showRecoveryModeBar = shouldShowModeRecoveryBar({
+        effectiveLayoutMode,
+        isNarrowViewport,
+        isFullscreen,
+        hasPlayerContent: isTvPlayerIdle || Boolean(playingNow),
+    });
     const showCornerTvSwitch =
-        isTvPlayerIdle && hasFinePointer && !isNarrowViewport && !needsModeRecovery;
+        isTvPlayerIdle && hasFinePointer && !isNarrowViewport && !showRecoveryModeBar;
 
     useEffect(() => {
         const syncFullscreenState = () => {

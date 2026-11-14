@@ -3,6 +3,22 @@ import type { LayoutModeSource, YouTubeStoreLayoutMode } from '@/store/youtubeSt
 /** Large screens → TV (player); phones → Mobile remote. */
 export const TV_MIN_WIDTH_PX = 1024;
 
+export function shouldShowModeRecoveryBar({
+    effectiveLayoutMode,
+    isNarrowViewport,
+    isFullscreen,
+    hasPlayerContent,
+}: {
+    effectiveLayoutMode: YouTubeStoreLayoutMode;
+    isNarrowViewport: boolean;
+    isFullscreen: boolean;
+    hasPlayerContent: boolean;
+}): boolean {
+    return (
+        effectiveLayoutMode === 'player' && isNarrowViewport && !isFullscreen && hasPlayerContent
+    );
+}
+
 export function getSuggestedLayoutMode(width: number): YouTubeStoreLayoutMode {
     if (width >= TV_MIN_WIDTH_PX) {
         return 'player';

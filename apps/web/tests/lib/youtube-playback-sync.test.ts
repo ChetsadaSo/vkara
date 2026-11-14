@@ -289,23 +289,13 @@ describe('applyPreferredPlaybackQuality', () => {
         expect(() => applyPreferredPlaybackQuality(player)).not.toThrow();
     });
 
-    it('prefers highres when available', () => {
+    it('lets YouTube choose quality adaptively instead of forcing highres', () => {
         const player = {
             getAvailableQualityLevels: () => ['medium', 'highres'],
             setPlaybackQuality: vi.fn(),
         } as unknown as YT.Player;
 
         applyPreferredPlaybackQuality(player);
-        expect(player.setPlaybackQuality).toHaveBeenCalledWith('highres');
-    });
-
-    it('falls back to hd1080 when highres is unavailable', () => {
-        const player = {
-            getAvailableQualityLevels: () => ['medium', 'hd1080'],
-            setPlaybackQuality: vi.fn(),
-        } as unknown as YT.Player;
-
-        applyPreferredPlaybackQuality(player);
-        expect(player.setPlaybackQuality).toHaveBeenCalledWith('hd1080');
+        expect(player.setPlaybackQuality).not.toHaveBeenCalled();
     });
 });

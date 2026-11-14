@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { getEffectiveLayoutMode, getSuggestedLayoutMode, TV_MIN_WIDTH_PX } from '@/lib/layout-mode';
+import {
+    getEffectiveLayoutMode,
+    getSuggestedLayoutMode,
+    shouldShowModeRecoveryBar,
+    TV_MIN_WIDTH_PX,
+} from '@/lib/layout-mode';
 
 describe('getSuggestedLayoutMode', () => {
     it('suggests player at TV breakpoint and remote below', () => {
@@ -49,5 +54,29 @@ describe('getEffectiveLayoutMode', () => {
                 viewportWidth: 0,
             }),
         ).toBe('player');
+    });
+});
+
+describe('shouldShowModeRecoveryBar', () => {
+    it('does not show the recovery bar on a wide TV viewport', () => {
+        expect(
+            shouldShowModeRecoveryBar({
+                effectiveLayoutMode: 'player',
+                isNarrowViewport: false,
+                isFullscreen: false,
+                hasPlayerContent: true,
+            }),
+        ).toBe(false);
+    });
+
+    it('keeps recovery available for a narrow player layout on a non-TV viewport', () => {
+        expect(
+            shouldShowModeRecoveryBar({
+                effectiveLayoutMode: 'player',
+                isNarrowViewport: true,
+                isFullscreen: false,
+                hasPlayerContent: true,
+            }),
+        ).toBe(true);
     });
 });

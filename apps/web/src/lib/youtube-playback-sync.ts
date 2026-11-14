@@ -1,6 +1,3 @@
-/** >1080p (1440p/4K when available); YouTube may downgrade based on bandwidth. */
-export const PREFERRED_PLAYBACK_QUALITY: YT.SuggestedVideoQuality = 'highres';
-
 /** True when the IFrame API player still has a live iframe (store can hold stale refs after unmount). */
 export function isYoutubePlayerUsable(player: YT.Player | null | undefined): player is YT.Player {
     if (!player) {
@@ -21,27 +18,10 @@ export function isYoutubePlayerUsable(player: YT.Player | null | undefined): pla
     }
 }
 
-/** Request highest quality so YouTube can auto-adjust downward. */
-export function applyPreferredPlaybackQuality(player: YT.Player): void {
-    if (!isYoutubePlayerUsable(player)) {
-        return;
-    }
-    if (typeof player.setPlaybackQuality !== 'function') {
-        return;
-    }
-
-    const levels = player.getAvailableQualityLevels?.() ?? [];
-    if (levels.length === 0 || levels.includes(PREFERRED_PLAYBACK_QUALITY)) {
-        player.setPlaybackQuality(PREFERRED_PLAYBACK_QUALITY);
-        return;
-    }
-
-    if (levels.includes('hd1080')) {
-        player.setPlaybackQuality('hd1080');
-        return;
-    }
-
-    player.setPlaybackQuality(PREFERRED_PLAYBACK_QUALITY);
+/** Keep YouTube's adaptive quality; forcing a level can rebuffer weak connections. */
+export function applyPreferredPlaybackQuality(_player: YT.Player): void {
+    // The IFrame API no longer exposes a supported quality-forcing control.
+    void _player;
 }
 
 /** Embed is playing or loading — not a settled pause. */
