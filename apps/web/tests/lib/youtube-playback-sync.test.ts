@@ -11,6 +11,7 @@ import {
     isYoutubeActivelyPlaying,
     isYoutubeExplicitlyPaused,
     isYoutubePlaybackIntentState,
+    shouldIgnoreYoutubePauseWhileHidden,
     markServerPlaybackCommand,
     markUserSeekTarget,
     resetPlaybackSyncForTests,
@@ -222,6 +223,19 @@ describe('youtube player state helpers', () => {
 
         expect(isYoutubePlaybackIntentState(YT.PlayerState.PLAYING)).toBe(true);
         expect(isYoutubePlaybackIntentState(YT.PlayerState.BUFFERING)).toBe(false);
+    });
+
+    it('ignores a browser-induced pause while the page is hidden', () => {
+        vi.stubGlobal('document', { visibilityState: 'hidden' });
+
+        expect(shouldIgnoreYoutubePauseWhileHidden(YT.PlayerState.PAUSED)).toBe(true);
+        expect(shouldIgnoreYoutubePauseWhileHidden(YT.PlayerState.PLAYING)).toBe(false);
+    });
+
+    it('keeps an intentional pause when the page is visible', () => {
+        vi.stubGlobal('document', { visibilityState: 'visible' });
+
+        expect(shouldIgnoreYoutubePauseWhileHidden(YT.PlayerState.PAUSED)).toBe(false);
     });
 
     it('isPlayerActuallyPlaying reflects playing and buffering', () => {

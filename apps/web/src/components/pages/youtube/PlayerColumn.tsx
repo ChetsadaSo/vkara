@@ -35,6 +35,7 @@ import {
     isYoutubePlayerUsable,
     loadTrackOnPlayer,
     shouldSuppressPlaybackBroadcast,
+    shouldIgnoreYoutubePauseWhileHidden,
     markServerPlaybackCommand,
 } from '@/lib/youtube-playback-sync';
 import { isTikTokPhotoPost, isVideoLive } from '@vkara/tiktok';
@@ -244,6 +245,44 @@ function PlayerColumnInner({
             return;
         }
 
+        const resumeYoutubeAfterVisibility = () => {
+            if (document.visibilityState !== 'visible') {
+                return;
+            }
+
+            const currentRoom = useYouTubeStore.getState().room;
+            if (
+                !currentRoom?.isPlaying ||
+                !playingNowId ||
+                currentRoom.playingNow?.id !== playingNowId
+            ) {
+                return;
+            }
+
+            const player = useYouTubeStore.getState().player;
+            if (!isYoutubePlayerUsable(player)) {
+                return;
+            }
+
+            // Restore the shared play intent after iOS suspends the iframe. The helper only
+            // calls playVideo when the embed is no longer actively playing.
+            applyRoomPlaybackToPlayer(player, true);
+        };
+
+        document.addEventListener('visibilitychange', resumeYoutubeAfterVisibility);
+        window.addEventListener('pageshow', resumeYoutubeAfterVisibility);
+
+        return () => {
+            document.removeEventListener('visibilitychange', resumeYoutubeAfterVisibility);
+            window.removeEventListener('pageshow', resumeYoutubeAfterVisibility);
+        };
+    }, [effectiveLayoutMode, playingNowId]);
+
+    useEffect(() => {
+        if (effectiveLayoutMode === 'remote') {
+            return;
+        }
+
         if (!roomId || !playingNowId) {
             playbackIntentRef.current = null;
             return;
@@ -421,6 +460,11 @@ function PlayerColumnInner({
 
     const onPlayerStateChange = (event: YT.PlayerEvent) => {
         const playerState = event.target.getPlayerState();
+
+        if (shouldIgnoreYoutubePauseWhileHidden(playerState)) {
+            markServerPlaybackCommand();
+            return;
+        }
 
         if (effectiveLayoutMode !== 'remote' && roomId && !shouldSuppressPlaybackBroadcast()) {
             const serverPlaying = useYouTubeStore.getState().room?.isPlaying ?? false;

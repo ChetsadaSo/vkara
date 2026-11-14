@@ -58,6 +58,18 @@ export function isYoutubePlaybackIntentState(state: number): boolean {
     return state === YT.PlayerState.PLAYING || state === YT.PlayerState.PAUSED;
 }
 
+/**
+ * iOS browsers can pause a YouTube iframe while the page is backgrounded or locked.
+ * That browser lifecycle event is not a user intent to pause the shared room.
+ */
+export function shouldIgnoreYoutubePauseWhileHidden(playerState: number): boolean {
+    return (
+        typeof document !== 'undefined' &&
+        document.visibilityState !== 'visible' &&
+        playerState === YT.PlayerState.PAUSED
+    );
+}
+
 const STALE_PLAYBACK_FORWARD_JUMP_SEC = 5;
 const STALE_TRACK_TIMELINE_SEC = 60;
 const SEEK_TARGET_MATCH_TOLERANCE_SEC = 1;
