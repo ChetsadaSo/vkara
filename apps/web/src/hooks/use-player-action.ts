@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { useEffectiveLayoutMode } from '@/hooks/use-viewport-layout';
 import { useWaitForRoomSession } from '@/hooks/use-room-session-ready';
-import { registerPendingQueueAdd } from '@/lib/queue-action-feedback';
+import { registerPendingQueueAdd, registerPendingQueueRemove } from '@/lib/queue-action-feedback';
 import { isCurrentlyPlaying, isVideoInRoom } from '@/lib/room-queue';
 import { toastSessionNotReady } from '@/lib/session-toast';
 import { captureTvRoomSnapshot, recoverTvRoom } from '@/lib/tv-room-recovery';
@@ -216,12 +216,14 @@ export const usePlayerAction = (): PlayerAction => {
     const handleRemoveVideoFromQueue = useCallback(
         async (video: YouTubeVideo) => {
             if (!(await ensureRoomReady())) return;
-            ensureConnectedAndSend({ type: 'removeVideoFromQueue', ...queueReferenceFor(video) });
-            toast({
+            registerPendingQueueRemove({
+                reference: queueReferenceFor(video),
                 title: t('toast.removeVideoHandler'),
                 description: truncateVideoTitle(video.title),
+                variant: 'success',
                 duration: ACTION_FEEDBACK_DURATION_MS,
             });
+            ensureConnectedAndSend({ type: 'removeVideoFromQueue', ...queueReferenceFor(video) });
         },
         [ensureRoomReady, ensureConnectedAndSend, t],
     );

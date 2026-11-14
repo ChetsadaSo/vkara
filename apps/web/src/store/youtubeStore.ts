@@ -14,7 +14,12 @@ import { createMigratingPersistStorage } from '@/lib/persisted-storage';
 import { useCuratedStore } from '@/store/curatedStore';
 import { toast } from '@/hooks/use-toast';
 import type { useScopedI18n } from '@/locales/client';
-import { cancelPendingQueueAdd, confirmPendingQueueAdd } from '@/lib/queue-action-feedback';
+import {
+    cancelPendingQueueAdd,
+    cancelPendingQueueRemove,
+    confirmPendingQueueAdd,
+    confirmPendingQueueRemove,
+} from '@/lib/queue-action-feedback';
 import {
     applyPlaybackIntent,
     applyPlaybackSeek,
@@ -309,6 +314,7 @@ export const useYouTubeStore = create(
                                 });
                             }
                             confirmPendingQueueAdd(state.room, updatedRoom);
+                            confirmPendingQueueRemove(state.room, updatedRoom);
                             return {
                                 room: updatedRoom,
                                 singingScoreUpdate:
@@ -634,6 +640,7 @@ export const useYouTubeStore = create(
                                     );
                                     break;
                                 case ErrorCode.NOT_HOST:
+                                    cancelPendingQueueRemove();
                                     toast({
                                         id: 'not-host',
                                         title: t('notHost'),
