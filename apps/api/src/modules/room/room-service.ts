@@ -370,9 +370,14 @@ export function createRoomService({
         // participant offline so it can reconnect to a locked room (rejoin).
         const evictedClientIds: string[] = [];
         const preLeaveRoom = await loadRoom(roomId);
-        const clientDeviceIds = preLeaveRoom
-            ? await buildClientDeviceIdMap(preLeaveRoom.clients, leavingDeviceId)
-            : new Map<string, string>();
+        if (!preLeaveRoom) {
+            // A creator may close the room before another socket's close event
+            // reaches the server. The room is already gone, so only clear the
+            // stale client session and treat disconnect cleanup as successful.
+            await redis.hdel(`client:${ws.id}`, 'roomId', 'deviceId', 'identityId');
+            return roomId;
+        }
+        const clientDeviceIds = await buildClientDeviceIdMap(preLeaveRoom.clients, leavingDeviceId);
         const room = await mutateRoom(roomId, (room) => {
             if (removeParticipant) {
                 const affected = room.clients.filter((id) => {

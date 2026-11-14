@@ -67,6 +67,23 @@ describe('TV singing score connection state', () => {
         publishToRoom.mockClear();
     });
 
+    it('treats a disconnect after room closure as an idempotent cleanup', async () => {
+        const connectionId = 'connection-after-close';
+        const ws = fakeWs(connectionId);
+        redisState.set(`client:${connectionId}`, {
+            roomId: '4821',
+            deviceId: 'device-after-close',
+        });
+        const roomService = createRoomService({
+            wsConnections: new Map([[connectionId, ws]]),
+            sendToClient: vi.fn(),
+        });
+
+        await expect(roomService.leaveCurrentRoom(ws)).resolves.toBe('4821');
+        expect(ws.unsubscribe).toHaveBeenCalledWith('4821');
+        expect(redisState.get(`client:${connectionId}`)).toEqual({});
+    });
+
     it('keeps the TV score capability when Elysia wraps later messages', async () => {
         const connectionId = 'connection-tv-1';
         const openWs = fakeWs(connectionId);
