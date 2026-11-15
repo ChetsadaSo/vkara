@@ -24,7 +24,9 @@ describe('Thai SEO locale metadata', () => {
         expect(metadata.openGraph).toMatchObject({
             locale: 'th_TH',
             alternateLocale: ['en_US'],
+            images: [{ url: '/og-image-th.png' }],
         });
+        expect(metadata.twitter).toMatchObject({ images: ['/og-image-th.png'] });
     });
 
     it('publishes Thai language codes in structured data', () => {

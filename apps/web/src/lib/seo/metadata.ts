@@ -37,7 +37,7 @@ function buildLanguageAlternates(): Record<string, string> {
 
 export function buildPageMetadata(locale: AppLocale, t: SeoTranslations): Metadata {
     const canonicalPath = getLocalePublicPath(locale);
-    const ogImage = locale === 'en' ? '/og-image-en.svg' : '/og-image.svg';
+    const ogImage = locale === 'en' ? '/og-image-en.png' : '/og-image-th.png';
     const keywords = t.keywords
         .split(',')
         .map((keyword) => keyword.trim())
