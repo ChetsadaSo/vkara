@@ -7,6 +7,8 @@ import { useScopedI18n } from '@/locales/client';
 import type { YouTubeVideo } from '@vkara/youtube';
 import { useYouTubeStore } from '@/store/youtubeStore';
 import { usePlayerAction } from '@/hooks/use-player-action';
+import { getOrCreateDeviceId } from '@/lib/device-id';
+import { isRoomHost } from '@/lib/room-permissions';
 
 import { cn } from '@/lib/utils';
 import { TooltipButton } from '@/components/tooltip-button';
@@ -24,6 +26,7 @@ export function VideoHistory() {
     } = usePlayerAction();
     const { room, setCurrentTab } = useYouTubeStore();
     const t = useScopedI18n('videoHistory');
+    const canMoveToTop = isRoomHost(room, getOrCreateDeviceId());
 
     const renderActions = useCallback(
         (video: YouTubeVideo, { closeMenu }: VideoListActionHelpers) => (
@@ -51,21 +54,25 @@ export function VideoHistory() {
                             handleAddVideoToQueue(video);
                         },
                     },
-                    {
-                        id: 'priority',
-                        label: t('playNext'),
-                        buttonText: t('playNextShort'),
-                        icon: <MoveUp />,
-                        tone: 'priority',
-                        onClick: () => {
-                            closeMenu();
-                            handleAddVideoAndMoveToTop(video);
-                        },
-                    },
+                    ...(canMoveToTop
+                        ? [
+                              {
+                                  id: 'priority',
+                                  label: t('playNext'),
+                                  buttonText: t('playNextShort'),
+                                  icon: <MoveUp />,
+                                  tone: 'priority' as const,
+                                  onClick: () => {
+                                      closeMenu();
+                                      handleAddVideoAndMoveToTop(video);
+                                  },
+                              },
+                          ]
+                        : []),
                 ]}
             />
         ),
-        [t, handlePlayVideoNow, handleAddVideoToQueue, handleAddVideoAndMoveToTop],
+        [t, canMoveToTop, handlePlayVideoNow, handleAddVideoToQueue, handleAddVideoAndMoveToTop],
     );
 
     const hasHistory = (room?.historyQueue?.length || 0) > 0;

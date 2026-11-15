@@ -25,13 +25,13 @@ export function RoomSettings() {
     }, [resetState]);
 
     return (
-        <div className="flex h-full min-h-0 flex-col">
-            <header className="shrink-0 border-b bg-background/95 px-safe-offset pb-3 pt-safe-offset backdrop-blur">
+        <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
+            <header className="min-w-0 shrink-0 border-b bg-background/95 px-safe-offset pb-3 pt-safe-offset backdrop-blur">
                 <h1 className="px-1 text-lg font-semibold tracking-tight">{t('pageTitle')}</h1>
                 <p className="mt-1 px-1 text-sm text-muted-foreground">{t('pageDescription')}</p>
             </header>
 
-            <ScrollArea className="min-h-0 flex-1" hideScrollbar>
+            <ScrollArea className="min-h-0 min-w-0 flex-1" hideScrollbar>
                 <div className="min-w-0 space-y-6 px-safe-offset py-4">
                     <RoomSettingsSection isRemoteLayout={isRemoteLayout} />
                     <DeviceSettingsSection />

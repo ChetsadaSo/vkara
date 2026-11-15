@@ -65,4 +65,35 @@ describe('assignHostOnJoin', () => {
 
         expect(remote.role).toBe('host');
     });
+
+    it('makes the first human connection a co-host for a non-TV-led room', () => {
+        const opener = participant('opener', { role: 'host', isTvConnection: false });
+        const firstGuest = participant('first-guest');
+        const room = createTestRoom({
+            hostDeviceId: 'opener',
+            participants: { opener, 'first-guest': firstGuest },
+        });
+
+        assignHostOnJoin(room, firstGuest, { isTvClient: false, isAgent: false });
+
+        expect(firstGuest.role).toBe('host');
+    });
+
+    it('does not add a third automatic host after the first co-host exists', () => {
+        const opener = participant('opener', { role: 'host', isTvConnection: false });
+        const firstGuest = participant('first-guest', { role: 'host' });
+        const secondGuest = participant('second-guest');
+        const room = createTestRoom({
+            hostDeviceId: 'opener',
+            participants: {
+                opener,
+                'first-guest': firstGuest,
+                'second-guest': secondGuest,
+            },
+        });
+
+        assignHostOnJoin(room, secondGuest, { isTvClient: false, isAgent: false });
+
+        expect(secondGuest.role).toBe('member');
+    });
 });

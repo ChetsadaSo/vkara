@@ -8,6 +8,9 @@ import type { YouTubeVideo } from '@vkara/youtube';
 import { usePersonalizationStore } from '@/store/personalizationStore';
 import { usePlayerAction } from '@/hooks/use-player-action';
 import { useUserDataStore } from '@/store/userDataStore';
+import { useYouTubeStore } from '@/store/youtubeStore';
+import { getOrCreateDeviceId } from '@/lib/device-id';
+import { isRoomHost } from '@/lib/room-permissions';
 
 import { VideoListActionBar } from './video-list-action-bar';
 import type { VideoListActionHelpers } from './VideoList';
@@ -18,6 +21,8 @@ export function useVideoSearchListActions() {
     const recordEngagement = usePersonalizationStore((state) => state.recordEngagement);
     const isFavorite = useUserDataStore((state) => state.isFavorite);
     const toggleFavorite = useUserDataStore((state) => state.toggleFavorite);
+    const room = useYouTubeStore((state) => state.room);
+    const canMoveToTop = isRoomHost(room, getOrCreateDeviceId());
     const { handlePlayVideoNow, handleAddVideoToQueue, handleAddVideoAndMoveToTop } =
         usePlayerAction();
 
@@ -33,7 +38,9 @@ export function useVideoSearchListActions() {
                         buttonText: isFavorite(video.id)
                             ? t('removeFromFavoritesShort')
                             : t('addToFavoritesShort'),
-                        icon: <Heart className={isFavorite(video.id) ? 'fill-current' : undefined} />,
+                        icon: (
+                            <Heart className={isFavorite(video.id) ? 'fill-current' : undefined} />
+                        ),
                         tone: isFavorite(video.id) ? 'success' : 'outline',
                         onClick: () => {
                             closeMenu();
@@ -65,18 +72,22 @@ export function useVideoSearchListActions() {
                             handleAddVideoToQueue(video);
                         },
                     },
-                    {
-                        id: 'priority',
-                        label: t('addVideoAndMoveToTop'),
-                        buttonText: t('addVideoAndMoveToTopShort'),
-                        icon: <MoveUp />,
-                        tone: 'priority',
-                        onClick: () => {
-                            closeMenu();
-                            recordEngagement(video, 'queue');
-                            handleAddVideoAndMoveToTop(video);
-                        },
-                    },
+                    ...(canMoveToTop
+                        ? [
+                              {
+                                  id: 'priority',
+                                  label: t('addVideoAndMoveToTop'),
+                                  buttonText: t('addVideoAndMoveToTopShort'),
+                                  icon: <MoveUp />,
+                                  tone: 'priority' as const,
+                                  onClick: () => {
+                                      closeMenu();
+                                      recordEngagement(video, 'queue');
+                                      handleAddVideoAndMoveToTop(video);
+                                  },
+                              },
+                          ]
+                        : []),
                 ]}
             />
         ),
@@ -88,6 +99,7 @@ export function useVideoSearchListActions() {
             handlePlayVideoNow,
             handleAddVideoToQueue,
             handleAddVideoAndMoveToTop,
+            canMoveToTop,
         ],
     );
 }

@@ -25,15 +25,15 @@ export function assignHostOnJoin(
         return;
     }
 
-    const existingHost = room.participants[room.hostDeviceId];
     const hasRemoteCoHost = Object.values(room.participants).some(
         (p) =>
             p.role === 'host' &&
             !p.isTvConnection &&
             !p.isAgent &&
+            p.deviceId !== room.hostDeviceId &&
             p.deviceId !== participant.deviceId,
     );
-    if (existingHost?.isTvConnection && !hasRemoteCoHost && participant.role !== 'host') {
+    if (!hasRemoteCoHost && !participant.isTvConnection && participant.role !== 'host') {
         participant.role = 'host';
     }
 }

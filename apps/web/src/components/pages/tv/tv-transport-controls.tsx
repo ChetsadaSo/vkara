@@ -1,14 +1,6 @@
 'use client';
 
-import {
-    Maximize2,
-    Minimize2,
-    Pause,
-    Play,
-    RotateCcw,
-    Settings,
-    SkipForward,
-} from 'lucide-react';
+import { Maximize2, Minimize2, Pause, Play, RotateCcw, Settings, SkipForward } from 'lucide-react';
 import { FocusContext, useFocusable } from '@noriginmedia/norigin-spatial-navigation-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
@@ -16,6 +8,8 @@ import { useScopedI18n } from '@/locales/client';
 import { usePlayerAction } from '@/hooks/use-player-action';
 import { toggleDocumentFullscreen } from '@/lib/tv-fullscreen';
 import { useYouTubeStore } from '@/store/youtubeStore';
+import { getOrCreateDeviceId } from '@/lib/device-id';
+import { isRoomHost } from '@/lib/room-permissions';
 import { seedTvFocus, TV_FOCUS_KEYS } from '@/lib/tv-spatial-nav';
 import { tvTransportButton, tvTransportIconClass } from '@/lib/tv-focus-styles';
 
@@ -83,6 +77,8 @@ export function TvTransportControls({
     const t = useScopedI18n('tvPage');
     const roomIsPlaying = useYouTubeStore((s) => s.room?.isPlaying ?? false);
     const hasPlaying = Boolean(useYouTubeStore((s) => s.room?.playingNow));
+    const room = useYouTubeStore((s) => s.room);
+    const canAdvanceQueue = isRoomHost(room, getOrCreateDeviceId());
     const [isFullscreen, setIsFullscreen] = useState(false);
 
     const { handlePlayerPlay, handlePlayerPause, handleReplayVideo, handlePlayNextVideo } =
@@ -177,20 +173,24 @@ export function TvTransportControls({
                         }
                     />
 
-                    <TransportControl
-                        focusKey={TV_FOCUS_KEYS.ctrlNext}
-                        label={t('next')}
-                        disabled={transportDisabled}
-                        variant="secondary"
-                        onRevealAction={onRevealAction}
-                        onArrowPress={queueDown}
-                        onEnterPress={() => {
-                            if (hasPlaying) {
-                                handlePlayNextVideo();
+                    {canAdvanceQueue ? (
+                        <TransportControl
+                            focusKey={TV_FOCUS_KEYS.ctrlNext}
+                            label={t('next')}
+                            disabled={transportDisabled}
+                            variant="secondary"
+                            onRevealAction={onRevealAction}
+                            onArrowPress={queueDown}
+                            onEnterPress={() => {
+                                if (hasPlaying) {
+                                    handlePlayNextVideo();
+                                }
+                            }}
+                            icon={
+                                <SkipForward className={tvTransportIconClass()} strokeWidth={2.5} />
                             }
-                        }}
-                        icon={<SkipForward className={tvTransportIconClass()} strokeWidth={2.5} />}
-                    />
+                        />
+                    ) : null}
                 </div>
 
                 <div className="tv-transport-cluster col-start-3 flex items-center justify-end">

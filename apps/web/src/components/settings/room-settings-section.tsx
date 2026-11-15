@@ -81,9 +81,7 @@ export function RoomSettingsSection({ isRemoteLayout }: RoomSettingsSectionProps
         return me?.role === 'host' || room.hostDeviceId === myDeviceId;
     }, [room, myDeviceId]);
 
-    const storedRejoinPassword = useRoomRejoinSecretStore(
-        selectRejoinPassword(room?.id),
-    );
+    const storedRejoinPassword = useRoomRejoinSecretStore(selectRejoinPassword(room?.id));
     const sharePassword = room
         ? resolveRoomPasswordForShare(room.password, storedRejoinPassword ?? roomPassword)
         : roomPassword;
@@ -130,7 +128,8 @@ export function RoomSettingsSection({ isRemoteLayout }: RoomSettingsSectionProps
     }, [roomPassword, ensureConnectedAndSend, isRemoteLayout]);
 
     useEffect(() => {
-        const password = room?.password ?? useRoomRejoinSecretStore.getState().resolvePassword(room?.id);
+        const password =
+            room?.password ?? useRoomRejoinSecretStore.getState().resolvePassword(room?.id);
         if (password) {
             setRoomPassword(password);
         }
@@ -245,15 +244,7 @@ export function RoomSettingsSection({ isRemoteLayout }: RoomSettingsSectionProps
                 duration: 1800,
             });
         });
-    }, [
-        agentJoinToken,
-        agentJoinTokenPending,
-        isHost,
-        locale,
-        room?.id,
-        sharePassword,
-        tRoom,
-    ]);
+    }, [agentJoinToken, agentJoinTokenPending, isHost, locale, room?.id, sharePassword, tRoom]);
 
     return (
         <SettingsSection
@@ -280,12 +271,16 @@ export function RoomSettingsSection({ isRemoteLayout }: RoomSettingsSectionProps
                                     <Label htmlFor="room-password">
                                         {tRoom('roomPassword.label')}
                                     </Label>
-                                    <div className="flex">
+                                    <div className="flex min-w-0 items-center">
                                         <Input
                                             id="room-password"
                                             type={showPassword ? 'text' : 'password'}
-                                            value={showPassword ? (storedRejoinPassword ?? '••••••') : '••••••'}
-                                            className="pr-20"
+                                            value={
+                                                showPassword
+                                                    ? (storedRejoinPassword ?? '••••••')
+                                                    : '••••••'
+                                            }
+                                            className="min-w-0 flex-1 pr-20"
                                             disabled
                                             readOnly
                                             {...roomSecretFieldProps}
@@ -347,12 +342,13 @@ export function RoomSettingsSection({ isRemoteLayout }: RoomSettingsSectionProps
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="shareable-url">{tRoom('shareableUrl')}</Label>
-                                <div className="flex">
+                                <div className="flex min-w-0 items-center">
                                     <Input
                                         id="shareable-url"
                                         value={shareableUrl}
                                         readOnly
                                         autoComplete="off"
+                                        className="min-w-0 flex-1"
                                     />
                                     <Button
                                         type="button"
@@ -379,11 +375,7 @@ export function RoomSettingsSection({ isRemoteLayout }: RoomSettingsSectionProps
                                     variant="secondary"
                                     className="w-full gap-2"
                                     onClick={copyAgentInstructions}
-                                    disabled={
-                                        !sharePassword &&
-                                        isHost &&
-                                        agentJoinTokenPending
-                                    }
+                                    disabled={!sharePassword && isHost && agentJoinTokenPending}
                                 >
                                     <Bot className="h-4 w-4 shrink-0" aria-hidden />
                                     {tRoom('copyAgentInstructions')}
@@ -503,11 +495,7 @@ export function RoomSettingsSection({ isRemoteLayout }: RoomSettingsSectionProps
                                 {...roomSecretFieldProps}
                             />
                         </div>
-                        <Button
-                            onClick={() => joinRoom()}
-                            disabled={!canJoin}
-                            className="w-full"
-                        >
+                        <Button onClick={() => joinRoom()} disabled={!canJoin} className="w-full">
                             {tRoom('joinRoom')}
                         </Button>
                         <QRScanner onScan={joinFromScan} buttonClassName="w-full" />

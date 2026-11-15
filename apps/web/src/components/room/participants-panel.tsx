@@ -5,6 +5,7 @@ import type { Participant } from '@vkara/room';
 import { Crown, Monitor, MoreHorizontal, Smartphone, UserMinus, UserX, Bot } from 'lucide-react';
 
 import { getOrCreateDeviceId } from '@/lib/device-id';
+import { selectVisibleParticipants } from '@/lib/room-participants';
 import { useWebSocket } from '@/providers/websocket-provider';
 import { useScopedI18n } from '@/locales/client';
 import { Button } from '@/components/ui/button';
@@ -52,8 +53,10 @@ export function useSortedParticipants(
     hostDeviceId?: string,
 ): Participant[] {
     return useMemo(() => {
-        if (!participants) return [];
-        return sortParticipants(Object.values(participants), hostDeviceId);
+        return sortParticipants(
+            selectVisibleParticipants(participants, hostDeviceId),
+            hostDeviceId,
+        );
     }, [participants, hostDeviceId]);
 }
 
@@ -198,13 +201,7 @@ export function ParticipantsPanel({
 
     if (list.length === 0) {
         return (
-            <p
-                className={cn(
-                    'text-sm text-muted-foreground',
-                    isTv && 'text-zinc-400',
-                    className,
-                )}
-            >
+            <p className={cn('text-sm text-muted-foreground', isTv && 'text-zinc-400', className)}>
                 {tRoom('participantsEmpty')}
             </p>
         );

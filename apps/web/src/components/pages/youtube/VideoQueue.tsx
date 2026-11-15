@@ -9,6 +9,7 @@ import type { YouTubeVideo } from '@vkara/youtube';
 import { useYouTubeStore } from '@/store/youtubeStore';
 import { usePlayerAction } from '@/hooks/use-player-action';
 import { getOrCreateDeviceId } from '@/lib/device-id';
+import { isRoomHost } from '@/lib/room-permissions';
 
 import { CuratedPlaylistsPanel } from '@/components/curated-playlists/curated-playlists-panel';
 import { TooltipButton } from '@/components/tooltip-button';
@@ -39,16 +40,7 @@ export function VideoQueue() {
     const setImportPlaylistPanelOpen = useCuratedStore((state) => state.setImportPlaylistPanelOpen);
     const hideYoutubeOnlyActions = isTikTokProviderActive();
     const myDeviceId = getOrCreateDeviceId();
-    const isHost = useMemo(
-        () =>
-            Boolean(
-                room &&
-                myDeviceId &&
-                (room.hostDeviceId === myDeviceId ||
-                    room.participants?.[myDeviceId]?.role === 'host'),
-            ),
-        [room, myDeviceId],
-    );
+    const isHost = useMemo(() => isRoomHost(room, myDeviceId), [room, myDeviceId]);
 
     const renderActions = useCallback(
         (video: YouTubeVideo, { closeMenu }: VideoListActionHelpers) => (

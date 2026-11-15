@@ -21,11 +21,13 @@ import { beginVolumeGesture, endVolumeGesture } from '@/lib/remote-gesture-sync'
 import { useWebSocket } from '@/providers/websocket-provider';
 import { isTikTokVideo, isTikTokPhotoPost } from '@vkara/tiktok';
 import { useYouTubeStore } from '@/store/youtubeStore';
+import { getOrCreateDeviceId } from '@/lib/device-id';
 import { CaptionsMenu } from '@/components/pages/youtube/captions-menu';
 import { TikTokPlaybackUtilities } from '@/components/pages/youtube/tiktok-playback-utilities';
 import { VolumeScrubber } from '@/components/pages/youtube/VolumeScrubber';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { isRoomHost } from '@/lib/room-permissions';
 
 interface PlayerControlsProps {
     variant?: 'bar' | 'panel';
@@ -72,6 +74,8 @@ export function PlayerControls({ variant = 'bar', className }: PlayerControlsPro
     const tToast = useI18n();
     const { ensureConnectedAndSend } = useWebSocket();
     const { volume, room } = useYouTubeStore();
+    const myDeviceId = getOrCreateDeviceId();
+    const canAdvanceQueue = isRoomHost(room, myDeviceId);
     const captionsEnabled = room?.captionsEnabled ?? false;
     const captionsLanguage = room?.captionsLanguage ?? DEFAULT_CAPTION_LANGUAGE;
     const captionTracks = room?.captionTracks ?? [];
@@ -249,17 +253,19 @@ export function PlayerControls({ variant = 'bar', className }: PlayerControlsPro
                                 />
                             )}
                         </Button>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-11 w-11 rounded-full"
-                            onClick={handlePlayNextVideo}
-                            disabled={!room?.videoQueue.length}
-                            aria-label={t('next')}
-                        >
-                            <SkipForward className="h-5 w-5" />
-                        </Button>
+                        {canAdvanceQueue ? (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-11 w-11 rounded-full"
+                                onClick={handlePlayNextVideo}
+                                disabled={!room?.videoQueue.length}
+                                aria-label={t('next')}
+                            >
+                                <SkipForward className="h-5 w-5" />
+                            </Button>
+                        ) : null}
                     </div>
 
                     <SeekBySecondsButton
@@ -341,17 +347,19 @@ export function PlayerControls({ variant = 'bar', className }: PlayerControlsPro
                         <Play className="h-6 w-6" fill="currentColor" />
                     )}
                 </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-10 w-10 rounded-full"
-                    onClick={handlePlayNextVideo}
-                    disabled={!room?.videoQueue.length}
-                    aria-label={t('next')}
-                >
-                    <SkipForward className="h-5 w-5" />
-                </Button>
+                {canAdvanceQueue ? (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-10 w-10 rounded-full"
+                        onClick={handlePlayNextVideo}
+                        disabled={!room?.videoQueue.length}
+                        aria-label={t('next')}
+                    >
+                        <SkipForward className="h-5 w-5" />
+                    </Button>
+                ) : null}
             </div>
             <div
                 className={cn(

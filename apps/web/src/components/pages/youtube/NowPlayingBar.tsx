@@ -9,6 +9,8 @@ import { prefetchPlayerControlsTabs } from '@/lib/layout-chunk-prefetch';
 import { useYouTubeStore } from '@/store/youtubeStore';
 import { usePlayerAction } from '@/hooks/use-player-action';
 import { cn } from '@/lib/utils';
+import { isRoomHost } from '@/lib/room-permissions';
+import { getOrCreateDeviceId } from '@/lib/device-id';
 
 import { NowPlayingArtwork } from '@/components/pages/youtube/NowPlayingArtwork';
 import { VideoChannels } from '@/components/video-channels';
@@ -28,6 +30,7 @@ export function NowPlayingBar({ className, onOpenControls }: NowPlayingBarProps)
     const isPlaying = room?.isPlaying;
     const isLive = playing ? isVideoLive({ video: playing }) : false;
     const playingId = playing?.id;
+    const canAdvanceQueue = isRoomHost(room, getOrCreateDeviceId());
 
     useEffect(() => {
         if (playingId) {
@@ -96,17 +99,19 @@ export function NowPlayingBar({ className, onOpenControls }: NowPlayingBarProps)
                         <Play className="h-6 w-6" fill="currentColor" />
                     )}
                 </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-10 w-10 touch-manipulation rounded-full"
-                    onClick={handlePlayNextVideo}
-                    disabled={!room?.videoQueue.length}
-                    aria-label={t('next')}
-                >
-                    <SkipForward className="h-5 w-5" />
-                </Button>
+                {canAdvanceQueue ? (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-10 w-10 touch-manipulation rounded-full"
+                        onClick={handlePlayNextVideo}
+                        disabled={!room?.videoQueue.length}
+                        aria-label={t('next')}
+                    >
+                        <SkipForward className="h-5 w-5" />
+                    </Button>
+                ) : null}
             </div>
         </div>
     );

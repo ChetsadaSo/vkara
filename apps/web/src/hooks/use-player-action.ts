@@ -26,6 +26,7 @@ import { useYouTubeStore } from '@/store/youtubeStore';
 import { getTikTokPhotoMaxIndex } from '@vkara/tiktok';
 import { getOrCreateDeviceId } from '@/lib/device-id';
 import { queueReferenceFor } from '@/lib/room-queue';
+import { isRoomHost } from '@/lib/room-permissions';
 import type { QueueMode } from '@vkara/room';
 import type { YouTubeVideo } from '@vkara/youtube';
 
@@ -205,6 +206,15 @@ export const usePlayerAction = (): PlayerAction => {
 
     const handlePlayNextVideo = useCallback(async () => {
         if (!(await ensureRoomReady())) return;
+        const currentRoom = useYouTubeStore.getState().room;
+        if (!isRoomHost(currentRoom, getOrCreateDeviceId())) {
+            toast({
+                title: t('toast.notHost'),
+                description: t('toast.notHostDescription'),
+                variant: 'warning',
+            });
+            return;
+        }
         ensureConnectedAndSend({ type: 'nextVideo' });
         toast({
             title: t('toast.nextVideoHandler'),

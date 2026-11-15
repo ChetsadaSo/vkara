@@ -1230,6 +1230,15 @@ export function createRoomService({
     }
 
     async function nextVideo(ws: ElysiaWS) {
+        const { roomId } = await requireQueueManager(ws);
+        const room = await nextVideoInRoom(roomId, { archiveCurrent: true });
+        void recordPlaybackStarted(roomId, room?.playingNow).catch((error) =>
+            serviceLogger.warn('Could not record optional playback history', { error, roomId }),
+        );
+    }
+
+    /** Player-owned transition after the current embed reports ENDED. */
+    async function videoFinished(ws: ElysiaWS) {
         await advanceToNextPlayable(ws, { archiveCurrent: true });
     }
 
@@ -1945,7 +1954,7 @@ export function createRoomService({
                 );
                 break;
             case 'videoFinished':
-                await nextVideo(ws);
+                await videoFinished(ws);
                 break;
             case 'skipUnplayableVideo':
                 if (!message.videoId || typeof message.videoId !== 'string') {
