@@ -127,4 +127,29 @@ describe('TV singing score connection state', () => {
             }),
         );
     });
+
+    it('binds the client device id on the first room message after guest identity setup', async () => {
+        const connectionId = 'connection-device-1';
+        const deviceId = 'browser-device-1';
+        const ws = fakeWs(connectionId);
+        const roomService = createRoomService({
+            wsConnections: new Map([[connectionId, ws]]),
+            sendToClient: (_ws, message) => {
+                sentMessages.push({ type: message.type, message: message as unknown as Record<string, unknown> });
+            },
+        });
+
+        roomService.bindGuestIdentity(ws, null);
+        await roomService.handleMessage(ws, {
+            type: 'createRoom',
+            id: 'create-device-1',
+            timestamp: 3,
+            deviceId,
+        });
+
+        const roomJoined = sentMessages.find((entry) => entry.type === 'roomJoined');
+        const room = roomJoined?.message.room as { hostDeviceId?: string; participants?: Record<string, unknown> };
+        expect(room.hostDeviceId).toBe(deviceId);
+        expect(room.participants?.[deviceId]).toBeDefined();
+    });
 });

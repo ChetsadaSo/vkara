@@ -119,6 +119,10 @@ function resolveDeviceId(ws: ElysiaWS, incoming?: string): string {
     return deviceId;
 }
 
+function isProvisionalDeviceId(ws: ElysiaWS, deviceId: string | undefined): boolean {
+    return deviceId === `anon-${ws.id}`;
+}
+
 function sanitizeDisplayName(value: string | undefined, fallback: string): string {
     const trimmed = value?.trim().slice(0, MAX_DISPLAY_NAME_LENGTH);
     return trimmed && trimmed.length > 0 ? trimmed : fallback;
@@ -1752,7 +1756,9 @@ export function createRoomService({
         if (message.deviceId) {
             const clientInfo = await getClientInfo(ws.id);
             const existing = getWsDeviceState(ws);
-            const boundDeviceId = clientInfo?.deviceId ?? existing?.deviceId;
+            const boundDeviceId =
+                clientInfo?.deviceId ??
+                (isProvisionalDeviceId(ws, existing?.deviceId) ? undefined : existing?.deviceId);
             setWsDeviceState(ws, {
                 deviceId: boundDeviceId ?? message.deviceId,
                 isTvConnection: existing?.isTvConnection ?? false,
