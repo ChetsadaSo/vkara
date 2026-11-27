@@ -14,15 +14,15 @@ export function ScopeBadge({ scope, label, className }: ScopeBadgeProps) {
     return (
         <span
             className={cn(
-                'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide',
+                'inline-flex min-w-0 max-w-full shrink items-center gap-1 overflow-hidden rounded-md px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide',
                 scope === 'device'
                     ? 'bg-muted text-muted-foreground'
                     : 'bg-primary/10 text-primary',
                 className,
             )}
         >
-            <Icon className="h-3 w-3" aria-hidden />
-            {label}
+            <Icon className="h-3 w-3 shrink-0" aria-hidden />
+            <span className="min-w-0 truncate">{label}</span>
         </span>
     );
 }
