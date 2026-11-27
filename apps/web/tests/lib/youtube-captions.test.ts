@@ -1,7 +1,12 @@
 import { pickCaptionTrack, type CaptionTrack } from '@vkara/youtube';
 import { describe, expect, it } from 'vitest';
 
-import { isCaptionsCapablePlayer, normalizeYoutubeCaptionTrack } from '@/lib/youtube-captions';
+import {
+    areYoutubeCaptionTracksEqual,
+    isCaptionsCapablePlayer,
+    normalizeYoutubeCaptionTrack,
+    shouldSyncYoutubeCaptionTracks,
+} from '@/lib/youtube-captions';
 
 const SAMPLE_TRACKS: CaptionTrack[] = [
     { languageCode: 'en', displayName: 'English' },
@@ -60,6 +65,37 @@ describe('isCaptionsCapablePlayer', () => {
                 getOption: () => [],
                 setOption: () => undefined,
             } as unknown as YT.Player),
+        ).toBe(true);
+    });
+});
+
+describe('caption track broadcast deduplication', () => {
+    it('treats equivalent track lists as unchanged', () => {
+        expect(areYoutubeCaptionTracksEqual(SAMPLE_TRACKS, [...SAMPLE_TRACKS])).toBe(true);
+        expect(
+            areYoutubeCaptionTracksEqual(SAMPLE_TRACKS, [
+                ...SAMPLE_TRACKS,
+                { languageCode: 'th', displayName: 'Thai' },
+            ]),
+        ).toBe(false);
+    });
+
+    it('only syncs when the video or track list changed', () => {
+        expect(
+            shouldSyncYoutubeCaptionTracks({
+                currentVideoId: 'video-1',
+                nextVideoId: 'video-1',
+                currentTracks: SAMPLE_TRACKS,
+                nextTracks: [...SAMPLE_TRACKS],
+            }),
+        ).toBe(false);
+        expect(
+            shouldSyncYoutubeCaptionTracks({
+                currentVideoId: 'video-1',
+                nextVideoId: 'video-2',
+                currentTracks: SAMPLE_TRACKS,
+                nextTracks: [...SAMPLE_TRACKS],
+            }),
         ).toBe(true);
     });
 });

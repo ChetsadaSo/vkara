@@ -19,6 +19,14 @@ export type PlaybackDisplayAnchor = {
     videoId: string | null;
 };
 
+/** Only the primary room host may publish periodic playback anchors. */
+export function isPlaybackPositionAuthority(
+    hostDeviceId: string | null | undefined,
+    deviceId: string | null | undefined,
+): boolean {
+    return Boolean(hostDeviceId && deviceId && hostDeviceId === deviceId);
+}
+
 /**
  * Smooth UI position from last server anchor + local elapsed time while playing.
  */

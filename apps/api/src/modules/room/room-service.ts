@@ -14,6 +14,7 @@ import {
     type QueueMode,
     shouldBroadcastPlaybackTime,
     acceptSyncPlaybackPositionTime,
+    isPlaybackPositionAuthority,
     type ClientInfo,
     type Participant,
     type Room,
@@ -1315,14 +1316,36 @@ export function createRoomService({
     ): Promise<void> {
         const roomId = await validateClientInRoom(ws);
         const clamped = clampCaptionTracks(tracks);
+        let changed = false;
 
         const room = await mutateRoom(roomId, (room) => {
             if (!room.playingNow || room.playingNow.id !== videoId) {
                 return;
             }
+
+            const currentTracks = room.captionTracks ?? [];
+            changed =
+                room.captionTracksVideoId !== videoId ||
+                currentTracks.length !== clamped.length ||
+                currentTracks.some((track, index) => {
+                    const next = clamped[index];
+                    return (
+                        track.languageCode !== next?.languageCode ||
+                        track.displayName !== next?.displayName ||
+                        track.kind !== next?.kind
+                    );
+                });
+            if (!changed) {
+                return;
+            }
+
             room.captionTracks = clamped;
             room.captionTracksVideoId = videoId;
         });
+
+        if (!changed) {
+            return;
+        }
 
         broadcastRoomState(roomId, room);
     }
@@ -1447,11 +1470,18 @@ export function createRoomService({
         videoId?: string,
     ) {
         const roomId = await validateClientInRoom(ws);
+        const deviceId = await resolveDeviceIdForWs(ws);
         let previousTime = 0;
         let acceptedTime: number | null = null;
         let activeVideoId: string | null = null;
+        let isAuthority = false;
 
         await mutateRoom(roomId, (room) => {
+            isAuthority = isPlaybackPositionAuthority(room.hostDeviceId, deviceId);
+            if (!isAuthority) {
+                return;
+            }
+
             activeVideoId = room.playingNow?.id ?? null;
             if (videoId && activeVideoId && videoId !== activeVideoId) {
                 acceptedTime = null;
@@ -1465,7 +1495,7 @@ export function createRoomService({
             }
         });
 
-        if (acceptedTime === null) {
+        if (!isAuthority || acceptedTime === null) {
             return;
         }
 

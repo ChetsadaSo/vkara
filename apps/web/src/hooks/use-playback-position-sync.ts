@@ -9,11 +9,13 @@ import { readPlaybackPositionSeconds } from '@/lib/active-playback';
 import { shouldSuppressPlaybackBroadcast } from '@/lib/youtube-playback-sync';
 import {
     acceptSyncPlaybackPositionTime,
+    isPlaybackPositionAuthority,
     PLAYBACK_TIME_BROADCAST_MIN_INTERVAL_MS,
     shouldBroadcastPlaybackTime,
     type PlaybackTimeSyncState,
 } from '@vkara/room';
 import { useIsRoomSessionReady } from '@/hooks/use-room-session-ready';
+import { getOrCreateDeviceId } from '@/lib/device-id';
 
 const PERIODIC_SYNC_INTERVAL_MS = PLAYBACK_TIME_BROADCAST_MIN_INTERVAL_MS;
 
@@ -28,8 +30,11 @@ export function usePlaybackPositionSync(): void {
 
     const playingNowId = useYouTubeStore((s) => s.room?.playingNow?.id);
     const roomId = useYouTubeStore((s) => s.room?.id);
+    const hostDeviceId = useYouTubeStore((s) => s.room?.hostDeviceId);
     const isPlaying = useYouTubeStore((s) => s.room?.isPlaying ?? false);
     const isRoomSessionReady = useIsRoomSessionReady();
+    const deviceId = getOrCreateDeviceId();
+    const isPlaybackAuthority = isPlaybackPositionAuthority(hostDeviceId, deviceId);
     const lastSentRef = useRef<PlaybackTimeSyncState | undefined>(undefined);
     const prevIsPlayingRef = useRef<boolean | undefined>(undefined);
 
@@ -48,7 +53,7 @@ export function usePlaybackPositionSync(): void {
 
     const sendSync = useCallback(
         (seconds: number, force = false) => {
-            if (!roomId || !isRoomSessionReady || !playingNowId) return;
+            if (!roomId || !isRoomSessionReady || !playingNowId || !isPlaybackAuthority) return;
             if (shouldSuppressPlaybackBroadcast()) return;
 
             const serverTime = useYouTubeStore.getState().room?.currentTime ?? 0;
@@ -70,7 +75,7 @@ export function usePlaybackPositionSync(): void {
                 force,
             });
         },
-        [roomId, isRoomSessionReady, playingNowId],
+        [roomId, isRoomSessionReady, playingNowId, isPlaybackAuthority],
     );
 
     useEffect(() => {

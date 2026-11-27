@@ -26,6 +26,40 @@ export function normalizeYoutubeCaptionTrack(raw: YT.CaptionsTrackListItem): Cap
     };
 }
 
+export function areYoutubeCaptionTracksEqual(
+    current: readonly CaptionTrack[],
+    next: readonly CaptionTrack[],
+): boolean {
+    if (current.length !== next.length) {
+        return false;
+    }
+
+    return current.every((track, index) => {
+        const candidate = next[index];
+        return (
+            track.languageCode === candidate?.languageCode &&
+            track.displayName === candidate.displayName &&
+            track.kind === candidate.kind
+        );
+    });
+}
+
+export function shouldSyncYoutubeCaptionTracks({
+    currentVideoId,
+    nextVideoId,
+    currentTracks,
+    nextTracks,
+}: {
+    currentVideoId: string | null | undefined;
+    nextVideoId: string;
+    currentTracks: readonly CaptionTrack[];
+    nextTracks: readonly CaptionTrack[];
+}): boolean {
+    return (
+        currentVideoId !== nextVideoId || !areYoutubeCaptionTracksEqual(currentTracks, nextTracks)
+    );
+}
+
 /** Reads per-video caption tracks from the embed (TV / laptop player only). */
 export function listYoutubeCaptionTracks(player: YT.Player): CaptionTrack[] {
     if (!isCaptionsCapablePlayer(player)) {

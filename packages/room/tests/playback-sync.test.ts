@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     acceptSyncPlaybackPositionTime,
     computeExtrapolatedPlaybackSeconds,
+    isPlaybackPositionAuthority,
     isPlaybackPositionForActiveVideo,
     isRedundantPlaybackTimeStoreUpdate,
     needsPlaybackSeekCorrection,
@@ -25,6 +26,18 @@ describe('acceptSyncPlaybackPositionTime', () => {
 
     it('floors fractional seconds', () => {
         expect(acceptSyncPlaybackPositionTime(10.9, 10.2)).toBe(10);
+    });
+});
+
+describe('isPlaybackPositionAuthority', () => {
+    it('allows only the primary room host to publish playback anchors', () => {
+        expect(isPlaybackPositionAuthority('host-1', 'host-1')).toBe(true);
+        expect(isPlaybackPositionAuthority('host-1', 'host-2')).toBe(false);
+    });
+
+    it('rejects missing device identities', () => {
+        expect(isPlaybackPositionAuthority('host-1', null)).toBe(false);
+        expect(isPlaybackPositionAuthority(null, 'host-1')).toBe(false);
     });
 });
 

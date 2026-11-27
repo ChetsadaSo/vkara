@@ -14,6 +14,7 @@ import { useTikTokPhotoIndexSync } from '@/hooks/use-tiktok-photo-index-sync';
 import { ensureConnectedAndSend } from '@/lib/ensure-ws-send';
 import {
     applyYoutubeCaptions,
+    shouldSyncYoutubeCaptionTracks,
     listYoutubeCaptionTracks,
     scheduleCaptionTrackSync,
 } from '@/lib/youtube-captions';
@@ -145,6 +146,17 @@ function TvPlayerHostInner({ onOpenSettingsAction }: TvPlayerHostProps) {
             }
 
             const tracks = listYoutubeCaptionTracks(player);
+            if (
+                !shouldSyncYoutubeCaptionTracks({
+                    currentVideoId: currentRoom.captionTracksVideoId,
+                    nextVideoId: videoId,
+                    currentTracks: currentRoom.captionTracks ?? [],
+                    nextTracks: tracks,
+                })
+            ) {
+                return;
+            }
+
             ensureConnectedAndSend({
                 type: 'syncCaptionTracks',
                 videoId,

@@ -17,6 +17,7 @@ import { NEXT_VIDEO_COUNTDOWN_SECONDS, useCountdownStore } from '@/store/countdo
 import { useWebSocket } from '@/providers/websocket-provider';
 import {
     applyYoutubeCaptions,
+    shouldSyncYoutubeCaptionTracks,
     listYoutubeCaptionTracks,
     scheduleCaptionTrackSync,
 } from '@/lib/youtube-captions';
@@ -335,6 +336,17 @@ function PlayerColumnInner({
             }
 
             const tracks = listYoutubeCaptionTracks(player);
+            if (
+                !shouldSyncYoutubeCaptionTracks({
+                    currentVideoId: currentRoom.captionTracksVideoId,
+                    nextVideoId: videoId,
+                    currentTracks: currentRoom.captionTracks ?? [],
+                    nextTracks: tracks,
+                })
+            ) {
+                return;
+            }
+
             ensureConnectedAndSend({
                 type: 'syncCaptionTracks',
                 videoId,
