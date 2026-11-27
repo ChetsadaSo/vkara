@@ -21,7 +21,7 @@ export function VideoListToolbar({ leading, trailing, className }: VideoListTool
                 className,
             )}
         >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-start justify-between gap-2">
                 {leading ? (
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5">{leading}</div>
                 ) : (
