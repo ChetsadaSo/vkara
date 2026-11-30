@@ -1,6 +1,6 @@
 # Thai Karaoke Party — Oracle Production Handoff
 
-สถานะ: deployed and externally reachable; browser-local singing score fallback enabled
+สถานะ: deployed and externally reachable; browser-local singing score fallback and opt-in SureRod Music car mode enabled
 
 ## Production endpoint
 
@@ -12,9 +12,9 @@
 ## Deployed release
 
 - Git branch: `codex/release-oracle`
-- Deployed runtime source/image tag: `100cc99`
-- Image: `lehuygiang28/vkara-aio:kararod-100cc99` (Linux ARM64)
-- Previous rollback image retained: `lehuygiang28/vkara-aio:kararod-572ac56`
+- Deployed runtime source/image tag: `99b8092`
+- Image: `lehuygiang28/vkara-aio:99b8092` (Linux ARM64)
+- Previous rollback image retained: `lehuygiang28/vkara-aio:kararod-c7f8fa2`
 - Phase 4 guest persistence: enabled against the private PostgreSQL service
   `vkara-user-data-db`; the database has no host-published port.
 - Browser singing-score flag: enabled at build time (`NEXT_PUBLIC_VKARA_SINGING_SCORE=true`)
@@ -38,6 +38,7 @@
 - TV/QR lobby copy now uses theme-aware foreground colors so it remains readable
   on both light and dark browser surfaces.
 - First-use guide: enabled in the TV and phone room lobbies; it opens once per browser and remains available from `วิธีใช้งาน` / `How it works`.
+- Car mode uses a same-origin bridge to the private SureRod Music API, the public HLS proxy for playback, and Media Session controls. The TV remains QR-only while car mode is enabled.
 
 The release includes the production browser environment mirror for the disabled experiments flag. This prevents the client bundle from reading the server-only flag at runtime.
 
@@ -59,7 +60,7 @@ and unrelated containers were not stopped or removed.
 ## Current containers
 
 ```text
-vkara-aio              lehuygiang28/vkara-aio:kararod-100cc99    healthy
+vkara-aio              lehuygiang28/vkara-aio:99b8092            healthy
 vkara-user-data-db     postgres:16-alpine                        healthy
 vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
 ```
@@ -128,6 +129,16 @@ vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
   image tags (`kararod-3f50d7c`, `kararod-7a28188`, `fb77ac7`) were removed. No
   containers, volumes, Redis data, PostgreSQL data, unrelated images, or Docker
   system-wide prune were used.
+- Release `99b8092` passed the fresh local gate (`bun run ci`: 171 test files /
+  889 tests, API/web typecheck, lint, production build) and was built on the
+  Oracle AArch64 VM. Only `vkara-aio` was recreated; Redis data, the private
+  PostgreSQL service, and the Cloudflare Tunnel were left in place.
+- Post-deploy external smoke returned HTTP 200 for `/th`, `/th/tv`, API health,
+  and both music-bridge read endpoints. Health reported `redis: up` and
+  `userData: up`; a WSS client received `pong`, created a temporary room, and
+  closed it successfully.
+- The bridge reported HLS transport and the public HLS proxy returned HTTP 200
+  while idle. The browser does not use the private agent HLS URL directly.
 
 Physical phone-camera QR scanning and waiting for a full YouTube video to reach
 its natural end were not performed by the automation environment. The QR share
@@ -140,7 +151,7 @@ right, while TV playback exposes its queue shelf through the TV controls.
 Run on the VM:
 
 ```bash
-cd /home/opc/vkara-release-572ac56
+cd /home/opc/vkara-release-99b8092
 
 # Status
 sudo -n docker compose --profile aio --profile user-data \
@@ -158,12 +169,12 @@ sudo -n docker compose --profile aio --profile user-data \
 
 ## Rollback
 
-The previous image retained for this release is `kararod-572ac56`. To roll back
+The previous image retained for this release is `kararod-c7f8fa2`. To roll back
 only the AIO application while keeping the private guest-data volume:
 
 ```bash
-cd /home/opc/vkara-release-572ac56
-sudo -n env COMPOSE_TAG=kararod-572ac56 NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com NEXT_PUBLIC_VKARA_SINGING_SCORE=true \
+cd /home/opc/vkara-release-99b8092
+sudo -n env COMPOSE_TAG=kararod-c7f8fa2 NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com NEXT_PUBLIC_VKARA_SINGING_SCORE=true \
   docker compose --profile aio --profile user-data \
   -f docker-compose.yml -f docker-compose.oracle.yml -f docker-compose.user-data.yml \
   up -d --no-build --no-deps vkara_aio
@@ -181,6 +192,12 @@ Do not run `docker system prune`, remove unrelated volumes, or expose the intern
   Exact reference scoring remains implemented but unavailable for ordinary songs.
 - Remote singing audio/WebRTC routing is not deployed. The microphone remains on
   the singer's device and no audio is sent to the room.
+- Android Auto DHU transport connected from the paired Galaxy A52s, but the DHU
+  session did not obtain video focus and the web app is not a native Android
+  Auto media package. Native Android Auto launcher/control compatibility is
+  therefore not claimed; the car-mode browser/HLS bridge is verified at the
+  HTTPS and public HLS-proxy levels until a real car or native media wrapper is
+  tested.
 - Global song popularity aggregation and recommendation UI are not deployed yet;
   the current starter playlists are Thai singer-first curated lists.
 - A restart can produce brief Cloudflare 502 entries while the AIO health check is
