@@ -185,6 +185,8 @@ export default {
     'roomSettings.joinRoomPassword.placeholder': 'Enter room password',
     'roomSettings.joinRoom': 'Join Room',
     'roomSettings.shareableUrl': 'Shareable URL',
+    'roomSettings.openQrCode': 'Open QR code to invite people',
+    'roomSettings.qrCodeHint': 'Scan this QR code to join the same room.',
     'roomSettings.copyUrlSuccess': 'URL copied to clipboard',
     'roomSettings.copyAgentInstructions': 'Copy agent instructions',
     'roomSettings.copyAgentInstructionsHint':

@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { QRCode } from 'react-qrcode-logo';
 import { Copy, Eye, EyeOff, Bot } from 'lucide-react';
 
 import {
@@ -46,6 +45,7 @@ import { resolveRoomPasswordForShare, ROOM_ID_LENGTH, isValidRoomId } from '@vka
 import { selectRejoinPassword, useRoomRejoinSecretStore } from '@/store/roomRejoinSecretStore';
 import { RoomLockControls } from '@/components/room/room-lock-controls';
 import { RoomParticipantsRow } from '@/components/room/room-participants-row';
+import { RoomInviteQr } from '@/components/settings/room-invite-qr';
 
 type RoomSettingsSectionProps = {
     isRemoteLayout: boolean;
@@ -331,14 +331,7 @@ export function RoomSettingsSection({ isRemoteLayout }: RoomSettingsSectionProps
                         <SettingsSubheader>{tSections('invite')}</SettingsSubheader>
                         <SettingsBlock>
                             <div className="flex justify-center">
-                                <QRCode
-                                    value={shareableUrl}
-                                    size={180}
-                                    qrStyle="dots"
-                                    eyeRadius={5}
-                                    quietZone={2}
-                                    ecLevel="L"
-                                />
+                                <RoomInviteQr shareableUrl={shareableUrl} roomId={room.id} />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="shareable-url">{tRoom('shareableUrl')}</Label>

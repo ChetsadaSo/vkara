@@ -178,6 +178,8 @@ export default {
     'roomSettings.joinRoomPassword.placeholder': 'กรอกรหัสผ่านห้อง',
     'roomSettings.joinRoom': 'เข้าร่วมห้อง',
     'roomSettings.shareableUrl': 'URL สำหรับแชร์',
+    'roomSettings.openQrCode': 'เปิด QR Code สำหรับเชิญเข้าห้อง',
+    'roomSettings.qrCodeHint': 'ให้คนอื่นสแกน QR Code นี้เพื่อเข้าร่วมห้องเดียวกัน',
     'roomSettings.copyUrlSuccess': 'คัดลอก URL ไปยังคลิปบอร์ดแล้ว',
     'roomSettings.copyAgentInstructions': 'คัดลอกคำสั่งสำหรับเอเจนต์',
     'roomSettings.copyAgentInstructionsHint':
