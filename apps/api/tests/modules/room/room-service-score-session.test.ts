@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ElysiaWS } from 'elysia/ws';
 
 const { roomState, redisState, sentMessages, publishToRoom } = vi.hoisted(() => ({
     roomState: { current: null as Record<string, unknown> | null },
@@ -50,13 +51,13 @@ vi.mock('@/modules/room/room-broadcast', () => ({ publishToRoom }));
 
 import { createRoomService } from '@/modules/room/room-service';
 
-function fakeWs(id: string) {
+function fakeWs(id: string): ElysiaWS & { unsubscribe: ReturnType<typeof vi.fn> } {
     return {
         id,
         subscribe: vi.fn(),
         unsubscribe: vi.fn(),
         send: vi.fn(),
-    } as never;
+    } as unknown as ElysiaWS & { unsubscribe: ReturnType<typeof vi.fn> };
 }
 
 describe('TV singing score connection state', () => {
