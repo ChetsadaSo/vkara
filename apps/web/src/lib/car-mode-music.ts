@@ -27,6 +27,10 @@ export type CarMusicQueue = {
 
 export type CarMusicHlsRecoveryAction = 'ignore' | 'restartLoad' | 'recoverMedia' | 'fail';
 
+export function buildCarModeMediaArtwork(qrDataUrl: string | null): Array<{ src: string }> {
+    return qrDataUrl?.startsWith('data:image/') ? [{ src: qrDataUrl }] : [];
+}
+
 export function resolveCarMusicHlsRecoveryAction(error: {
     fatal?: boolean;
     type?: string;

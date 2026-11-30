@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     buildCarMusicQueuePayload,
+    buildCarModeMediaArtwork,
     parseCarMusicQueue,
     parseCarMusicStatus,
     resolveCarMusicHlsRecoveryAction,
@@ -11,6 +12,13 @@ import {
 } from '@/lib/car-mode-music';
 
 describe('car mode music bridge', () => {
+    it('uses the room QR image as the media artwork', () => {
+        const qrDataUrl = 'data:image/png;base64,room-qr';
+
+        expect(buildCarModeMediaArtwork(qrDataUrl)).toEqual([{ src: qrDataUrl }]);
+        expect(buildCarModeMediaArtwork(null)).toEqual([]);
+    });
+
     it('normalizes the public SureRod status response', () => {
         expect(
             parseCarMusicStatus({

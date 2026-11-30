@@ -2,22 +2,25 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Car, LoaderCircle, Pause, Play, Radio } from 'lucide-react';
+import { QRCode } from 'react-qrcode-logo';
 
 import type { YouTubeVideo } from '@vkara/youtube';
-import { useScopedI18n } from '@/locales/client';
+import { resolveRoomPasswordForShare } from '@vkara/room';
+import { useCurrentLocale, useScopedI18n } from '@/locales/client';
 import { useWebSocket } from '@/providers/websocket-provider';
 import { useYouTubeStore } from '@/store/youtubeStore';
 import { getOrCreateDeviceId } from '@/lib/device-id';
+import { generateShareableUrl } from '@/lib/room-share';
 import { isRoomHost } from '@/lib/room-permissions';
 import {
     buildCarMusicQueuePayload,
+    buildCarModeMediaArtwork,
     parseCarMusicQueue,
     parseCarMusicStatus,
     resolveCarMusicHlsRecoveryAction,
     resolveCarMusicAudioUrl,
     resolveCarMusicBrowserApiUrl,
 } from '@/lib/car-mode-music';
-import { getVideoThumbnailUrl } from '@vkara/tiktok';
 import { Button } from '@/components/ui/button';
 
 const STATUS_POLL_MS = 5_000;
@@ -40,6 +43,7 @@ function getMediaSession(): MediaSession | null {
 
 export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
     const t = useScopedI18n('youtubePage');
+    const locale = useCurrentLocale();
     const room = useYouTubeStore((state) => state.room);
     const { ensureConnectedAndSend } = useWebSocket();
     const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -62,6 +66,15 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
     const [userActivated, setUserActivated] = useState(false);
     const [isAudioPlaying, setIsAudioPlaying] = useState(false);
     const [statusMessage, setStatusMessage] = useState<string | null>(null);
+    const roomShareUrl = room?.id
+        ? generateShareableUrl({
+              roomId: room.id,
+              password: resolveRoomPasswordForShare(room.password),
+              locale,
+          })
+        : null;
+    const roomQrCanvasId = room?.id ? `car-mode-room-qr-${room.id}` : null;
+    const [roomQrDataUrl, setRoomQrDataUrl] = useState<string | null>(null);
 
     const deviceId = getOrCreateDeviceId();
     const roomState: CarModeRoomState = {
@@ -72,6 +85,20 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
     };
     roomStateRef.current = roomState;
     enabledRef.current = enabled;
+
+    useEffect(() => {
+        setRoomQrDataUrl(null);
+        if (!enabled || !roomQrCanvasId || !roomShareUrl) {
+            return;
+        }
+
+        const frame = window.requestAnimationFrame(() => {
+            const canvas = document.getElementById(roomQrCanvasId);
+            setRoomQrDataUrl(canvas instanceof HTMLCanvasElement ? canvas.toDataURL('image/png') : null);
+        });
+
+        return () => window.cancelAnimationFrame(frame);
+    }, [enabled, roomQrCanvasId, roomShareUrl]);
 
     const queueCurrentTrack = useCallback(async (video: YouTubeVideo): Promise<boolean> => {
         const videoId = video.id;
@@ -308,11 +335,7 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
                 title: playingNow.title,
                 artist: playingNow.channels?.[0]?.name ?? 'YouTube',
                 album: 'คารารถ',
-                artwork: [
-                    {
-                        src: getVideoThumbnailUrl({ video: playingNow, size: 'large' }),
-                    },
-                ],
+                artwork: buildCarModeMediaArtwork(roomQrDataUrl),
             });
         } catch {
             // Media Session is optional; audio playback remains usable when metadata is rejected.
@@ -351,7 +374,7 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
             setActionHandler('nexttrack', null);
             mediaSession.metadata = null;
         };
-    }, [enabled, ensureConnectedAndSend, room?.playingNow?.id]);
+    }, [enabled, ensureConnectedAndSend, room?.playingNow?.id, roomQrDataUrl]);
 
     const handleToggleAudio = useCallback(() => {
         userActivatedRef.current = true;
@@ -399,8 +422,25 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
             : (statusMessage ?? t('carModeAudioStart'));
 
     return (
-        <div className="pointer-events-none fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex justify-center sm:inset-x-auto sm:right-4 sm:w-[min(24rem,calc(100vw-2rem))]">
-            <div className="pointer-events-auto flex w-full items-center gap-3 rounded-2xl border bg-background/95 px-3 py-2 shadow-xl backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <>
+            {roomShareUrl && roomQrCanvasId ? (
+                <div
+                    className="pointer-events-none fixed -left-[9999px] top-0 h-px w-px overflow-hidden"
+                    aria-hidden="true"
+                >
+                    <QRCode
+                        id={roomQrCanvasId}
+                        value={roomShareUrl}
+                        size={320}
+                        qrStyle="dots"
+                        eyeRadius={7}
+                        quietZone={6}
+                        ecLevel="M"
+                    />
+                </div>
+            ) : null}
+            <div className="pointer-events-none fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex justify-center sm:inset-x-auto sm:right-4 sm:w-[min(24rem,calc(100vw-2rem))]">
+                <div className="pointer-events-auto flex w-full items-center gap-3 rounded-2xl border bg-background/95 px-3 py-2 shadow-xl backdrop-blur supports-[backdrop-filter]:bg-background/80">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                     {phase === 'waiting' ? (
                         <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
@@ -444,7 +484,8 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
                         setStatusMessage(t('carModeAudioUnavailable'));
                     }}
                 />
+                </div>
             </div>
-        </div>
+        </>
     );
 }
