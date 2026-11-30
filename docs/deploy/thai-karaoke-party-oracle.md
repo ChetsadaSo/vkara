@@ -12,9 +12,9 @@
 ## Deployed release
 
 - Git branch: `codex/release-oracle`
-- Deployed runtime source/image tag: `99b8092`
-- Image: `lehuygiang28/vkara-aio:99b8092` (Linux ARM64)
-- Previous rollback image retained: `lehuygiang28/vkara-aio:kararod-c7f8fa2`
+- Deployed runtime source/image tag: `67c5112`
+- Image: `lehuygiang28/vkara-aio:67c5112` (Linux ARM64)
+- Previous rollback image retained: `lehuygiang28/vkara-aio:99b8092`
 - Phase 4 guest persistence: enabled against the private PostgreSQL service
   `vkara-user-data-db`; the database has no host-published port.
 - Browser singing-score flag: enabled at build time (`NEXT_PUBLIC_VKARA_SINGING_SCORE=true`)
@@ -39,6 +39,7 @@
   on both light and dark browser surfaces.
 - First-use guide: enabled in the TV and phone room lobbies; it opens once per browser and remains available from `วิธีใช้งาน` / `How it works`.
 - Car mode uses a same-origin bridge to the private SureRod Music API, the public HLS proxy for playback, and Media Session controls. The TV remains QR-only while car mode is enabled.
+- Car mode now publishes the room invite QR as Media Session artwork on the phone browser, so a supported car media surface can show the room QR while Brave continues the audio session with the phone screen off.
 
 The release includes the production browser environment mirror for the disabled experiments flag. This prevents the client bundle from reading the server-only flag at runtime.
 
@@ -60,7 +61,7 @@ and unrelated containers were not stopped or removed.
 ## Current containers
 
 ```text
-vkara-aio              lehuygiang28/vkara-aio:99b8092            healthy
+vkara-aio              lehuygiang28/vkara-aio:67c5112            healthy
 vkara-user-data-db     postgres:16-alpine                        healthy
 vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
 ```
@@ -139,6 +140,16 @@ vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
   closed it successfully.
 - The bridge reported HLS transport and the public HLS proxy returned HTTP 200
   while idle. The browser does not use the private agent HLS URL directly.
+- Release `67c5112` passed the fresh local gate (`bun run ci`: 171 test files /
+  890 tests, API/web typecheck, lint, production build) and was built as an
+  ARM64 image. Only `vkara-aio` was recreated; PostgreSQL and the Cloudflare
+  Tunnel remained in place.
+- Fresh Brave QA joined a temporary room with a real YouTube search result,
+  enabled car mode, verified the TV rendered the QR-only car screen, and
+  verified the phone's Media Session artwork was a `data:image/png` room QR.
+  No console errors or failed requests were observed; the music bridge was
+  mocked for this browser assertion so the shared SureRod Music queue stayed
+  empty.
 
 Physical phone-camera QR scanning and waiting for a full YouTube video to reach
 its natural end were not performed by the automation environment. The QR share
@@ -151,7 +162,7 @@ right, while TV playback exposes its queue shelf through the TV controls.
 Run on the VM:
 
 ```bash
-cd /home/opc/vkara-release-99b8092
+cd /home/opc/vkara-release-67c5112
 
 # Status
 sudo -n docker compose --profile aio --profile user-data \
@@ -173,7 +184,7 @@ The previous image retained for this release is `kararod-c7f8fa2`. To roll back
 only the AIO application while keeping the private guest-data volume:
 
 ```bash
-cd /home/opc/vkara-release-99b8092
+cd /home/opc/vkara-release-67c5112
 sudo -n env COMPOSE_TAG=kararod-c7f8fa2 NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com NEXT_PUBLIC_VKARA_SINGING_SCORE=true \
   docker compose --profile aio --profile user-data \
   -f docker-compose.yml -f docker-compose.oracle.yml -f docker-compose.user-data.yml \
