@@ -17,6 +17,7 @@ export function clampRestoreState(restore: TvRoomRestoreState): TvRoomRestoreSta
         currentTime: Math.max(0, restore.currentTime),
         volume: Math.min(100, Math.max(0, restore.volume)),
         showQRInPlayer: restore.showQRInPlayer,
+        carMode: restore.carMode ?? false,
         captionsEnabled: restore.captionsEnabled,
         captionsLanguage: restore.captionsLanguage,
         captionTracks: restore.captionTracks.slice(0, MAX_RESTORE_CAPTION_TRACKS),
@@ -42,6 +43,7 @@ export function applyTvRestoreToRoom(room: Room, restore: TvRoomRestoreState): v
     room.currentTime = clamped.currentTime;
     room.volume = clamped.volume;
     room.showQRInPlayer = clamped.showQRInPlayer;
+    room.carMode = clamped.carMode ?? false;
     room.captionsEnabled = clamped.captionsEnabled;
     room.captionsLanguage = clamped.captionsLanguage;
     room.captionTracks = clamped.captionTracks;

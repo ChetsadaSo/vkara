@@ -55,6 +55,7 @@ export default function TvPage() {
         roomPassword,
         playingNow,
         showQRInPlayer,
+        carMode,
         videoQueueLength,
         tvSuppressAutoCreate,
     } = useYouTubeStore(
@@ -63,6 +64,7 @@ export default function TvPage() {
             roomPassword: s.room?.password,
             playingNow: s.room?.playingNow,
             showQRInPlayer: s.room?.showQRInPlayer ?? true,
+            carMode: s.room?.carMode ?? false,
             videoQueueLength: s.room?.videoQueue?.length ?? 0,
             tvSuppressAutoCreate: s.tvSuppressAutoCreate,
         })),
@@ -71,7 +73,7 @@ export default function TvPage() {
 
     const showLobby = !roomId && tvSuppressAutoCreate;
     const inRoom = Boolean(roomId) && !showLobby;
-    const isPlayerActive = inRoom && Boolean(playingNow);
+    const isPlayerActive = inRoom && Boolean(playingNow) && !carMode;
     const nextUpVisible = isPlayerActive && shouldShowNextUp && videoQueueLength > 0;
 
     const {
@@ -169,7 +171,7 @@ export default function TvPage() {
 
                             {isPlayerActive ? <TvNextUpGate /> : null}
 
-                            {playingNow && showQRInPlayer && roomId && !nextUpVisible ? (
+                            {isPlayerActive && playingNow && showQRInPlayer && roomId && !nextUpVisible ? (
                                 <TvPlayerFixedQr
                                     roomId={roomId}
                                     roomPassword={roomPassword}

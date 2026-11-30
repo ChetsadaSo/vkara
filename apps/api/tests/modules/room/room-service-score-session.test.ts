@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ElysiaWS } from 'elysia/ws';
+import { ErrorCode } from '@vkara/room';
 
 const { roomState, redisState, sentMessages, publishToRoom } = vi.hoisted(() => ({
     roomState: { current: null as Record<string, unknown> | null },
@@ -152,5 +153,73 @@ describe('TV singing score connection state', () => {
         const room = roomJoined?.message.room as { hostDeviceId?: string; participants?: Record<string, unknown> };
         expect(room.hostDeviceId).toBe(deviceId);
         expect(room.participants?.[deviceId]).toBeDefined();
+    });
+
+    it('allows only a room host to switch car mode', async () => {
+        const hostId = 'connection-car-host';
+        const guestId = 'connection-car-guest';
+        const host = fakeWs(hostId);
+        const guest = fakeWs(guestId);
+        const wsConnections = new Map([
+            [hostId, host],
+            [guestId, guest],
+        ]);
+        const roomService = createRoomService({
+            wsConnections,
+            sendToClient: (_ws, message) => {
+                sentMessages.push({
+                    type: message.type,
+                    message: message as unknown as Record<string, unknown>,
+                });
+            },
+        });
+
+        await roomService.handleMessage(host, {
+            type: 'createRoom',
+            id: 'car-create-1',
+            timestamp: 1,
+            deviceId: 'car-host-device',
+        });
+        const roomId = sentMessages.find((entry) => entry.type === 'roomCreated')?.message.roomId;
+        expect(roomId).toEqual(expect.any(String));
+
+        await roomService.handleMessage(guest, {
+            type: 'joinRoom',
+            id: 'car-join-1',
+            timestamp: 2,
+            roomId: roomId as string,
+            deviceId: 'car-guest-device',
+        });
+
+        await roomService.handleMessage(host, {
+            type: 'demoteParticipant',
+            id: 'car-demote-guest',
+            timestamp: 2.5,
+            targetDeviceId: 'car-guest-device',
+        });
+
+        await expect(
+            roomService.handleMessage(guest, {
+                type: 'setCarMode',
+                id: 'car-mode-guest',
+                timestamp: 3,
+                deviceId: 'car-guest-device',
+                enabled: true,
+            }),
+        ).rejects.toMatchObject({ code: ErrorCode.NOT_HOST });
+
+        await roomService.handleMessage(host, {
+            type: 'setCarMode',
+            id: 'car-mode-host',
+            timestamp: 4,
+            deviceId: 'car-host-device',
+            enabled: true,
+        });
+
+        expect(roomState.current?.carMode).toBe(true);
+        expect(publishToRoom).toHaveBeenCalledWith(
+            roomId,
+            expect.objectContaining({ type: 'roomUpdate' }),
+        );
     });
 });

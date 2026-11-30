@@ -47,6 +47,7 @@
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "framer-motion": "^12.40.0",
+        "hls.js": "^1.6.15",
         "input-otp": "^1.4.2",
         "intl-locale-textinfo-polyfill": "^2.1.1",
         "lucide-react": "^0.469.0",

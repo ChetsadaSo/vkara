@@ -53,6 +53,7 @@ import { useViewportWidth } from '@/hooks/use-viewport-layout';
 import { shouldShowModeRecoveryBar, TV_MIN_WIDTH_PX } from '@/lib/layout-mode';
 import { TvIdleLayoutSwitch } from './TvIdleLayoutSwitch';
 import { TvPlayerQrZone } from './TvPlayerQrZone';
+import { TvCarModeScreen } from '@/components/pages/tv/tv-car-mode-screen';
 import { TvRoomLobby } from './TvRoomLobby';
 import { PlayerEmbedSurfaceMemo } from '@/components/player/player-embed-surface';
 import { toggleDocumentFullscreen, toggleElementFullscreen } from '@/lib/tv-fullscreen';
@@ -86,6 +87,7 @@ function PlayerColumnInner({
         currentTime,
         videoQueue,
         showQRInPlayer,
+        carMode,
         captionsEnabled,
         captionsLanguage,
         captionTracks,
@@ -105,6 +107,7 @@ function PlayerColumnInner({
             currentTime: s.room?.currentTime ?? 0,
             videoQueue: s.room?.videoQueue ?? EMPTY_VIDEO_QUEUE,
             showQRInPlayer: s.room?.showQRInPlayer ?? true,
+            carMode: s.room?.carMode ?? false,
             captionsEnabled: s.room?.captionsEnabled ?? false,
             captionsLanguage: s.room?.captionsLanguage ?? DEFAULT_CAPTION_LANGUAGE,
             captionTracks: s.room?.captionTracks ?? EMPTY_CAPTION_TRACKS,
@@ -145,13 +148,14 @@ function PlayerColumnInner({
     const fullscreenExitActionRef = useRef<(() => void) | null>(null);
 
     const showsPlayer = effectiveLayoutMode === 'player' || effectiveLayoutMode === 'both';
-    const isTvPlayerIdle = Boolean(isTvViewport && showsPlayer && !playingNow);
+    const isCarMode = Boolean(carMode && roomId);
+    const isTvPlayerIdle = Boolean(isTvViewport && showsPlayer && (!playingNow || isCarMode));
     const isTvIdle = Boolean(isTvPlayerIdle && roomId);
     const isBothIdleLayout = effectiveLayoutMode === 'both' && isTvIdle;
     const showPlayerSettingsButton =
-        effectiveLayoutMode === 'player' && !isTvPlayerIdle && hasFinePointer;
+        effectiveLayoutMode === 'player' && !isTvPlayerIdle && !isCarMode && hasFinePointer;
     const showPlayerFullscreenButton =
-        effectiveLayoutMode !== 'remote' && !isTvPlayerIdle && Boolean(playingNow);
+        effectiveLayoutMode !== 'remote' && !isTvPlayerIdle && !isCarMode && Boolean(playingNow);
 
     const viewportWidth = useViewportWidth();
     const useCompactPlayerControls = viewportWidth > 0 && viewportWidth < 520;
@@ -244,7 +248,7 @@ function PlayerColumnInner({
     const isTikTokNow = isTikTokPlayback({ video: playingNow });
 
     useEffect(() => {
-        if (effectiveLayoutMode === 'remote') {
+        if (effectiveLayoutMode === 'remote' || isCarMode) {
             return;
         }
 
@@ -279,10 +283,10 @@ function PlayerColumnInner({
             document.removeEventListener('visibilitychange', resumeYoutubeAfterVisibility);
             window.removeEventListener('pageshow', resumeYoutubeAfterVisibility);
         };
-    }, [effectiveLayoutMode, playingNowId]);
+    }, [effectiveLayoutMode, isCarMode, playingNowId]);
 
     useEffect(() => {
-        if (effectiveLayoutMode === 'remote') {
+        if (effectiveLayoutMode === 'remote' || isCarMode) {
             return;
         }
 
@@ -325,7 +329,7 @@ function PlayerColumnInner({
             youtubePlayer: player,
             isPlaying: roomIsPlaying,
         });
-    }, [effectiveLayoutMode, roomId, playingNowId, roomIsPlaying, isTikTokNow, playingNow]);
+    }, [effectiveLayoutMode, isCarMode, roomId, playingNowId, roomIsPlaying, isTikTokNow, playingNow]);
 
     const syncCaptionTracksFromPlayer = useCallback(
         (player: YT.Player) => {
@@ -379,7 +383,7 @@ function PlayerColumnInner({
     );
 
     useEffect(() => {
-        if (!playingNowId) {
+        if (isCarMode || !playingNowId) {
             embedSeedVideoIdRef.current = null;
             prevPlayingNowIdRef.current = null;
             setYoutubeEmbedMounted(false);
@@ -412,10 +416,10 @@ function PlayerColumnInner({
         }
 
         applyTrackToPlayer(player, playingNowId);
-    }, [playingNowId, isTikTokNow, youtubeEmbedMounted, applyTrackToPlayer, setPlayer]);
+    }, [isCarMode, playingNowId, isTikTokNow, youtubeEmbedMounted, applyTrackToPlayer, setPlayer]);
 
     useEffect(() => {
-        if (!isTikTokNow || !youtubeEmbedMounted) {
+        if (isCarMode || !isTikTokNow || !youtubeEmbedMounted) {
             return;
         }
 
@@ -423,9 +427,12 @@ function PlayerColumnInner({
         if (isYoutubePlayerUsable(player)) {
             applyRoomPlaybackToPlayer(player, false);
         }
-    }, [isTikTokNow, youtubeEmbedMounted]);
+    }, [isCarMode, isTikTokNow, youtubeEmbedMounted]);
 
     useEffect(() => {
+        if (isCarMode) {
+            return;
+        }
         const player = useYouTubeStore.getState().player;
         if (!isYoutubePlayerUsable(player)) {
             return;
@@ -435,7 +442,7 @@ function PlayerColumnInner({
             languageCode: captionsLanguage,
             tracks: captionTracks,
         });
-    }, [captionsEnabled, captionsLanguage, captionTracks, captionTracksVideoId]);
+    }, [isCarMode, captionsEnabled, captionsLanguage, captionTracks, captionTracksVideoId]);
 
     const onPlayerReady = (event: YT.PlayerEvent) => {
         setPlayer(event.target);
@@ -586,7 +593,14 @@ function PlayerColumnInner({
 
     const playerSurface = (
         <div ref={playerSurfaceRef} className="relative h-full w-full">
-            {playingNow ? (
+            {isCarMode && roomId ? (
+                <TvCarModeScreen
+                    roomId={roomId}
+                    roomPassword={roomPassword}
+                    locale={locale}
+                    onOpenSettingsAction={onOpenSettingsAction}
+                />
+            ) : playingNow ? (
                 <PlayerEmbedSurfaceMemo
                     playingNowId={playingNow.id}
                     isPhotoPost={isTikTokPhotoPost({ video: playingNow })}
@@ -683,7 +697,7 @@ function PlayerColumnInner({
                 </div>
             ) : null}
 
-            {playingNow && shouldShowTimer && videoQueue.length > 0 && (
+            {playingNow && !isCarMode && shouldShowTimer && videoQueue.length > 0 && (
                 <div
                     className={cn(
                         'absolute inset-0 z-10 flex flex-col items-center justify-center p-4 text-center',
@@ -739,6 +753,7 @@ function PlayerColumnInner({
 
             <div className="absolute left-safe-offset top-safe-offset z-10 flex flex-col items-start gap-2.5">
                 {!isTvPlayerIdle &&
+                    !isCarMode &&
                     roomId &&
                     effectiveLayoutMode !== 'remote' &&
                     showQRInPlayer && (

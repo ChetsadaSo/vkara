@@ -33,6 +33,7 @@ import {
 import { useYouTubeStore } from '@/store/youtubeStore';
 import { PlayerEmbedSurfaceMemo } from '@/components/player/player-embed-surface';
 import { TV_FOCUS_KEYS } from '@/lib/tv-spatial-nav';
+import { TvCarModeScreen } from './tv-car-mode-screen';
 
 const TvPlayerQrZone = dynamic(
     () => import('@/components/pages/youtube/TvPlayerQrZone').then((m) => m.TvPlayerQrZone),
@@ -54,6 +55,7 @@ function TvPlayerHostInner({ onOpenSettingsAction }: TvPlayerHostProps) {
         roomPassword,
         roomIsPlaying,
         showQRInPlayer,
+        carMode,
         captionsEnabled,
         captionsLanguage,
         captionTracks,
@@ -69,6 +71,7 @@ function TvPlayerHostInner({ onOpenSettingsAction }: TvPlayerHostProps) {
             roomPassword: s.room?.password,
             roomIsPlaying: s.room?.isPlaying ?? false,
             showQRInPlayer: s.room?.showQRInPlayer ?? true,
+            carMode: s.room?.carMode ?? false,
             captionsEnabled: s.room?.captionsEnabled ?? false,
             captionsLanguage: s.room?.captionsLanguage ?? DEFAULT_CAPTION_LANGUAGE,
             captionTracks: s.room?.captionTracks ?? EMPTY_CAPTION_TRACKS,
@@ -96,7 +99,7 @@ function TvPlayerHostInner({ onOpenSettingsAction }: TvPlayerHostProps) {
     const embedSeedVideoIdRef = useRef<string | null>(null);
     const [youtubeEmbedMounted, setYoutubeEmbedMounted] = useState(false);
 
-    const isTvIdle = Boolean(roomId && !playingNow);
+    const isTvIdle = Boolean(roomId && !playingNow && !carMode);
     const playingNowId = playingNow?.id;
     const isTikTokNow = isTikTokPlayback({ video: playingNow });
 
@@ -111,7 +114,7 @@ function TvPlayerHostInner({ onOpenSettingsAction }: TvPlayerHostProps) {
     }, [playingNowId]);
 
     useEffect(() => {
-        if (!roomId || !playingNowId) {
+        if (carMode || !roomId || !playingNowId) {
             return;
         }
         if (isTikTokNow) {
@@ -135,7 +138,7 @@ function TvPlayerHostInner({ onOpenSettingsAction }: TvPlayerHostProps) {
             youtubePlayer: player,
             isPlaying: roomIsPlaying,
         });
-    }, [roomId, playingNowId, roomIsPlaying, isTikTokNow, playingNow]);
+    }, [carMode, roomId, playingNowId, roomIsPlaying, isTikTokNow, playingNow]);
 
     const syncCaptionTracksFromPlayer = useCallback(
         (player: YT.Player) => {
@@ -188,7 +191,7 @@ function TvPlayerHostInner({ onOpenSettingsAction }: TvPlayerHostProps) {
     );
 
     useEffect(() => {
-        if (!playingNowId) {
+        if (carMode || !playingNowId) {
             embedSeedVideoIdRef.current = null;
             prevPlayingNowIdRef.current = null;
             setYoutubeEmbedMounted(false);
@@ -221,10 +224,10 @@ function TvPlayerHostInner({ onOpenSettingsAction }: TvPlayerHostProps) {
         }
 
         applyTrackToPlayer(player, playingNowId);
-    }, [playingNowId, isTikTokNow, youtubeEmbedMounted, applyTrackToPlayer, setPlayer]);
+    }, [carMode, playingNowId, isTikTokNow, youtubeEmbedMounted, applyTrackToPlayer, setPlayer]);
 
     useEffect(() => {
-        if (!isTikTokNow || !youtubeEmbedMounted) {
+        if (carMode || !isTikTokNow || !youtubeEmbedMounted) {
             return;
         }
 
@@ -232,9 +235,12 @@ function TvPlayerHostInner({ onOpenSettingsAction }: TvPlayerHostProps) {
         if (isYoutubePlayerUsable(player)) {
             applyRoomPlaybackToPlayer(player, false);
         }
-    }, [isTikTokNow, youtubeEmbedMounted]);
+    }, [carMode, isTikTokNow, youtubeEmbedMounted]);
 
     useEffect(() => {
+        if (carMode) {
+            return;
+        }
         const player = useYouTubeStore.getState().player;
         if (!isYoutubePlayerUsable(player)) {
             return;
@@ -244,7 +250,7 @@ function TvPlayerHostInner({ onOpenSettingsAction }: TvPlayerHostProps) {
             languageCode: captionsLanguage,
             tracks: captionTracks,
         });
-    }, [captionsEnabled, captionsLanguage, captionTracks, captionTracksVideoId]);
+    }, [carMode, captionsEnabled, captionsLanguage, captionTracks, captionTracksVideoId]);
 
     const onPlayerReady = useCallback(
         (event: YT.PlayerEvent) => {
@@ -378,7 +384,14 @@ function TvPlayerHostInner({ onOpenSettingsAction }: TvPlayerHostProps) {
 
     return (
         <div className="tv-fill bg-black">
-            {playingNowId ? (
+            {carMode && roomId ? (
+                <TvCarModeScreen
+                    roomId={roomId}
+                    roomPassword={roomPassword}
+                    locale={locale}
+                    onOpenSettingsAction={onOpenSettingsAction}
+                />
+            ) : playingNowId ? (
                 <PlayerEmbedSurfaceMemo
                     playingNowId={playingNowId}
                     isPhotoPost={isTikTokPhotoPost({ video: playingNow })}

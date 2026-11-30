@@ -68,6 +68,7 @@ function migrateStoreState(name: string, state: unknown): unknown {
                     password?: string;
                     hasPassword?: boolean;
                     showQRInPlayer?: boolean;
+                    carMode?: boolean;
                     captionsEnabled?: boolean;
                     captionsLanguage?: string;
                 } | null;
@@ -82,6 +83,7 @@ function migrateStoreState(name: string, state: unknown): unknown {
                           password: youtube.room.password,
                           hasPassword: youtube.room.hasPassword,
                           showQRInPlayer: youtube.room.showQRInPlayer,
+                          carMode: youtube.room.carMode,
                           captionsEnabled: youtube.room.captionsEnabled,
                           captionsLanguage: youtube.room.captionsLanguage,
                       }

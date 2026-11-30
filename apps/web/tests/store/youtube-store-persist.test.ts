@@ -49,6 +49,7 @@ describe('youtubeStore persist partialize', () => {
                 creatorId: 'c1',
                 locked: false,
                 showQRInPlayer: true,
+                carMode: false,
                 captionsEnabled: false,
                 captionsLanguage: 'en',
                 captionTracks: [],

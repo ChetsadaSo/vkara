@@ -25,6 +25,7 @@ describe('normalizePersistedRoom', () => {
             historyQueue: [],
             volume: 100,
             showQRInPlayer: true,
+            carMode: false,
             captionsEnabled: false,
             captionsLanguage: DEFAULT_CAPTION_LANGUAGE,
             captionTracks: [],
@@ -105,6 +106,7 @@ describe('normalizePersistedRoom', () => {
             videoQueue: [{ id: 'v1' } as never],
             volume: -10,
             showQRInPlayer: false,
+            carMode: true,
             captionsEnabled: true,
             captionsLanguage: 'en',
             currentTime: 42,
@@ -114,6 +116,7 @@ describe('normalizePersistedRoom', () => {
         expect(normalized?.volume).toBe(0);
         expect(normalized?.videoQueue).toHaveLength(1);
         expect(normalized?.showQRInPlayer).toBe(false);
+        expect(normalized?.carMode).toBe(true);
         expect(normalized?.captionsEnabled).toBe(true);
         expect(normalized?.captionsLanguage).toBe('en');
         expect(normalized?.currentTime).toBe(42);

@@ -16,6 +16,7 @@ describe('apply-tv-restore', () => {
             currentTime: -5,
             volume: 150,
             showQRInPlayer: false,
+            carMode: true,
             captionsEnabled: true,
             captionsLanguage: 'en',
             captionTracks: [{ languageCode: 'en', displayName: 'English' }],
@@ -50,6 +51,7 @@ describe('apply-tv-restore', () => {
             currentTime: 12,
             volume: 80,
             showQRInPlayer: false,
+            carMode: true,
             captionsEnabled: true,
             captionsLanguage: 'en',
             captionTracks: [],
@@ -75,6 +77,7 @@ describe('apply-tv-restore', () => {
         expect(room.currentTime).toBe(12);
         expect(room.volume).toBe(80);
         expect(room.showQRInPlayer).toBe(false);
+        expect(room.carMode).toBe(true);
         expect(room.captionsEnabled).toBe(true);
         expect(room.tiktokPhotoIndex).toBe(2);
         expect(room.tiktokPhotoMaxIndex).toBe(4);

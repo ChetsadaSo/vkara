@@ -38,6 +38,7 @@ export function captureTvRoomSnapshot(room: Omit<Room, 'clients'> | null): TvRoo
             currentTime: normalized.currentTime,
             volume: normalized.volume,
             showQRInPlayer: normalized.showQRInPlayer,
+            carMode: normalized.carMode,
             captionsEnabled: normalized.captionsEnabled,
             captionsLanguage: normalized.captionsLanguage,
             captionTracks: [...normalized.captionTracks],

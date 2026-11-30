@@ -44,6 +44,8 @@ export interface Room {
     volume: number;
     /** Corner QR overlay on the TV player (synced across clients). */
     showQRInPlayer: boolean;
+    /** Use SureRod Music as the room's audio transport (synced across clients). */
+    carMode: boolean;
     /** Closed captions on the TV/laptop player (synced across clients). */
     captionsEnabled: boolean;
     /** Preferred caption track language (synced across clients). */

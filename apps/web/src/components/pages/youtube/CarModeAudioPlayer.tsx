@@ -1,0 +1,450 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Car, LoaderCircle, Pause, Play, Radio } from 'lucide-react';
+
+import type { YouTubeVideo } from '@vkara/youtube';
+import { useScopedI18n } from '@/locales/client';
+import { useWebSocket } from '@/providers/websocket-provider';
+import { useYouTubeStore } from '@/store/youtubeStore';
+import { getOrCreateDeviceId } from '@/lib/device-id';
+import { isRoomHost } from '@/lib/room-permissions';
+import {
+    buildCarMusicQueuePayload,
+    parseCarMusicQueue,
+    parseCarMusicStatus,
+    resolveCarMusicHlsRecoveryAction,
+    resolveCarMusicAudioUrl,
+    resolveCarMusicBrowserApiUrl,
+} from '@/lib/car-mode-music';
+import { getVideoThumbnailUrl } from '@vkara/tiktok';
+import { Button } from '@/components/ui/button';
+
+const STATUS_POLL_MS = 5_000;
+
+type BridgePhase = 'waiting' | 'ready' | 'error';
+
+type CarModeRoomState = {
+    roomId: string | null;
+    playingNow: YouTubeVideo | null;
+    roomIsPlaying: boolean;
+    isHost: boolean;
+};
+
+function getMediaSession(): MediaSession | null {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) {
+        return null;
+    }
+    return navigator.mediaSession;
+}
+
+export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
+    const t = useScopedI18n('youtubePage');
+    const room = useYouTubeStore((state) => state.room);
+    const { ensureConnectedAndSend } = useWebSocket();
+    const audioRef = useRef<HTMLAudioElement | null>(null);
+    const hlsRef = useRef<import('hls.js').default | null>(null);
+    const roomStateRef = useRef<CarModeRoomState>({
+        roomId: null,
+        playingNow: null,
+        roomIsPlaying: false,
+        isHost: false,
+    });
+    const enabledRef = useRef(enabled);
+    const lastRemoteVideoIdRef = useRef<string | null>(null);
+    const lastAdvancedRoomVideoIdRef = useRef<string | null>(null);
+    const queuedVideoIdsRef = useRef(new Set<string>());
+    const enqueueInFlightRef = useRef(new Set<string>());
+    const userActivatedRef = useRef(false);
+
+    const [audioUrl, setAudioUrl] = useState<string | null>(null);
+    const [phase, setPhase] = useState<BridgePhase>('waiting');
+    const [userActivated, setUserActivated] = useState(false);
+    const [isAudioPlaying, setIsAudioPlaying] = useState(false);
+    const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+    const deviceId = getOrCreateDeviceId();
+    const roomState: CarModeRoomState = {
+        roomId: room?.id ?? null,
+        playingNow: room?.playingNow ?? null,
+        roomIsPlaying: room?.isPlaying ?? false,
+        isHost: isRoomHost(room, deviceId),
+    };
+    roomStateRef.current = roomState;
+    enabledRef.current = enabled;
+
+    const queueCurrentTrack = useCallback(async (video: YouTubeVideo): Promise<boolean> => {
+        const videoId = video.id;
+        if (
+            queuedVideoIdsRef.current.has(videoId) ||
+            enqueueInFlightRef.current.has(videoId)
+        ) {
+            return true;
+        }
+
+        enqueueInFlightRef.current.add(videoId);
+        try {
+            const response = await fetch(
+                `${resolveCarMusicBrowserApiUrl()}/queue`,
+                {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify(buildCarMusicQueuePayload(video)),
+                    cache: 'no-store',
+                },
+            );
+            if (!response.ok) {
+                return false;
+            }
+            queuedVideoIdsRef.current.add(videoId);
+            return true;
+        } catch {
+            return false;
+        } finally {
+            enqueueInFlightRef.current.delete(videoId);
+        }
+    }, []);
+
+    const syncMusicStatus = useCallback(async () => {
+        if (!enabledRef.current) return;
+
+        const { roomId, playingNow, isHost } = roomStateRef.current;
+        if (!roomId || !playingNow) {
+            setAudioUrl(null);
+            setPhase('waiting');
+            setStatusMessage(null);
+            return;
+        }
+
+        try {
+            const baseUrl = resolveCarMusicBrowserApiUrl();
+            const statusResponse = await fetch(`${baseUrl}/brave/status`, {
+                cache: 'no-store',
+            });
+            if (!statusResponse.ok) {
+                throw new Error(`status_${statusResponse.status}`);
+            }
+            const status = parseCarMusicStatus(await statusResponse.json());
+            if (!status) {
+                throw new Error('invalid_status');
+            }
+
+            const remoteVideoId = status.current?.videoId ?? null;
+            const previousRemoteVideoId = lastRemoteVideoIdRef.current;
+            lastRemoteVideoIdRef.current = remoteVideoId;
+
+            // shortcut: SureRod Music is still one shared stream; split backend lanes
+            // are required before multiple car-mode rooms can play concurrently.
+            // The host mirrors its stream transition back to the anonymous room queue.
+            if (
+                isHost &&
+                previousRemoteVideoId === playingNow.id &&
+                remoteVideoId &&
+                remoteVideoId !== playingNow.id &&
+                lastAdvancedRoomVideoIdRef.current !== playingNow.id
+            ) {
+                lastAdvancedRoomVideoIdRef.current = playingNow.id;
+                ensureConnectedAndSend({ type: 'nextVideo' });
+            }
+
+            const playableAudioUrl = resolveCarMusicAudioUrl(status.audioUrl, baseUrl);
+            if (remoteVideoId === playingNow.id && playableAudioUrl) {
+                setAudioUrl(playableAudioUrl);
+                setPhase('ready');
+                setStatusMessage(null);
+                return;
+            }
+
+            setAudioUrl(null);
+            setPhase('waiting');
+            setStatusMessage(
+                isHost ? t('carModeAudioPreparing') : t('carModeAudioWaitingForHost'),
+            );
+
+            if (!isHost) return;
+
+            const queueResponse = await fetch(`${baseUrl}/queue`, {
+                cache: 'no-store',
+            });
+            const queue = queueResponse.ok
+                ? parseCarMusicQueue(await queueResponse.json())
+                : null;
+            const alreadyQueued = Boolean(
+                queue?.current?.videoId === playingNow.id ||
+                    queue?.queued.some((track) => track.videoId === playingNow.id),
+            );
+
+            if (!alreadyQueued) {
+                const queued = await queueCurrentTrack(playingNow);
+                if (!queued) {
+                    setPhase('error');
+                    setStatusMessage(t('carModeAudioUnavailable'));
+                }
+            }
+        } catch {
+            setAudioUrl(null);
+            setPhase('error');
+            setStatusMessage(t('carModeAudioUnavailable'));
+        }
+    }, [ensureConnectedAndSend, queueCurrentTrack, t]);
+
+    useEffect(() => {
+        if (!enabled) {
+            setAudioUrl(null);
+            setPhase('waiting');
+            setStatusMessage(null);
+            setIsAudioPlaying(false);
+            lastRemoteVideoIdRef.current = null;
+            lastAdvancedRoomVideoIdRef.current = null;
+            queuedVideoIdsRef.current.clear();
+            userActivatedRef.current = false;
+            setUserActivated(false);
+            audioRef.current?.pause();
+            return;
+        }
+
+        lastRemoteVideoIdRef.current = null;
+        lastAdvancedRoomVideoIdRef.current = null;
+        void syncMusicStatus();
+        const interval = window.setInterval(() => void syncMusicStatus(), STATUS_POLL_MS);
+        return () => window.clearInterval(interval);
+    }, [enabled, room?.playingNow?.id, syncMusicStatus]);
+
+    useEffect(() => {
+        if (!enabled || !audioUrl || !audioRef.current) {
+            return;
+        }
+
+        let cancelled = false;
+        const audio = audioRef.current;
+
+        const attachAudio = async () => {
+            try {
+                const { default: Hls } = await import('hls.js');
+                if (cancelled) return;
+
+                if (Hls.isSupported()) {
+                    const hls = new Hls({
+                        liveSyncDurationCount: 3,
+                        liveMaxLatencyDurationCount: 6,
+                        maxBufferLength: 24,
+                        maxMaxBufferLength: 30,
+                        backBufferLength: 0,
+                        enableWorker: true,
+                        lowLatencyMode: false,
+                    });
+                    hlsRef.current = hls;
+                    hls.loadSource(audioUrl);
+                    hls.attachMedia(audio);
+                    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                        if (userActivatedRef.current && roomStateRef.current.roomIsPlaying) {
+                            void audio.play().catch(() => undefined);
+                        }
+                    });
+                    hls.on(Hls.Events.ERROR, (_event, data) => {
+                        const action = resolveCarMusicHlsRecoveryAction(data);
+                        if (action === 'restartLoad') {
+                            setPhase('waiting');
+                            setStatusMessage(t('carModeAudioPreparing'));
+                            hls.startLoad();
+                        } else if (action === 'recoverMedia') {
+                            setPhase('waiting');
+                            setStatusMessage(t('carModeAudioPreparing'));
+                            hls.recoverMediaError();
+                        } else if (action === 'fail') {
+                            setPhase('error');
+                            setStatusMessage(t('carModeAudioUnavailable'));
+                        }
+                    });
+                    return;
+                }
+
+                if (audio.canPlayType('application/vnd.apple.mpegurl')) {
+                    audio.src = audioUrl;
+                    audio.load();
+                    return;
+                }
+
+                setPhase('error');
+                setStatusMessage(t('carModeAudioUnsupported'));
+            } catch {
+                setPhase('error');
+                setStatusMessage(t('carModeAudioUnavailable'));
+            }
+        };
+
+        void attachAudio();
+        return () => {
+            cancelled = true;
+            hlsRef.current?.destroy();
+            hlsRef.current = null;
+            audio.pause();
+            audio.removeAttribute('src');
+            audio.load();
+        };
+    }, [audioUrl, enabled, t]);
+
+    useEffect(() => {
+        const audio = audioRef.current;
+        if (!audio || !enabled || !userActivated || !audioUrl) return;
+
+        if (roomStateRef.current.roomIsPlaying) {
+            void audio.play().catch(() => {
+                setPhase('waiting');
+                setStatusMessage(t('carModeAudioStartHint'));
+            });
+        } else {
+            audio.pause();
+        }
+    }, [audioUrl, enabled, room?.isPlaying, t, userActivated]);
+
+    useEffect(() => {
+        const mediaSession = getMediaSession();
+        const playingNow = roomStateRef.current.playingNow;
+        if (!enabled || !mediaSession || !playingNow) return;
+
+        try {
+            mediaSession.metadata = new MediaMetadata({
+                title: playingNow.title,
+                artist: playingNow.channels?.[0]?.name ?? 'YouTube',
+                album: 'คารารถ',
+                artwork: [
+                    {
+                        src: getVideoThumbnailUrl({ video: playingNow, size: 'large' }),
+                    },
+                ],
+            });
+        } catch {
+            // Media Session is optional; audio playback remains usable when metadata is rejected.
+        }
+
+        const handlePlay = () => {
+            userActivatedRef.current = true;
+            setUserActivated(true);
+            void audioRef.current?.play().catch(() => undefined);
+        };
+        const handlePause = () => audioRef.current?.pause();
+        const handleNext = () => {
+            const current = roomStateRef.current;
+            if (current.isHost && current.roomId) {
+                ensureConnectedAndSend({ type: 'nextVideo' });
+            }
+        };
+
+        const setActionHandler = (
+            action: MediaSessionAction,
+            handler: MediaSessionActionHandler | null,
+        ) => {
+            try {
+                mediaSession.setActionHandler(action, handler);
+            } catch {
+                // Browsers may expose Media Session but omit individual actions.
+            }
+        };
+
+        setActionHandler('play', handlePlay);
+        setActionHandler('pause', handlePause);
+        setActionHandler('nexttrack', handleNext);
+        return () => {
+            setActionHandler('play', null);
+            setActionHandler('pause', null);
+            setActionHandler('nexttrack', null);
+            mediaSession.metadata = null;
+        };
+    }, [enabled, ensureConnectedAndSend, room?.playingNow?.id]);
+
+    const handleToggleAudio = useCallback(() => {
+        userActivatedRef.current = true;
+        setUserActivated(true);
+        const audio = audioRef.current;
+        if (!audio) return;
+
+        if (!audioUrl) {
+            void syncMusicStatus();
+            return;
+        }
+
+        if (audio.paused) {
+            void audio.play().catch(() => {
+                setPhase('waiting');
+                setStatusMessage(t('carModeAudioStartHint'));
+            });
+        } else {
+            audio.pause();
+        }
+    }, [audioUrl, syncMusicStatus, t]);
+
+    const handleAudioPlay = useCallback(() => {
+        setIsAudioPlaying(true);
+        const mediaSession = getMediaSession();
+        if (mediaSession) mediaSession.playbackState = 'playing';
+    }, []);
+
+    const handleAudioPause = useCallback(() => {
+        setIsAudioPlaying(false);
+        const mediaSession = getMediaSession();
+        if (mediaSession) mediaSession.playbackState = 'paused';
+    }, []);
+
+    if (!enabled || !room?.id) {
+        return null;
+    }
+
+    const label = !room.playingNow
+        ? t('carModeAudioNoSong')
+        : phase === 'error'
+          ? (statusMessage ?? t('carModeAudioUnavailable'))
+          : phase === 'ready' && userActivated
+            ? t('carModeAudioReady')
+            : (statusMessage ?? t('carModeAudioStart'));
+
+    return (
+        <div className="pointer-events-none fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex justify-center sm:inset-x-auto sm:right-4 sm:w-[min(24rem,calc(100vw-2rem))]">
+            <div className="pointer-events-auto flex w-full items-center gap-3 rounded-2xl border bg-background/95 px-3 py-2 shadow-xl backdrop-blur supports-[backdrop-filter]:bg-background/80">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    {phase === 'waiting' ? (
+                        <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
+                    ) : (
+                        <Radio className="h-4 w-4" aria-hidden />
+                    )}
+                </div>
+                <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1 text-xs font-semibold">
+                        <Car className="h-3.5 w-3.5" aria-hidden />
+                        {t('carModeAudioTitle')}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground" aria-live="polite">
+                        {label}
+                    </p>
+                </div>
+                <Button
+                    type="button"
+                    size="icon"
+                    variant="secondary"
+                    className="h-10 w-10 shrink-0 rounded-full"
+                    onClick={handleToggleAudio}
+                    disabled={!room.playingNow}
+                    aria-label={isAudioPlaying ? t('pause') : t('carModeAudioPlay')}
+                >
+                    {isAudioPlaying ? (
+                        <Pause className="h-4 w-4" fill="currentColor" aria-hidden />
+                    ) : (
+                        <Play className="h-4 w-4" fill="currentColor" aria-hidden />
+                    )}
+                </Button>
+                <audio
+                    ref={audioRef}
+                    className="sr-only"
+                    preload="none"
+                    playsInline
+                    onPlay={handleAudioPlay}
+                    onPause={handleAudioPause}
+                    onError={() => {
+                        setPhase('error');
+                        setStatusMessage(t('carModeAudioUnavailable'));
+                    }}
+                />
+            </div>
+        </div>
+    );
+}

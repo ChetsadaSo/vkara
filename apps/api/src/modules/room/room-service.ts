@@ -644,6 +644,7 @@ export function createRoomService({
             queueMode: 'fifo',
             volume: 100,
             showQRInPlayer: true,
+            carMode: false,
             captionsEnabled: false,
             captionsLanguage: DEFAULT_CAPTION_LANGUAGE,
             captionTracks: [],
@@ -1280,6 +1281,21 @@ export function createRoomService({
 
         const room = await mutateRoom(roomId, (room) => {
             room.showQRInPlayer = show;
+        });
+
+        broadcastRoomState(roomId, room);
+    }
+
+    async function setCarMode(ws: ElysiaWS, enabled: boolean): Promise<void> {
+        const roomId = await validateClientInRoom(ws);
+        const deviceId = await resolveDeviceIdForWs(ws);
+        if (!deviceId) {
+            throw new RoomError(ErrorCode.NOT_IN_ROOM);
+        }
+
+        const room = await mutateRoom(roomId, (room) => {
+            requireHost(room, deviceId);
+            room.carMode = enabled;
         });
 
         broadcastRoomState(roomId, room);
@@ -1922,6 +1938,12 @@ export function createRoomService({
                     throw new RoomError(ErrorCode.INVALID_MESSAGE, 'Invalid showQRInPlayer value');
                 }
                 await setShowQRInPlayer(ws, message.show);
+                break;
+            case 'setCarMode':
+                if (typeof message.enabled !== 'boolean') {
+                    throw new RoomError(ErrorCode.INVALID_MESSAGE, 'Invalid carMode value');
+                }
+                await setCarMode(ws, message.enabled);
                 break;
             case 'setCaptionsEnabled':
                 if (typeof message.enabled !== 'boolean') {

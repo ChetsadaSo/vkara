@@ -114,6 +114,7 @@ describe('queue WebSocket messages', () => {
         ).toBe(true);
         expect(accepts({ ...base, type: 'setQueueMode', mode: 'fair' })).toBe(true);
         expect(accepts({ ...base, type: 'setQueueMode', mode: 'fifo' })).toBe(true);
+        expect(accepts({ ...base, type: 'setCarMode', enabled: true })).toBe(true);
 
         expect(
             accepts({ ...base, type: 'reorderQueue', queueItemIds: ['item-1', 'item-1'] }),
@@ -138,6 +139,7 @@ describe('tvRoomRestoreSchema', () => {
             currentTime: 12,
             volume: 80,
             showQRInPlayer: true,
+            carMode: true,
             captionsEnabled: false,
             captionsLanguage: 'th',
             captionTracks: [],

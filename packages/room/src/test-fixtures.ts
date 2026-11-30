@@ -10,6 +10,7 @@ export function createTestPersistedRoom(overrides: Partial<PersistedRoom> = {}):
         queueMode: 'fifo',
         volume: 100,
         showQRInPlayer: true,
+        carMode: false,
         captionsEnabled: false,
         captionsLanguage: 'vi',
         captionTracks: [],

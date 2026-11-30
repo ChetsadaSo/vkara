@@ -18,6 +18,7 @@ import { useWebSocketStore } from '@/store/websocketStore';
 
 import { ConnectionStatusToast } from '@/components/connection-status-toast';
 import { Button } from '@/components/ui/button';
+import { CarModeAudioPlayer } from './CarModeAudioPlayer';
 import {
     PlayerColumnSkeleton,
     RemoteShellSkeleton,
@@ -45,6 +46,7 @@ function getFinePointerSnapshot() {
 
 export default function YoutubePlayerPage() {
     const playingNow = useYouTubeStore((s) => s.room?.playingNow);
+    const carMode = useYouTubeStore((s) => s.room?.carMode ?? false);
     const currentTab = useYouTubeStore((s) => s.currentTab);
     const setCurrentTab = useYouTubeStore((s) => s.setCurrentTab);
 
@@ -133,6 +135,7 @@ export default function YoutubePlayerPage() {
     return (
         <div className={cn('flex h-dvh-screen w-full flex-col overflow-hidden', 'bg-background')}>
             <ConnectionStatusToast />
+            <CarModeAudioPlayer enabled={carMode && !isTvViewport} />
             <main className="flex min-h-0 flex-1 flex-col overflow-hidden md:h-full md:flex-row">
                 {showsPlayer && (
                     <div

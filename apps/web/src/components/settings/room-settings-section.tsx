@@ -87,6 +87,7 @@ export function RoomSettingsSection({ isRemoteLayout }: RoomSettingsSectionProps
         : roomPassword;
     const roomHasPassword = Boolean(room?.hasPassword || room?.password || storedRejoinPassword);
     const showQRInPlayer = room?.showQRInPlayer ?? true;
+    const carMode = room?.carMode ?? false;
 
     const shareableUrl = useMemo(
         () =>
@@ -116,6 +117,32 @@ export function RoomSettingsSection({ isRemoteLayout }: RoomSettingsSectionProps
             });
         },
         [room?.id, ensureConnectedAndSend, t],
+    );
+
+    const handleCarModeChange = useCallback(
+        (value: string) => {
+            if (!room?.id) {
+                toastSessionNotReady({
+                    title: t('toast.sessionNotReady'),
+                    description: t('toast.sessionNotReadyDescription'),
+                });
+                return;
+            }
+            if (!isHost) {
+                toast({
+                    title: t('toast.notHost'),
+                    description: t('toast.notHostDescription'),
+                    variant: 'destructive',
+                });
+                return;
+            }
+
+            ensureConnectedAndSend({
+                type: 'setCarMode',
+                enabled: value === 'car',
+            });
+        },
+        [ensureConnectedAndSend, isHost, room?.id, t],
     );
 
     const createRoom = useCallback(() => {
@@ -393,6 +420,30 @@ export function RoomSettingsSection({ isRemoteLayout }: RoomSettingsSectionProps
                                     <SelectContent>
                                         <SelectItem value="true">{tRoom('show')}</SelectItem>
                                         <SelectItem value="false">{tRoom('hide')}</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            }
+                        />
+                        <SettingsRow
+                            label={tRoom('carMode')}
+                            hint={isHost ? tRoom('carModeHint') : tRoom('carModeHostOnly')}
+                            htmlFor="car-mode"
+                            control={
+                                <Select
+                                    value={carMode ? 'car' : 'normal'}
+                                    onValueChange={handleCarModeChange}
+                                    disabled={!isHost}
+                                >
+                                    <SelectTrigger id="car-mode" className="w-[13rem] max-w-full">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="normal">
+                                            {tRoom('carModeNormal')}
+                                        </SelectItem>
+                                        <SelectItem value="car">
+                                            {tRoom('carModeEnabled')}
+                                        </SelectItem>
                                     </SelectContent>
                                 </Select>
                             }

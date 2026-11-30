@@ -77,6 +77,7 @@ export const tvRoomRestoreSchema = z.object({
     currentTime: z.number(),
     volume: z.number(),
     showQRInPlayer: z.boolean(),
+    carMode: z.boolean().optional(),
     captionsEnabled: z.boolean(),
     captionsLanguage: z.string(),
     captionTracks: z.array(captionTrackSchema),
@@ -164,6 +165,7 @@ const wsClientMessageShapeSchema = z.discriminatedUnion('type', [
     withBase({ type: z.literal('nextVideo') }),
     withBase({ type: z.literal('setVolume'), volume: z.number() }),
     withBase({ type: z.literal('setShowQRInPlayer'), show: z.boolean() }),
+    withBase({ type: z.literal('setCarMode'), enabled: z.boolean() }),
     withBase({ type: z.literal('setCaptionsEnabled'), enabled: z.boolean() }),
     withBase({ type: z.literal('setCaptionsLanguage'), languageCode: z.string() }),
     withBase({

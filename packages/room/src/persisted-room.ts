@@ -42,6 +42,7 @@ export function normalizePersistedRoom(
         queueMode: room.queueMode === 'fair' ? 'fair' : 'fifo',
         volume: typeof room.volume === 'number' ? Math.min(100, Math.max(0, room.volume)) : 100,
         showQRInPlayer: room.showQRInPlayer ?? true,
+        carMode: room.carMode === true,
         captionsEnabled: room.captionsEnabled ?? false,
         captionsLanguage: room.captionsLanguage || DEFAULT_CAPTION_LANGUAGE,
         captionTracks: Array.isArray(room.captionTracks) ? room.captionTracks : [],

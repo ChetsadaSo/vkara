@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import { setFocus } from '@noriginmedia/norigin-spatial-navigation-core';
 import {
     Check,
+    Car,
     ChevronDown,
     DoorClosed,
     Languages,
@@ -308,6 +309,7 @@ export function TvSettingsPanel({ onCloseAction }: TvSettingsPanelProps) {
     const hostDeviceId = useYouTubeStore((s) => s.room?.hostDeviceId);
     const participants = useYouTubeStore((s) => s.room?.participants);
     const showQRInPlayer = useYouTubeStore((s) => s.room?.showQRInPlayer ?? true);
+    const carMode = useYouTubeStore((s) => s.room?.carMode ?? false);
     const enterTvLobby = useYouTubeStore((s) => s.enterTvLobby);
     const { ensureConnectedAndSend } = useWebSocket();
     const myDeviceId = getOrCreateDeviceId();
@@ -348,6 +350,14 @@ export function TvSettingsPanel({ onCloseAction }: TvSettingsPanelProps) {
             });
         },
         [roomId, ensureConnectedAndSend, t],
+    );
+
+    const handleCarModeChange = useCallback(
+        (next: 'normal' | 'car') => {
+            if (!roomId || !isHost) return;
+            ensureConnectedAndSend({ type: 'setCarMode', enabled: next === 'car' });
+        },
+        [ensureConnectedAndSend, isHost, roomId],
     );
 
     const toggleLock = useCallback(() => {
@@ -418,6 +428,19 @@ export function TvSettingsPanel({ onCloseAction }: TvSettingsPanelProps) {
                             { value: 'hide', label: tRoom('hide') },
                         ]}
                         onChangeAction={(next) => handleShowQrChange(next === 'show')}
+                    />
+
+                    <SettingsDropdown
+                        {...scrollProps}
+                        focusKey={TV_FOCUS_KEYS.settingsCarMode}
+                        sectionLabel={tRoom('carMode')}
+                        icon={<Car className="h-6 w-6" strokeWidth={2.5} aria-hidden />}
+                        value={carMode ? 'car' : 'normal'}
+                        options={[
+                            { value: 'normal', label: tRoom('carModeNormal') },
+                            { value: 'car', label: tRoom('carModeEnabled') },
+                        ]}
+                        onChangeAction={handleCarModeChange}
                     />
 
                     {roomLocked || isHost ? (

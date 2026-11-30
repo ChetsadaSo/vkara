@@ -17,6 +17,7 @@ export const TV_FOCUS_KEYS = {
     settingsPanel: 'TV_SETTINGS_PANEL',
     settingsClose: 'TV_SETTINGS_CLOSE',
     settingsQrToggle: 'TV_SETTINGS_QR_TOGGLE',
+    settingsCarMode: 'TV_SETTINGS_CAR_MODE',
     settingsLocale: 'TV_SETTINGS_LOCALE',
     settingsLeave: 'TV_SETTINGS_LEAVE',
     settingsCloseRoom: 'TV_SETTINGS_CLOSE_ROOM',
