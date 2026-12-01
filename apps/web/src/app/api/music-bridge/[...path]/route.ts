@@ -24,9 +24,14 @@ function whepUpstreamUrl(path: string): URL | null {
 function rewriteWhepLocation(request: Request, location: string): string | null {
     try {
         const upstream = new URL(location, DEFAULT_WHEP_UPSTREAM);
-        if (upstream.origin !== DEFAULT_WHEP_UPSTREAM) return null;
-        if (!upstream.pathname.startsWith('/room/whep')) return null;
-        const suffix = upstream.pathname.slice('/room/whep'.length);
+        const proxyPath = '/api/music-bridge/whep';
+        const upstreamPath = '/room/whep';
+        const isProxyPath = upstream.pathname.startsWith(proxyPath);
+        const isUpstreamPath = upstream.pathname.startsWith(upstreamPath);
+        if (!isProxyPath && !isUpstreamPath) return null;
+
+        const prefix = isProxyPath ? proxyPath : upstreamPath;
+        const suffix = upstream.pathname.slice(prefix.length) + upstream.search;
         return new URL(`/api/music-bridge/whep${suffix}`, request.url).toString();
     } catch {
         return null;

@@ -1,3 +1,17 @@
+export function resolveWhepSessionUrl(
+    location: string,
+    requestUrl: string,
+    pageUrl: string,
+): string | null {
+    try {
+        const request = new URL(requestUrl, pageUrl);
+        const session = new URL(location, request);
+        return session.origin === request.origin ? session.href : null;
+    } catch {
+        return null;
+    }
+}
+
 /**
  * Minimal WHEP receiver for SureRod Music's one-way audio stream.
  *
@@ -60,11 +74,11 @@ export class WhepAudioReader {
                 body: this.peer.localDescription.sdp,
             });
             const location = response.headers.get('location');
-            if (location) {
-                const session = new URL(location, this.url);
-                if (session.origin === new URL(this.url).origin) {
-                    this.sessionUrl = session.href;
-                }
+            const sessionUrl = location
+                ? resolveWhepSessionUrl(location, this.url, window.location.href)
+                : null;
+            if (sessionUrl) {
+                this.sessionUrl = sessionUrl;
             }
             if (this.closed) {
                 this.deleteSession();
