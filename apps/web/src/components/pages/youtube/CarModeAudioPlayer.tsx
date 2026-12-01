@@ -44,6 +44,20 @@ function getMediaSession(): MediaSession | null {
     return navigator.mediaSession;
 }
 
+function readRoomQrDataUrl(canvasId: string | null): string | null {
+    if (!canvasId) return null;
+
+    const canvas = document.getElementById(canvasId);
+    if (!(canvas instanceof HTMLCanvasElement)) return null;
+
+    try {
+        const dataUrl = canvas.toDataURL('image/png');
+        return dataUrl.startsWith('data:image/') ? dataUrl : null;
+    } catch {
+        return null;
+    }
+}
+
 export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
     const t = useScopedI18n('youtubePage');
     const locale = useCurrentLocale();
@@ -97,12 +111,25 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
             return;
         }
 
-        const frame = window.requestAnimationFrame(() => {
-            const canvas = document.getElementById(roomQrCanvasId);
-            setRoomQrDataUrl(canvas instanceof HTMLCanvasElement ? canvas.toDataURL('image/png') : null);
-        });
+        let cancelled = false;
+        let attempts = 0;
+        let frame = 0;
+        const capture = () => {
+            if (cancelled) return;
+            const dataUrl = readRoomQrDataUrl(roomQrCanvasId);
+            if (dataUrl || attempts >= 60) {
+                setRoomQrDataUrl(dataUrl);
+                return;
+            }
+            attempts += 1;
+            frame = window.requestAnimationFrame(capture);
+        };
+        frame = window.requestAnimationFrame(capture);
 
-        return () => window.cancelAnimationFrame(frame);
+        return () => {
+            cancelled = true;
+            window.cancelAnimationFrame(frame);
+        };
     }, [enabled, roomQrCanvasId, roomShareUrl]);
 
     const queueCurrentTrack = useCallback(async (video: YouTubeVideo): Promise<boolean> => {
@@ -435,11 +462,12 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
         if (!enabled || !mediaSession || !playingNow) return;
 
         try {
+            const qrDataUrl = readRoomQrDataUrl(roomQrCanvasId);
             mediaSession.metadata = new MediaMetadata({
                 title: playingNow.title,
                 artist: playingNow.channels?.[0]?.name ?? 'YouTube',
                 album: 'คารารถ',
-                artwork: buildCarModeMediaArtwork(roomQrDataUrl),
+                artwork: buildCarModeMediaArtwork(roomQrDataUrl, qrDataUrl),
             });
         } catch {
             // Media Session is optional; audio playback remains usable when metadata is rejected.
@@ -478,7 +506,13 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
             setActionHandler('nexttrack', null);
             mediaSession.metadata = null;
         };
-    }, [enabled, ensureConnectedAndSend, room?.playingNow?.id, roomQrDataUrl]);
+    }, [
+        enabled,
+        ensureConnectedAndSend,
+        room?.playingNow?.id,
+        roomQrCanvasId,
+        roomQrDataUrl,
+    ]);
 
     const handleToggleAudio = useCallback(() => {
         userActivatedRef.current = true;

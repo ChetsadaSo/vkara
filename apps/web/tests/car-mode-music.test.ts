@@ -18,6 +18,7 @@ describe('car mode music bridge', () => {
 
         expect(buildCarModeMediaArtwork(qrDataUrl)).toEqual([{ src: qrDataUrl }]);
         expect(buildCarModeMediaArtwork(null)).toEqual([]);
+        expect(buildCarModeMediaArtwork(null, qrDataUrl)).toEqual([{ src: qrDataUrl }]);
     });
 
     it('normalizes the public SureRod status response', () => {

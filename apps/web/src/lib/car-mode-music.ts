@@ -30,8 +30,14 @@ export type CarMusicQueue = {
 
 export type CarMusicHlsRecoveryAction = 'ignore' | 'restartLoad' | 'recoverMedia' | 'fail';
 
-export function buildCarModeMediaArtwork(qrDataUrl: string | null): Array<{ src: string }> {
-    return qrDataUrl?.startsWith('data:image/') ? [{ src: qrDataUrl }] : [];
+export function buildCarModeMediaArtwork(
+    qrDataUrl: string | null,
+    fallbackQrDataUrl: string | null = null,
+): Array<{ src: string }> {
+    const resolvedQrDataUrl = [qrDataUrl, fallbackQrDataUrl].find((value) =>
+        value?.startsWith('data:image/'),
+    );
+    return resolvedQrDataUrl ? [{ src: resolvedQrDataUrl }] : [];
 }
 
 export function resolveCarMusicHlsRecoveryAction(error: {
