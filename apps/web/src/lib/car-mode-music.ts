@@ -14,7 +14,6 @@ export type CarMusicTrack = {
 
 export type CarMusicStatus = {
     current: CarMusicTrack | null;
-    streamId: string | null;
     audioUrl: string | null;
     transport: 'hls' | 'webrtc';
     paused: boolean;
@@ -100,7 +99,6 @@ export function resolveCarMusicBrowserApiUrl(
 export function resolveCarMusicAudioUrl(
     audioUrl: string | null,
     apiBase = resolveCarMusicApiUrl(),
-    streamId: string | null = null,
 ): string | null {
     if (!audioUrl) return null;
     try {
@@ -109,9 +107,6 @@ export function resolveCarMusicAudioUrl(
             parsed.hostname === 'music-vm-agent.surerod.com' &&
             parsed.pathname === '/live/stream.m3u8'
         ) {
-            if (streamId && /^[A-Za-z0-9-]{20,80}$/.test(streamId)) {
-                return `https://music-vm-agent.surerod.com/public/brave/hls/${streamId}/index.m3u8`;
-            }
             const streamBase = apiBase.startsWith('/')
                 ? DEFAULT_CAR_MUSIC_API_URL
                 : apiBase;
@@ -142,7 +137,6 @@ export function parseCarMusicStatus(payload: unknown): CarMusicStatus | null {
 
     return {
         current: parseTrack(data.current),
-        streamId: optionalString(data.streamId),
         audioUrl: optionalHttpsUrl(data.audioUrl),
         transport,
         paused: data.paused === true,

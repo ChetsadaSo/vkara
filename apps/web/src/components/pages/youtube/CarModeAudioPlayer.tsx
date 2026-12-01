@@ -182,11 +182,7 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
                 ensureConnectedAndSend({ type: 'nextVideo' });
             }
 
-            const playableAudioUrl = resolveCarMusicAudioUrl(
-                status.audioUrl,
-                baseUrl,
-                status.streamId,
-            );
+            const playableAudioUrl = resolveCarMusicAudioUrl(status.audioUrl, baseUrl);
             if (remoteVideoId === playingNow.id && playableAudioUrl) {
                 setAudioUrl(playableAudioUrl);
                 setPhase('ready');

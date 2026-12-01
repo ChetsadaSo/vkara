@@ -12,18 +12,6 @@ public final class CarModeContract {
         return "คารารถ · ห้อง " + safe(roomId) + " · " + safe(title);
     }
 
-    public static String buildPublicHlsUrl(String streamId, String agentAudioUrl) {
-        if (streamId != null
-                && streamId.matches("[A-Za-z0-9-]{20,80}")
-                && agentAudioUrl != null
-                && agentAudioUrl.contains("music-vm-agent.surerod.com")) {
-            return "https://music-vm-agent.surerod.com/public/brave/hls/"
-                    + streamId
-                    + "/index.m3u8";
-        }
-        return agentAudioUrl;
-    }
-
     public static String buildWhepUrl(String candidate) {
         if (candidate != null) {
             String trimmed = candidate.trim();

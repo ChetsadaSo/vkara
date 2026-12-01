@@ -475,8 +475,7 @@ public final class CarMusicService extends MediaBrowserServiceCompat {
                 }
             }
             String audioUrl = data.optString("audioUrl", AUDIO_STREAM_URL);
-            String streamId = nullable(data.optString("streamId", null));
-            String resolvedAudioUrl = resolveAudioUrl(audioUrl, streamId);
+            String resolvedAudioUrl = resolveAudioUrl(audioUrl);
             String webrtcUrl = nullable(data.optString("webrtcUrl", null));
             if (webrtcUrl == null && "webrtc".equals(data.optString("transport", ""))) {
                 webrtcUrl = CarModeContract.buildWhepUrl(null);
@@ -696,10 +695,8 @@ public final class CarMusicService extends MediaBrowserServiceCompat {
         audioFocusHeld = false;
     }
 
-    private String resolveAudioUrl(String audioUrl, String streamId) {
+    private String resolveAudioUrl(String audioUrl) {
         if (TextUtils.isEmpty(audioUrl)) return AUDIO_STREAM_URL;
-        String publicHlsUrl = CarModeContract.buildPublicHlsUrl(streamId, audioUrl);
-        if (!safeEquals(publicHlsUrl, audioUrl)) return publicHlsUrl;
         if (audioUrl.contains("music-vm-agent.surerod.com")) return AUDIO_STREAM_URL;
         return audioUrl;
     }

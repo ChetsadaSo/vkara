@@ -34,17 +34,6 @@ public class CarModeContractTest {
     }
 
     @Test
-    public void privateAgentStreamBecomesThePublicHlsAssetUrl() {
-        assertEquals(
-                "https://music-vm-agent.surerod.com/public/brave/hls/stream-1234567890123456/index.m3u8",
-                CarModeContract.buildPublicHlsUrl(
-                        "stream-1234567890123456",
-                        "https://music-vm-agent.surerod.com/live/stream.m3u8"
-                )
-        );
-    }
-
-    @Test
     public void carPlaybackUsesTheConfiguredWhepEndpointOrTheProductionDefault() {
         assertEquals(
                 "https://rtc.example/room/whep",
