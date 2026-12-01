@@ -46,6 +46,16 @@ describe('getEffectiveLayoutMode', () => {
         ).toBe('player');
     });
 
+    it('falls back to the mobile remote when both mode was saved on a narrow viewport', () => {
+        expect(
+            getEffectiveLayoutMode({
+                storedLayoutMode: 'both',
+                layoutModeSource: 'user',
+                viewportWidth: 390,
+            }),
+        ).toBe('remote');
+    });
+
     it('falls back to stored mode when viewport width is zero', () => {
         expect(
             getEffectiveLayoutMode({

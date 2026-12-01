@@ -35,6 +35,14 @@ export function getEffectiveLayoutMode({
     layoutModeSource: LayoutModeSource;
     viewportWidth: number;
 }): YouTubeStoreLayoutMode {
+    // The side-by-side "both" layout has no usable geometry on a phone: it
+    // stacks the player above the remote and makes the TV QR screen collide
+    // with the mobile controls. Keep explicit player overrides intact, but
+    // always make the combined layout safe on narrow viewports.
+    if (storedLayoutMode === 'both' && viewportWidth > 0 && viewportWidth < TV_MIN_WIDTH_PX) {
+        return 'remote';
+    }
+
     if (layoutModeSource === 'user' || layoutModeSource === 'url') {
         return storedLayoutMode;
     }
