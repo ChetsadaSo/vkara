@@ -9,6 +9,7 @@ import {
     resolveCarMusicAudioUrl,
     resolveCarMusicApiUrl,
     resolveCarMusicBrowserApiUrl,
+    resolveCarMusicWebRtcUrl,
 } from '@/lib/car-mode-music';
 
 describe('car mode music bridge', () => {
@@ -31,6 +32,7 @@ describe('car mode music bridge', () => {
                     },
                     transport: 'hls',
                     audioUrl: 'https://music.example/live/stream.m3u8',
+                    webrtcUrl: 'https://rtc.example/room/whep',
                     paused: false,
                     playback: { state: 'playing' },
                 },
@@ -42,7 +44,9 @@ describe('car mode music bridge', () => {
                 artist: 'Artist',
                 thumbnailUrl: 'https://img.example/song.jpg',
             },
+            streamId: null,
             audioUrl: 'https://music.example/live/stream.m3u8',
+            webrtcUrl: 'https://rtc.example/room/whep',
             transport: 'hls',
             paused: false,
             playbackState: 'playing',
@@ -65,7 +69,9 @@ describe('car mode music bridge', () => {
                 artist: 'YouTube',
                 thumbnailUrl: null,
             },
+            streamId: null,
             audioUrl: null,
+            webrtcUrl: null,
             transport: 'hls',
         });
         expect(parseCarMusicStatus({ error: 'offline' })).toBeNull();
@@ -98,6 +104,10 @@ describe('car mode music bridge', () => {
 
         expect(resolveCarMusicApiUrl('https://music.example///')).toBe('https://music.example');
         expect(resolveCarMusicBrowserApiUrl(undefined)).toBe('/api/music-bridge');
+        expect(resolveCarMusicWebRtcUrl('https://rtc.example/room/whep')).toBe(
+            'https://rtc.example/room/whep',
+        );
+        expect(resolveCarMusicWebRtcUrl(null)).toBe('/api/music-bridge/whep');
         expect(
             resolveCarMusicAudioUrl(
                 'https://music-vm-agent.surerod.com/live/stream.m3u8',

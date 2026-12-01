@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Car, ExternalLink, LoaderCircle, Pause, Play, Radio } from 'lucide-react';
+import { Car, LoaderCircle, Pause, Play, Radio } from 'lucide-react';
 import { QRCode } from 'react-qrcode-logo';
 
 import type { YouTubeVideo } from '@vkara/youtube';
@@ -20,13 +20,15 @@ import {
     resolveCarMusicHlsRecoveryAction,
     resolveCarMusicAudioUrl,
     resolveCarMusicBrowserApiUrl,
+    resolveCarMusicWebRtcUrl,
 } from '@/lib/car-mode-music';
-import { buildCarCompanionUri } from '@/lib/car-mode-native';
+import { WhepAudioReader } from '@/lib/whep-audio-reader';
 import { Button } from '@/components/ui/button';
 
 const STATUS_POLL_MS = 5_000;
 
 type BridgePhase = 'waiting' | 'ready' | 'error';
+type BridgeTransport = 'hls' | 'webrtc';
 
 type CarModeRoomState = {
     roomId: string | null;
@@ -49,6 +51,7 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
     const { ensureConnectedAndSend } = useWebSocket();
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const hlsRef = useRef<import('hls.js').default | null>(null);
+    const webrtcRef = useRef<WhepAudioReader | null>(null);
     const roomStateRef = useRef<CarModeRoomState>({
         roomId: null,
         playingNow: null,
@@ -63,6 +66,7 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
     const userActivatedRef = useRef(false);
 
     const [audioUrl, setAudioUrl] = useState<string | null>(null);
+    const [audioTransport, setAudioTransport] = useState<BridgeTransport>('webrtc');
     const [phase, setPhase] = useState<BridgePhase>('waiting');
     const [userActivated, setUserActivated] = useState(false);
     const [isAudioPlaying, setIsAudioPlaying] = useState(false);
@@ -72,13 +76,6 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
               roomId: room.id,
               password: resolveRoomPasswordForShare(room.password),
               locale,
-          })
-        : null;
-    const nativeCarUri = room?.id && roomShareUrl
-        ? buildCarCompanionUri({
-              roomId: room.id,
-              password: resolveRoomPasswordForShare(room.password),
-              shareUrl: roomShareUrl,
           })
         : null;
     const roomQrCanvasId = room?.id ? `car-mode-room-qr-${room.id}` : null;
@@ -182,15 +179,26 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
                 ensureConnectedAndSend({ type: 'nextVideo' });
             }
 
-            const playableAudioUrl = resolveCarMusicAudioUrl(status.audioUrl, baseUrl);
+            // The current SureRod Music VM intentionally disables HLS and publishes
+            // one shared WHEP/WebRTC audio room. Older status responses still expose
+            // the VM's private HLS URL, so treat that value as a WebRTC fallback.
+            const hasLegacyPrivateHlsUrl = Boolean(
+                status.audioUrl?.startsWith('https://music-vm-agent.surerod.com/'),
+            );
+            const useWebRtc = Boolean(status.webrtcUrl) || hasLegacyPrivateHlsUrl;
+            const playableAudioUrl = useWebRtc
+                ? resolveCarMusicWebRtcUrl(status.webrtcUrl)
+                : resolveCarMusicAudioUrl(status.audioUrl, baseUrl);
             if (remoteVideoId === playingNow.id && playableAudioUrl) {
                 setAudioUrl(playableAudioUrl);
+                setAudioTransport(useWebRtc ? 'webrtc' : 'hls');
                 setPhase('ready');
                 setStatusMessage(null);
                 return;
             }
 
             setAudioUrl(null);
+            setAudioTransport('webrtc');
             setPhase('waiting');
             setStatusMessage(
                 isHost ? t('carModeAudioPreparing') : t('carModeAudioWaitingForHost'),
@@ -235,6 +243,15 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
             userActivatedRef.current = false;
             setUserActivated(false);
             audioRef.current?.pause();
+            audioRef.current?.removeAttribute('src');
+            audioRef.current?.load();
+            if (audioRef.current) {
+                audioRef.current.srcObject = null;
+            }
+            webrtcRef.current?.close();
+            webrtcRef.current = null;
+            hlsRef.current?.destroy();
+            hlsRef.current = null;
             return;
         }
 
@@ -253,10 +270,71 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
         let cancelled = false;
         const audio = audioRef.current;
 
+        const detachAudio = () => {
+            hlsRef.current?.destroy();
+            hlsRef.current = null;
+            webrtcRef.current?.close();
+            webrtcRef.current = null;
+            audio.pause();
+            audio.srcObject = null;
+            audio.removeAttribute('src');
+            audio.load();
+        };
+
         const attachAudio = async () => {
             try {
+                detachAudio();
                 const { default: Hls } = await import('hls.js');
                 if (cancelled) return;
+
+                const playAttachedAudio = async () => {
+                    if (
+                        cancelled ||
+                        !userActivatedRef.current ||
+                        !roomStateRef.current.roomIsPlaying
+                    ) {
+                        return;
+                    }
+
+                    // The WebRTC handshake can finish after the transient user
+                    // activation window. Start muted so mobile browsers allow
+                    // playback, then unmute once the media element is running.
+                    audio.muted = true;
+                    try {
+                        await audio.play();
+                        if (
+                            !cancelled &&
+                            userActivatedRef.current &&
+                            roomStateRef.current.roomIsPlaying
+                        ) {
+                            audio.muted = false;
+                        }
+                    } catch {
+                        // The visible play button remains available for a fresh
+                        // user gesture when the browser still blocks autoplay.
+                    }
+                };
+
+                if (audioTransport === 'webrtc') {
+                    const reader = new WhepAudioReader(audioUrl, {
+                        onTrack: (event) => {
+                            if (cancelled || webrtcRef.current !== reader) return;
+                            audio.srcObject =
+                                event.streams[0] ?? new MediaStream([event.track]);
+                            void playAttachedAudio();
+                        },
+                        onError: () => {
+                            if (cancelled || webrtcRef.current !== reader) return;
+                            setPhase('waiting');
+                            setStatusMessage(t('carModeAudioPreparing'));
+                            setAudioUrl(null);
+                        },
+                    });
+                    webrtcRef.current = reader;
+                    await reader.connect();
+                    await playAttachedAudio();
+                    return;
+                }
 
                 if (Hls.isSupported()) {
                     const hls = new Hls({
@@ -272,9 +350,7 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
                     hls.loadSource(audioUrl);
                     hls.attachMedia(audio);
                     hls.on(Hls.Events.MANIFEST_PARSED, () => {
-                        if (userActivatedRef.current && roomStateRef.current.roomIsPlaying) {
-                            void audio.play().catch(() => undefined);
-                        }
+                        void playAttachedAudio();
                     });
                     hls.on(Hls.Events.ERROR, (_event, data) => {
                         const action = resolveCarMusicHlsRecoveryAction(data);
@@ -289,6 +365,7 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
                         } else if (action === 'fail') {
                             setPhase('error');
                             setStatusMessage(t('carModeAudioUnavailable'));
+                            setAudioUrl(null);
                         }
                     });
                     return;
@@ -303,21 +380,20 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
                 setPhase('error');
                 setStatusMessage(t('carModeAudioUnsupported'));
             } catch {
-                setPhase('error');
-                setStatusMessage(t('carModeAudioUnavailable'));
+                if (!cancelled) {
+                    setAudioUrl(null);
+                    setPhase('waiting');
+                    setStatusMessage(t('carModeAudioPreparing'));
+                }
             }
         };
 
         void attachAudio();
         return () => {
             cancelled = true;
-            hlsRef.current?.destroy();
-            hlsRef.current = null;
-            audio.pause();
-            audio.removeAttribute('src');
-            audio.load();
+            detachAudio();
         };
-    }, [audioUrl, enabled, t]);
+    }, [audioTransport, audioUrl, enabled, t]);
 
     useEffect(() => {
         const audio = audioRef.current;
@@ -332,6 +408,26 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
             audio.pause();
         }
     }, [audioUrl, enabled, room?.isPlaying, t, userActivated]);
+
+    useEffect(() => {
+        const resumeAudio = () => {
+            if (
+                document.visibilityState !== 'visible' ||
+                !userActivatedRef.current ||
+                !roomStateRef.current.roomIsPlaying
+            ) {
+                return;
+            }
+            void audioRef.current?.play().catch(() => undefined);
+        };
+
+        document.addEventListener('visibilitychange', resumeAudio);
+        window.addEventListener('pageshow', resumeAudio);
+        return () => {
+            document.removeEventListener('visibilitychange', resumeAudio);
+            window.removeEventListener('pageshow', resumeAudio);
+        };
+    }, []);
 
     useEffect(() => {
         const mediaSession = getMediaSession();
@@ -396,11 +492,14 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
         }
 
         if (audio.paused) {
+            audio.muted = false;
             void audio.play().catch(() => {
                 setPhase('waiting');
                 setStatusMessage(t('carModeAudioStartHint'));
             });
         } else {
+            userActivatedRef.current = false;
+            setUserActivated(false);
             audio.pause();
         }
     }, [audioUrl, syncMusicStatus, t]);
@@ -465,24 +564,6 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
                         {label}
                     </p>
                 </div>
-                {nativeCarUri ? (
-                    <Button
-                        asChild
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-9 shrink-0 px-2 text-[11px]"
-                    >
-                        <a
-                            href={nativeCarUri}
-                            aria-label={t('carModeNativeOpen')}
-                            title={t('carModeNativeOpen')}
-                        >
-                            <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-                            <span className="hidden sm:inline">{t('carModeNativeOpen')}</span>
-                        </a>
-                    </Button>
-                ) : null}
                 <Button
                     type="button"
                     size="icon"

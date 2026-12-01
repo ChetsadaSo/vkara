@@ -146,7 +146,6 @@ export default {
     'youtubePage.carModeAudioNoSong': 'No song is playing',
     'youtubePage.carModeAudioUnavailable': 'Could not connect to car audio',
     'youtubePage.carModeAudioUnsupported': 'This browser does not support streamed audio',
-    'youtubePage.carModeNativeOpen': 'Open car app',
     'youtubePage.tvEmptyQrAria': 'Room QR code. Opens room settings.',
     'youtubePage.tvLayoutGroupLabel': 'Screen mode',
     'youtubePage.tvLayoutTv': 'TV',

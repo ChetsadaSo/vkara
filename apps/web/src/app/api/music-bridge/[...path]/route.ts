@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 const DEFAULT_UPSTREAM = 'https://music.surerod.com';
+const DEFAULT_WHEP_UPSTREAM = 'https://rtc.surerod.com';
 const ALLOWED_PATHS = new Set(['brave/status', 'queue']);
 
 type RouteContext = {
@@ -14,8 +15,61 @@ function upstreamBaseUrl(): string {
     );
 }
 
+function whepUpstreamUrl(path: string): URL | null {
+    if (path !== 'whep' && !path.startsWith('whep/')) return null;
+    const suffix = path === 'whep' ? '' : `/${path.slice('whep/'.length)}`;
+    return new URL(`/room/whep${suffix}`, DEFAULT_WHEP_UPSTREAM);
+}
+
+function rewriteWhepLocation(request: Request, location: string): string | null {
+    try {
+        const upstream = new URL(location, DEFAULT_WHEP_UPSTREAM);
+        if (upstream.origin !== DEFAULT_WHEP_UPSTREAM) return null;
+        if (!upstream.pathname.startsWith('/room/whep')) return null;
+        const suffix = upstream.pathname.slice('/room/whep'.length);
+        return new URL(`/api/music-bridge/whep${suffix}`, request.url).toString();
+    } catch {
+        return null;
+    }
+}
+
+async function proxyWhepRequest(request: Request, path: string): Promise<Response> {
+    const upstreamUrl = whepUpstreamUrl(path);
+    if (!upstreamUrl) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
+    const headers = new Headers();
+    for (const name of ['accept', 'content-type', 'if-match']) {
+        const value = request.headers.get(name);
+        if (value) headers.set(name, value);
+    }
+
+    const response = await fetch(upstreamUrl, {
+        method: request.method,
+        headers,
+        body: request.method === 'POST' ? await request.text() : undefined,
+        cache: 'no-store',
+    });
+
+    const responseHeaders = new Headers();
+    for (const name of ['content-type', 'cache-control', 'etag']) {
+        const value = response.headers.get(name);
+        if (value) responseHeaders.set(name, value);
+    }
+    const location = response.headers.get('location');
+    const rewrittenLocation = location ? rewriteWhepLocation(request, location) : null;
+    if (rewrittenLocation) responseHeaders.set('location', rewrittenLocation);
+
+    return new Response(response.body, {
+        status: response.status,
+        headers: responseHeaders,
+    });
+}
+
 async function proxyMusicRequest(request: Request, context: RouteContext) {
     const path = (await context.params).path?.join('/') ?? '';
+    if (path === 'whep' || path.startsWith('whep/')) {
+        return proxyWhepRequest(request, path);
+    }
     if (!ALLOWED_PATHS.has(path)) {
         return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
@@ -47,5 +101,9 @@ export async function GET(request: Request, context: RouteContext) {
 }
 
 export async function POST(request: Request, context: RouteContext) {
+    return proxyMusicRequest(request, context);
+}
+
+export async function DELETE(request: Request, context: RouteContext) {
     return proxyMusicRequest(request, context);
 }

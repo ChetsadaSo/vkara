@@ -3,8 +3,6 @@ node_modules
 .DS_Store
 .venv
 .env.sentry-build-plugin
-.gradle/
-**/build/
 /cloudflared/credentials.json
 /backups/
 **/__pycache__/

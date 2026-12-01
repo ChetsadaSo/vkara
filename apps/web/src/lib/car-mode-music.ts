@@ -4,6 +4,7 @@ import { env } from '@/env';
 
 export const DEFAULT_CAR_MUSIC_API_URL = 'https://music.surerod.com';
 export const DEFAULT_CAR_MUSIC_BROWSER_API_URL = '/api/music-bridge';
+export const DEFAULT_CAR_MUSIC_WEBRTC_BROWSER_URL = '/api/music-bridge/whep';
 
 export type CarMusicTrack = {
     videoId: string;
@@ -13,8 +14,10 @@ export type CarMusicTrack = {
 };
 
 export type CarMusicStatus = {
+    streamId: string | null;
     current: CarMusicTrack | null;
     audioUrl: string | null;
+    webrtcUrl: string | null;
     transport: 'hls' | 'webrtc';
     paused: boolean;
     playbackState: string | null;
@@ -91,6 +94,11 @@ export function resolveCarMusicBrowserApiUrl(
         : DEFAULT_CAR_MUSIC_BROWSER_API_URL;
 }
 
+export function resolveCarMusicWebRtcUrl(configured: string | null): string | null {
+    const direct = optionalHttpsUrl(configured);
+    return direct ?? DEFAULT_CAR_MUSIC_WEBRTC_BROWSER_URL;
+}
+
 /**
  * The public status endpoint reports the private VM origin for the HLS stream.
  * SureRod exposes the same stream through a CORS-safe public proxy, so browser
@@ -136,8 +144,10 @@ export function parseCarMusicStatus(payload: unknown): CarMusicStatus | null {
     const playback = isRecord(data.playback) ? data.playback : null;
 
     return {
+        streamId: optionalString(data.streamId),
         current: parseTrack(data.current),
         audioUrl: optionalHttpsUrl(data.audioUrl),
+        webrtcUrl: optionalHttpsUrl(data.webrtcUrl),
         transport,
         paused: data.paused === true,
         playbackState: optionalString(playback?.state),
