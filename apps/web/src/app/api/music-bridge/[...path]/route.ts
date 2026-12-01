@@ -21,7 +21,7 @@ function whepUpstreamUrl(path: string): URL | null {
     return new URL(`/room/whep${suffix}`, DEFAULT_WHEP_UPSTREAM);
 }
 
-function rewriteWhepLocation(request: Request, location: string): string | null {
+function rewriteWhepLocation(location: string): string | null {
     try {
         const upstream = new URL(location, DEFAULT_WHEP_UPSTREAM);
         const proxyPath = '/api/music-bridge/whep';
@@ -32,7 +32,9 @@ function rewriteWhepLocation(request: Request, location: string): string | null 
 
         const prefix = isProxyPath ? proxyPath : upstreamPath;
         const suffix = upstream.pathname.slice(prefix.length) + upstream.search;
-        return new URL(`/api/music-bridge/whep${suffix}`, request.url).toString();
+        // Keep this relative: the request URL can be the internal localhost
+        // origin behind Cloudflare Tunnel, which must never reach the browser.
+        return `/api/music-bridge/whep${suffix}`;
     } catch {
         return null;
     }
@@ -61,7 +63,7 @@ async function proxyWhepRequest(request: Request, path: string): Promise<Respons
         if (value) responseHeaders.set(name, value);
     }
     const location = response.headers.get('location');
-    const rewrittenLocation = location ? rewriteWhepLocation(request, location) : null;
+    const rewrittenLocation = location ? rewriteWhepLocation(location) : null;
     if (rewrittenLocation) responseHeaders.set('location', rewrittenLocation);
 
     return new Response(response.body, {
