@@ -141,6 +141,7 @@ export default {
     'youtubePage.carModeAudioNoSong': 'ยังไม่มีเพลงที่กำลังเล่น',
     'youtubePage.carModeAudioUnavailable': 'เชื่อมต่อระบบเสียงรถไม่สำเร็จ',
     'youtubePage.carModeAudioUnsupported': 'เบราว์เซอร์นี้ไม่รองรับเสียงสตรีม',
+    'youtubePage.carModeNativeOpen': 'เปิดในแอพรถ',
     'youtubePage.tvEmptyQrAria': 'QR Code ของห้อง เปิดการตั้งค่าห้อง',
     'youtubePage.tvLayoutGroupLabel': 'โหมดหน้าจอ',
     'youtubePage.tvLayoutTv': 'ทีวี',

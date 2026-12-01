@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Car, LoaderCircle, Pause, Play, Radio } from 'lucide-react';
+import { Car, ExternalLink, LoaderCircle, Pause, Play, Radio } from 'lucide-react';
 import { QRCode } from 'react-qrcode-logo';
 
 import type { YouTubeVideo } from '@vkara/youtube';
@@ -21,6 +21,7 @@ import {
     resolveCarMusicAudioUrl,
     resolveCarMusicBrowserApiUrl,
 } from '@/lib/car-mode-music';
+import { buildCarCompanionUri } from '@/lib/car-mode-native';
 import { Button } from '@/components/ui/button';
 
 const STATUS_POLL_MS = 5_000;
@@ -71,6 +72,13 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
               roomId: room.id,
               password: resolveRoomPasswordForShare(room.password),
               locale,
+          })
+        : null;
+    const nativeCarUri = room?.id && roomShareUrl
+        ? buildCarCompanionUri({
+              roomId: room.id,
+              password: resolveRoomPasswordForShare(room.password),
+              shareUrl: roomShareUrl,
           })
         : null;
     const roomQrCanvasId = room?.id ? `car-mode-room-qr-${room.id}` : null;
@@ -174,7 +182,11 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
                 ensureConnectedAndSend({ type: 'nextVideo' });
             }
 
-            const playableAudioUrl = resolveCarMusicAudioUrl(status.audioUrl, baseUrl);
+            const playableAudioUrl = resolveCarMusicAudioUrl(
+                status.audioUrl,
+                baseUrl,
+                status.streamId,
+            );
             if (remoteVideoId === playingNow.id && playableAudioUrl) {
                 setAudioUrl(playableAudioUrl);
                 setPhase('ready');
@@ -457,6 +469,24 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
                         {label}
                     </p>
                 </div>
+                {nativeCarUri ? (
+                    <Button
+                        asChild
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-9 shrink-0 px-2 text-[11px]"
+                    >
+                        <a
+                            href={nativeCarUri}
+                            aria-label={t('carModeNativeOpen')}
+                            title={t('carModeNativeOpen')}
+                        >
+                            <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                            <span className="hidden sm:inline">{t('carModeNativeOpen')}</span>
+                        </a>
+                    </Button>
+                ) : null}
                 <Button
                     type="button"
                     size="icon"

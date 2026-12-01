@@ -29,6 +29,7 @@ describe('car mode music bridge', () => {
                         artist: 'Artist',
                         thumbnailUrl: 'https://img.example/song.jpg',
                     },
+                    streamId: 'stream-1234567890123456',
                     transport: 'hls',
                     audioUrl: 'https://music.example/live/stream.m3u8',
                     paused: false,
@@ -42,6 +43,7 @@ describe('car mode music bridge', () => {
                 artist: 'Artist',
                 thumbnailUrl: 'https://img.example/song.jpg',
             },
+            streamId: 'stream-1234567890123456',
             audioUrl: 'https://music.example/live/stream.m3u8',
             transport: 'hls',
             paused: false,
@@ -102,8 +104,11 @@ describe('car mode music bridge', () => {
             resolveCarMusicAudioUrl(
                 'https://music-vm-agent.surerod.com/live/stream.m3u8',
                 '/api/music-bridge',
+                'stream-1234567890123456',
             ),
-        ).toBe('https://music.surerod.com/live/stream.m3u8');
+        ).toBe(
+            'https://music-vm-agent.surerod.com/public/brave/hls/stream-1234567890123456/index.m3u8',
+        );
         expect(
             buildCarMusicQueuePayload({
                 id: 'abc123',
