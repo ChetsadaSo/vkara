@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 const DEFAULT_UPSTREAM = 'https://music.surerod.com';
 const DEFAULT_WHEP_UPSTREAM = 'https://rtc.surerod.com';
-const ALLOWED_PATHS = new Set(['brave/status', 'queue']);
+const ALLOWED_PATHS = new Set(['brave/status', 'queue', 'listeners/heartbeat', 'votes']);
 
 type RouteContext = {
     params: Promise<{ path?: string[] }>;

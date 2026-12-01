@@ -40,7 +40,9 @@ export function buildCarModeMediaArtwork(
     return resolvedQrDataUrl ? [{ src: resolvedQrDataUrl }] : [];
 }
 
-export function isCarModeFastSwitchEnabled(configured?: string): boolean {
+export function isCarModeFastSwitchEnabled(
+    configured = env.NEXT_PUBLIC_VKARA_CAR_MODE_FAST_SWITCH,
+): boolean {
     return configured?.trim().toLowerCase() !== 'false';
 }
 
