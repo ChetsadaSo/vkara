@@ -40,6 +40,57 @@ export function buildCarModeMediaArtwork(
     return resolvedQrDataUrl ? [{ src: resolvedQrDataUrl }] : [];
 }
 
+export function isCarModeFastSwitchEnabled(configured?: string): boolean {
+    return configured?.trim().toLowerCase() !== 'false';
+}
+
+export function shouldFastSwitchCarMusic(input: {
+    currentVideoId: string | null;
+    roomVideoId: string | null;
+    paused: boolean;
+}): boolean {
+    return Boolean(
+        !input.paused &&
+            input.currentVideoId &&
+            input.roomVideoId &&
+            input.currentVideoId !== input.roomVideoId,
+    );
+}
+
+export async function requestCarMusicSkip(
+    browserApiUrl: string,
+    listenerId: string,
+    fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+    const baseUrl = browserApiUrl.replace(/\/+$/u, '');
+    const trimmedListenerId = listenerId.trim();
+    if (!baseUrl || !trimmedListenerId) return false;
+
+    try {
+        const headers = { 'content-type': 'application/json' };
+        const heartbeat = await fetcher(`${baseUrl}/listeners/heartbeat`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ listenerId: trimmedListenerId }),
+        });
+        if (!heartbeat.ok) return false;
+
+        const vote = await fetcher(`${baseUrl}/votes`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ listenerId: trimmedListenerId, action: 'skip' }),
+        });
+        if (!vote.ok) return false;
+
+        const payload: unknown = await vote.json();
+        if (!isRecord(payload)) return false;
+        const data = isRecord(payload.data) ? payload.data : payload;
+        return data.passed === true;
+    } catch {
+        return false;
+    }
+}
+
 export function resolveCarMusicHlsRecoveryAction(error: {
     fatal?: boolean;
     type?: string;

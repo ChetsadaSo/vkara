@@ -3,13 +3,16 @@ import { describe, expect, it } from 'vitest';
 import {
     buildCarMusicQueuePayload,
     buildCarModeMediaArtwork,
+    isCarModeFastSwitchEnabled,
     parseCarMusicQueue,
     parseCarMusicStatus,
+    requestCarMusicSkip,
     resolveCarMusicHlsRecoveryAction,
     resolveCarMusicAudioUrl,
     resolveCarMusicApiUrl,
     resolveCarMusicBrowserApiUrl,
     resolveCarMusicWebRtcUrl,
+    shouldFastSwitchCarMusic,
 } from '@/lib/car-mode-music';
 
 describe('car mode music bridge', () => {
@@ -19,6 +22,84 @@ describe('car mode music bridge', () => {
         expect(buildCarModeMediaArtwork(qrDataUrl)).toEqual([{ src: qrDataUrl }]);
         expect(buildCarModeMediaArtwork(null)).toEqual([]);
         expect(buildCarModeMediaArtwork(null, qrDataUrl)).toEqual([{ src: qrDataUrl }]);
+    });
+
+    it('enables fast-switch by default and supports a public opt-out flag', () => {
+        expect(isCarModeFastSwitchEnabled()).toBe(true);
+        expect(isCarModeFastSwitchEnabled('true')).toBe(true);
+        expect(isCarModeFastSwitchEnabled('false')).toBe(false);
+        expect(isCarModeFastSwitchEnabled('FALSE')).toBe(false);
+    });
+
+    it('only fast-switches an active bridge track that differs from the room track', () => {
+        expect(
+            shouldFastSwitchCarMusic({
+                currentVideoId: 'bridge-song',
+                roomVideoId: 'room-song',
+                paused: false,
+            }),
+        ).toBe(true);
+        expect(
+            shouldFastSwitchCarMusic({
+                currentVideoId: 'room-song',
+                roomVideoId: 'room-song',
+                paused: false,
+            }),
+        ).toBe(false);
+        expect(
+            shouldFastSwitchCarMusic({
+                currentVideoId: 'bridge-song',
+                roomVideoId: 'room-song',
+                paused: true,
+            }),
+        ).toBe(false);
+        expect(
+            shouldFastSwitchCarMusic({
+                currentVideoId: null,
+                roomVideoId: 'room-song',
+                paused: false,
+            }),
+        ).toBe(false);
+    });
+
+    it('heartbeats before casting a skip vote', async () => {
+        const calls: { url: string; body: string }[] = [];
+        const fetcher: typeof fetch = async (input, init) => {
+            calls.push({ url: String(input), body: String(init?.body ?? '') });
+            return new Response(JSON.stringify({ data: { passed: true } }), {
+                status: 200,
+                headers: { 'content-type': 'application/json' },
+            });
+        };
+
+        await expect(
+            requestCarMusicSkip('/api/music-bridge', 'device-1', fetcher),
+        ).resolves.toBe(true);
+        expect(calls).toEqual([
+            {
+                url: '/api/music-bridge/listeners/heartbeat',
+                body: JSON.stringify({ listenerId: 'device-1' }),
+            },
+            {
+                url: '/api/music-bridge/votes',
+                body: JSON.stringify({ listenerId: 'device-1', action: 'skip' }),
+            },
+        ]);
+    });
+
+    it('returns false when the skip vote is rejected', async () => {
+        let callCount = 0;
+        const fetcher: typeof fetch = async () => {
+            callCount += 1;
+            return new Response(JSON.stringify({ error: 'music_listener_inactive' }), {
+                status: callCount === 1 ? 200 : 409,
+                headers: { 'content-type': 'application/json' },
+            });
+        };
+
+        await expect(
+            requestCarMusicSkip('/api/music-bridge', 'device-1', fetcher),
+        ).resolves.toBe(false);
     });
 
     it('normalizes the public SureRod status response', () => {
