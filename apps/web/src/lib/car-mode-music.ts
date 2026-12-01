@@ -59,6 +59,13 @@ export function shouldFastSwitchCarMusic(input: {
     );
 }
 
+export function getCarModePrewarmVideo(
+    playingNow: YouTubeVideo | null,
+    videoQueue: YouTubeVideo[],
+): YouTubeVideo | null {
+    return videoQueue.find((video) => video.id !== playingNow?.id) ?? null;
+}
+
 export async function requestCarMusicSkip(
     browserApiUrl: string,
     listenerId: string,

@@ -15,17 +15,22 @@ import { isRoomHost } from '@/lib/room-permissions';
 import {
     buildCarMusicQueuePayload,
     buildCarModeMediaArtwork,
+    getCarModePrewarmVideo,
+    isCarModeFastSwitchEnabled,
     parseCarMusicQueue,
     parseCarMusicStatus,
+    requestCarMusicSkip,
     resolveCarMusicHlsRecoveryAction,
     resolveCarMusicAudioUrl,
     resolveCarMusicBrowserApiUrl,
     resolveCarMusicWebRtcUrl,
+    shouldFastSwitchCarMusic,
 } from '@/lib/car-mode-music';
 import { WhepAudioReader } from '@/lib/whep-audio-reader';
 import { Button } from '@/components/ui/button';
 
 const STATUS_POLL_MS = 5_000;
+const CAR_MODE_SKIP_COOLDOWN_MS = 10_000;
 
 type BridgePhase = 'waiting' | 'ready' | 'error';
 type BridgeTransport = 'hls' | 'webrtc';
@@ -33,6 +38,7 @@ type BridgeTransport = 'hls' | 'webrtc';
 type CarModeRoomState = {
     roomId: string | null;
     playingNow: YouTubeVideo | null;
+    videoQueue: YouTubeVideo[];
     roomIsPlaying: boolean;
     isHost: boolean;
 };
@@ -69,6 +75,7 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
     const roomStateRef = useRef<CarModeRoomState>({
         roomId: null,
         playingNow: null,
+        videoQueue: [],
         roomIsPlaying: false,
         isHost: false,
     });
@@ -77,6 +84,8 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
     const lastAdvancedRoomVideoIdRef = useRef<string | null>(null);
     const queuedVideoIdsRef = useRef(new Set<string>());
     const enqueueInFlightRef = useRef(new Set<string>());
+    const lastSkipRequestedAtRef = useRef(0);
+    const skipInFlightRef = useRef(false);
     const userActivatedRef = useRef(false);
 
     const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -93,12 +102,14 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
           })
         : null;
     const roomQrCanvasId = room?.id ? `car-mode-room-qr-${room.id}` : null;
+    const firstQueuedVideoId = room?.videoQueue?.[0]?.id;
     const [roomQrDataUrl, setRoomQrDataUrl] = useState<string | null>(null);
 
     const deviceId = getOrCreateDeviceId();
     const roomState: CarModeRoomState = {
         roomId: room?.id ?? null,
         playingNow: room?.playingNow ?? null,
+        videoQueue: room?.videoQueue ?? [],
         roomIsPlaying: room?.isPlaying ?? false,
         isHost: isRoomHost(room, deviceId),
     };
@@ -167,7 +178,7 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
     const syncMusicStatus = useCallback(async () => {
         if (!enabledRef.current) return;
 
-        const { roomId, playingNow, isHost } = roomStateRef.current;
+        const { roomId, playingNow, videoQueue, isHost } = roomStateRef.current;
         if (!roomId || !playingNow) {
             setAudioUrl(null);
             setPhase('waiting');
@@ -191,6 +202,28 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
             const remoteVideoId = status.current?.videoId ?? null;
             const previousRemoteVideoId = lastRemoteVideoIdRef.current;
             lastRemoteVideoIdRef.current = remoteVideoId;
+
+            const queueResponse = isHost
+                ? await fetch(`${baseUrl}/queue`, { cache: 'no-store' })
+                : null;
+            const queue = queueResponse?.ok
+                ? parseCarMusicQueue(await queueResponse.json())
+                : null;
+            const isTrackQueued = (videoId: string) =>
+                queuedVideoIdsRef.current.has(videoId) ||
+                queue?.current?.videoId === videoId ||
+                queue?.queued.some((track) => track.videoId === videoId) === true;
+            const prewarmVideo = getCarModePrewarmVideo(playingNow, videoQueue);
+            let currentTrackQueued = remoteVideoId === playingNow.id || isTrackQueued(playingNow.id);
+
+            if (isHost && !currentTrackQueued) {
+                currentTrackQueued = await queueCurrentTrack(playingNow);
+            }
+
+            // Queue the next room song while the current song is still playing.
+            if (isHost && prewarmVideo && !isTrackQueued(prewarmVideo.id)) {
+                void queueCurrentTrack(prewarmVideo);
+            }
 
             // shortcut: SureRod Music is still one shared stream; split backend lanes
             // are required before multiple car-mode rooms can play concurrently.
@@ -233,22 +266,29 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
 
             if (!isHost) return;
 
-            const queueResponse = await fetch(`${baseUrl}/queue`, {
-                cache: 'no-store',
-            });
-            const queue = queueResponse.ok
-                ? parseCarMusicQueue(await queueResponse.json())
-                : null;
-            const alreadyQueued = Boolean(
-                queue?.current?.videoId === playingNow.id ||
-                    queue?.queued.some((track) => track.videoId === playingNow.id),
-            );
+            if (!currentTrackQueued) {
+                setPhase('error');
+                setStatusMessage(t('carModeAudioUnavailable'));
+                return;
+            }
 
-            if (!alreadyQueued) {
-                const queued = await queueCurrentTrack(playingNow);
-                if (!queued) {
-                    setPhase('error');
-                    setStatusMessage(t('carModeAudioUnavailable'));
+            if (
+                deviceId &&
+                isCarModeFastSwitchEnabled() &&
+                shouldFastSwitchCarMusic({
+                    currentVideoId: remoteVideoId,
+                    roomVideoId: playingNow.id,
+                    paused: status.paused,
+                }) &&
+                !skipInFlightRef.current &&
+                Date.now() - lastSkipRequestedAtRef.current >= CAR_MODE_SKIP_COOLDOWN_MS
+            ) {
+                skipInFlightRef.current = true;
+                lastSkipRequestedAtRef.current = Date.now();
+                try {
+                    await requestCarMusicSkip(baseUrl, deviceId);
+                } finally {
+                    skipInFlightRef.current = false;
                 }
             }
         } catch {
@@ -256,7 +296,7 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
             setPhase('error');
             setStatusMessage(t('carModeAudioUnavailable'));
         }
-    }, [ensureConnectedAndSend, queueCurrentTrack, t]);
+    }, [deviceId, ensureConnectedAndSend, queueCurrentTrack, t]);
 
     useEffect(() => {
         if (!enabled) {
@@ -266,6 +306,8 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
             setIsAudioPlaying(false);
             lastRemoteVideoIdRef.current = null;
             lastAdvancedRoomVideoIdRef.current = null;
+            lastSkipRequestedAtRef.current = 0;
+            skipInFlightRef.current = false;
             queuedVideoIdsRef.current.clear();
             userActivatedRef.current = false;
             setUserActivated(false);
@@ -287,7 +329,7 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
         void syncMusicStatus();
         const interval = window.setInterval(() => void syncMusicStatus(), STATUS_POLL_MS);
         return () => window.clearInterval(interval);
-    }, [enabled, room?.playingNow?.id, syncMusicStatus]);
+    }, [enabled, room?.playingNow?.id, firstQueuedVideoId, syncMusicStatus]);
 
     useEffect(() => {
         if (!enabled || !audioUrl || !audioRef.current) {

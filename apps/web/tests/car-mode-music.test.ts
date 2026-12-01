@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { YouTubeVideo } from '@vkara/youtube';
 
 import {
     buildCarMusicQueuePayload,
     buildCarModeMediaArtwork,
+    getCarModePrewarmVideo,
     isCarModeFastSwitchEnabled,
     parseCarMusicQueue,
     parseCarMusicStatus,
@@ -60,6 +62,14 @@ describe('car mode music bridge', () => {
                 paused: false,
             }),
         ).toBe(false);
+    });
+
+    it('selects the first queued room video that is not currently playing', () => {
+        const playing = { id: 'playing' } as YouTubeVideo;
+        const next = { id: 'next' } as YouTubeVideo;
+
+        expect(getCarModePrewarmVideo(playing, [next])).toBe(next);
+        expect(getCarModePrewarmVideo(playing, [])).toBeNull();
     });
 
     it('heartbeats before casting a skip vote', async () => {
