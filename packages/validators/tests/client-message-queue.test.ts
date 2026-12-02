@@ -58,6 +58,16 @@ describe('queue item schema', () => {
 });
 
 describe('queue WebSocket messages', () => {
+    it('accepts an expected current video guard for idempotent next requests', () => {
+        expect(
+            accepts({
+                ...base,
+                type: 'nextVideo',
+                expectedPlayingVideoId: 'current-video',
+            }),
+        ).toBe(true);
+    });
+
     it('accepts singer names and both new and legacy queue references', () => {
         expect(
             accepts({ ...base, type: 'addVideo', video: video(), singerName: 'Alice' }),

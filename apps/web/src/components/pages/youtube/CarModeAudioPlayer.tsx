@@ -203,6 +203,25 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
             const previousRemoteVideoId = lastRemoteVideoIdRef.current;
             lastRemoteVideoIdRef.current = remoteVideoId;
 
+            // Mirror a natural SureRod transition before repairing the old room
+            // track; otherwise the repair/skip path can cancel the prewarmed song.
+            if (
+                isHost &&
+                remoteVideoId &&
+                remoteVideoId !== playingNow.id &&
+                (previousRemoteVideoId === playingNow.id ||
+                    lastAdvancedRoomVideoIdRef.current === playingNow.id)
+            ) {
+                if (previousRemoteVideoId === playingNow.id) {
+                    lastAdvancedRoomVideoIdRef.current = playingNow.id;
+                    ensureConnectedAndSend({
+                        type: 'nextVideo',
+                        expectedPlayingVideoId: playingNow.id,
+                    });
+                }
+                return;
+            }
+
             const queueResponse = isHost
                 ? await fetch(`${baseUrl}/queue`, { cache: 'no-store' })
                 : null;
@@ -223,20 +242,6 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
             // Queue the next room song while the current song is still playing.
             if (isHost && prewarmVideo && !isTrackQueued(prewarmVideo.id)) {
                 void queueCurrentTrack(prewarmVideo);
-            }
-
-            // shortcut: SureRod Music is still one shared stream; split backend lanes
-            // are required before multiple car-mode rooms can play concurrently.
-            // The host mirrors its stream transition back to the anonymous room queue.
-            if (
-                isHost &&
-                previousRemoteVideoId === playingNow.id &&
-                remoteVideoId &&
-                remoteVideoId !== playingNow.id &&
-                lastAdvancedRoomVideoIdRef.current !== playingNow.id
-            ) {
-                lastAdvancedRoomVideoIdRef.current = playingNow.id;
-                ensureConnectedAndSend({ type: 'nextVideo' });
             }
 
             // The current SureRod Music VM intentionally disables HLS and publishes

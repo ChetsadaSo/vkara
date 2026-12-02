@@ -93,4 +93,30 @@ describe('nextVideoInRoom queue recovery', () => {
         expect(roomState.current.playingNow?.id).toBe('a2');
         expect(roomState.current.playingNow?.queueItemId).toBe('item-a2');
     });
+
+    it('ignores a stale expected-current request after another host already advanced', async () => {
+        roomState.current.playingNow = createQueueItem(video('current'), {
+            queueItemId: 'item-current',
+            singerDeviceId: 'host',
+            singerName: 'Host',
+        });
+        roomState.current.videoQueue = [
+            createQueueItem(video('next'), {
+                queueItemId: 'item-next',
+                singerDeviceId: 'guest',
+                singerName: 'Guest',
+            }),
+        ];
+
+        const expectedCurrent = (id: string) => ({
+            archiveCurrent: true,
+            expectedPlayingVideoId: id,
+        });
+
+        await nextVideoInRoom('4821', expectedCurrent('current'));
+        await nextVideoInRoom('4821', expectedCurrent('current'));
+
+        expect(roomState.current.playingNow?.id).toBe('next');
+        expect(roomState.current.historyQueue.map((item) => item.id)).toEqual(['current']);
+    });
 });

@@ -31,6 +31,7 @@ function broadcastRoomState(roomId: string, room: Room): void {
     publishToRoom(roomId, { type: 'roomUpdate', room: cleanUpRoomField(room) });
 }
 
+
 function createRoomQueueItem(
     roomId: string,
     video: YouTubeVideo,
@@ -138,7 +139,7 @@ export async function playVideoNowInRoom(
 
 export async function nextVideoInRoom(
     roomId: string,
-    options: { archiveCurrent?: boolean } = {},
+    options: { archiveCurrent?: boolean; expectedPlayingVideoId?: string } = {},
 ): Promise<Room | null> {
     const inFlight = advanceInFlightByRoom.get(roomId);
     if (inFlight) {
@@ -147,8 +148,15 @@ export async function nextVideoInRoom(
     }
 
     const archiveCurrent = options.archiveCurrent ?? true;
+    const expectedPlayingVideoId = options.expectedPlayingVideoId;
     const advancePromise = (async () => {
         const snapshot = await requireRoom(roomId);
+
+        // Car-mode hosts can observe the same bridge transition from multiple tabs.
+        // Only the request that still matches the room's current song may advance it.
+        if (expectedPlayingVideoId && snapshot.playingNow?.id !== expectedPlayingVideoId) {
+            return;
+        }
 
         if (!snapshot.playingNow && snapshot.videoQueue.length === 0) {
             return;
@@ -163,7 +171,13 @@ export async function nextVideoInRoom(
             snapshotQueue,
         );
 
+        let advanced = false;
         const room = await mutateRoom(roomId, (room) => {
+            if (expectedPlayingVideoId && room.playingNow?.id !== expectedPlayingVideoId) {
+                return;
+            }
+
+            advanced = true;
             if (archiveCurrent && room.playingNow?.id) {
                 room.historyQueue = [
                     room.playingNow,
@@ -192,7 +206,9 @@ export async function nextVideoInRoom(
             lastPlaybackBroadcastByRoom.delete(roomId);
         });
 
-        broadcastRoomState(roomId, room);
+        if (advanced) {
+            broadcastRoomState(roomId, room);
+        }
     })();
 
     advanceInFlightByRoom.set(roomId, advancePromise);
@@ -214,4 +230,3 @@ async function loadAfterAdvance(roomId: string): Promise<Room | null> {
         return null;
     }
 }
-

@@ -1235,9 +1235,12 @@ export function createRoomService({
         );
     }
 
-    async function nextVideo(ws: ElysiaWS) {
+    async function nextVideo(ws: ElysiaWS, expectedPlayingVideoId?: string) {
         const { roomId } = await requireQueueManager(ws);
-        const room = await nextVideoInRoom(roomId, { archiveCurrent: true });
+        const room = await nextVideoInRoom(roomId, {
+            archiveCurrent: true,
+            expectedPlayingVideoId,
+        });
         void recordPlaybackStarted(roomId, room?.playingNow).catch((error) =>
             serviceLogger.warn('Could not record optional playback history', { error, roomId }),
         );
@@ -1925,7 +1928,7 @@ export function createRoomService({
                 await playVideoNow(ws, message.video, message.singerName);
                 break;
             case 'nextVideo':
-                await nextVideo(ws);
+                await nextVideo(ws, message.expectedPlayingVideoId);
                 break;
             case 'setVolume':
                 if (typeof message.volume !== 'number') {

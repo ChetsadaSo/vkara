@@ -162,7 +162,11 @@ const wsClientMessageShapeSchema = z.discriminatedUnion('type', [
         video: youtubeVideoSchema,
         singerName: displayNameSchema.optional(),
     }),
-    withBase({ type: z.literal('nextVideo') }),
+    withBase({
+        type: z.literal('nextVideo'),
+        /** Optional stale-transition guard used by car-mode's bridge mirror. */
+        expectedPlayingVideoId: z.string().trim().min(1).max(128).optional(),
+    }),
     withBase({ type: z.literal('setVolume'), volume: z.number() }),
     withBase({ type: z.literal('setShowQRInPlayer'), show: z.boolean() }),
     withBase({ type: z.literal('setCarMode'), enabled: z.boolean() }),
