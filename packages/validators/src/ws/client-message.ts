@@ -188,7 +188,11 @@ const wsClientMessageShapeSchema = z.discriminatedUnion('type', [
         videoId: z.string(),
         force: z.boolean().optional(),
     }),
-    withBase({ type: z.literal('videoFinished') }),
+    withBase({
+        type: z.literal('videoFinished'),
+        /** Optional stale-transition guard used when an embed reports ENDED more than once. */
+        expectedPlayingVideoId: z.string().trim().min(1).max(128).optional(),
+    }),
     withBase({ type: z.literal('skipUnplayableVideo'), videoId: z.string() }),
     withBase({
         type: z.literal('moveToTop'),

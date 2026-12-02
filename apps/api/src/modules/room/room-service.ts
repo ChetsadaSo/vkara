@@ -1226,7 +1226,7 @@ export function createRoomService({
 
     async function advanceToNextPlayable(
         ws: ElysiaWS,
-        options: { archiveCurrent?: boolean } = {},
+        options: { archiveCurrent?: boolean; expectedPlayingVideoId?: string } = {},
     ): Promise<void> {
         const roomId = await validateClientInRoom(ws);
         const room = await nextVideoInRoom(roomId, options);
@@ -1247,8 +1247,8 @@ export function createRoomService({
     }
 
     /** Player-owned transition after the current embed reports ENDED. */
-    async function videoFinished(ws: ElysiaWS) {
-        await advanceToNextPlayable(ws, { archiveCurrent: true });
+    async function videoFinished(ws: ElysiaWS, expectedPlayingVideoId?: string) {
+        await advanceToNextPlayable(ws, { archiveCurrent: true, expectedPlayingVideoId });
     }
 
     async function skipUnplayableVideo(ws: ElysiaWS, videoId: string) {
@@ -2015,7 +2015,7 @@ export function createRoomService({
                 );
                 break;
             case 'videoFinished':
-                await videoFinished(ws);
+                await videoFinished(ws, message.expectedPlayingVideoId);
                 break;
             case 'skipUnplayableVideo':
                 if (!message.videoId || typeof message.videoId !== 'string') {

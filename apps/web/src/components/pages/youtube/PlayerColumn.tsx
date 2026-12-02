@@ -562,7 +562,10 @@ function PlayerColumnInner({
         endedForVideoIdRef.current = null;
 
         if (currentRoom) {
-            ensureConnectedAndSend({ type: 'videoFinished' });
+            ensureConnectedAndSend({
+                type: 'videoFinished',
+                expectedPlayingVideoId: endedForId,
+            });
         } else {
             nextVideo();
         }

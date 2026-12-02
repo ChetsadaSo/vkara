@@ -43,7 +43,10 @@ function TvNextUpGateInner() {
             dismissNextUp();
             return;
         }
-        ensureConnectedAndSend({ type: 'videoFinished' });
+        ensureConnectedAndSend({
+            type: 'videoFinished',
+            expectedPlayingVideoId: currentRoom.playingNow.id,
+        });
     }, [dismissNextUp]);
 
     const handleReplayVideo = useCallback(() => {

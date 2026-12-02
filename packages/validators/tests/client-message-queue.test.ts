@@ -68,6 +68,22 @@ describe('queue WebSocket messages', () => {
         ).toBe(true);
     });
 
+    it('preserves an expected current video guard for idempotent finished requests', () => {
+        const result = wsClientMessageSchema.safeParse({
+            ...base,
+            type: 'videoFinished',
+            expectedPlayingVideoId: 'current-video',
+        });
+
+        expect(result.success).toBe(true);
+        if (result.success) {
+            expect(result.data).toMatchObject({
+                type: 'videoFinished',
+                expectedPlayingVideoId: 'current-video',
+            });
+        }
+    });
+
     it('accepts singer names and both new and legacy queue references', () => {
         expect(
             accepts({ ...base, type: 'addVideo', video: video(), singerName: 'Alice' }),
