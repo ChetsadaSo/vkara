@@ -10,6 +10,7 @@ import { useScopedI18n } from '@/locales/client';
 import { cn } from '@/lib/utils';
 import { TvFocusable } from '@/components/pages/tv/tv-focusable';
 import { tvDefaultFocusLeaf } from '@/lib/tv-focus-styles';
+import { getTvPlayerQrVisibilityClass } from '@/lib/tv-player-qr';
 
 const IDLE_QR_SIZE = 200;
 const IDLE_QR_SIZE_LG = 240;
@@ -348,7 +349,7 @@ export function TvPlayerQrZone({
         <Shell
             {...shellMotionProps}
             {...(staticLayout ? {} : { layoutId: 'tv-player-qr-anchor' })}
-            className={forceCornerVisible ? 'block' : 'hidden lg:block'}
+            className={getTvPlayerQrVisibilityClass(forceCornerVisible)}
         >
             <div
                 className={cn(

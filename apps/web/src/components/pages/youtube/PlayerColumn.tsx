@@ -767,6 +767,7 @@ function PlayerColumnInner({
                             showQR={showQRInPlayer}
                             isIdle={false}
                             disableLayoutMorph
+                            forceCornerVisible={isTvViewport}
                             onOpenSettingsAction={handleOpenSettings}
                         />
                     )}
