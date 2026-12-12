@@ -15,6 +15,8 @@ function allowedDevOriginsFromEnv(): string[] {
     return fromEnv.length > 0 ? fromEnv : ['vkara-local.giang.io.vn'];
 }
 
+const documentNoStoreSources = ['/', '/:locale', '/tv', '/:locale/tv'];
+
 const nextConfig: NextConfig = {
     transpilePackages: [
         '@vkara/env',
@@ -50,12 +52,10 @@ const nextConfig: NextConfig = {
                 source: '/:path*',
                 headers: [{ key: 'Link', value: '</llms.txt>; rel="describedby"' }],
             },
-            // Smart TV clients cache the /tv HTML in the app's private browser
-            // profile and old engines don't reliably revalidate, leaving the
-            // TV on a stale deploy until the app is reinstalled. The document
-            // is tiny — never let clients store it. Hashed /_next/static
-            // assets are immutable and unaffected.
-            ...['/tv', '/:locale/tv'].map((source) => ({
+            // The document is tiny and contains the current Next build's chunk
+            // references. Never let browsers keep an old root/TV shell after a
+            // deploy; hashed /_next/static assets remain immutable and cached.
+            ...documentNoStoreSources.map((source) => ({
                 source,
                 headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
             })),
