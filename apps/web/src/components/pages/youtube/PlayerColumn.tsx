@@ -57,6 +57,7 @@ import { TvCarModeScreen } from '@/components/pages/tv/tv-car-mode-screen';
 import { TvRoomLobby } from './TvRoomLobby';
 import { PlayerEmbedSurfaceMemo } from '@/components/player/player-embed-surface';
 import { toggleDocumentFullscreen, toggleElementFullscreen } from '@/lib/tv-fullscreen';
+import { shouldShowTvIdleQr } from '@/lib/tv-player-qr';
 
 /** Stable fallbacks — `?? []` in selectors creates new refs and loops with useShallow. */
 const EMPTY_VIDEO_QUEUE: KaraokeQueueItem[] = [];
@@ -150,7 +151,7 @@ function PlayerColumnInner({
     const showsPlayer = effectiveLayoutMode === 'player' || effectiveLayoutMode === 'both';
     const isCarMode = Boolean(carMode && roomId);
     const isTvPlayerIdle = Boolean(isTvViewport && showsPlayer && (!playingNow || isCarMode));
-    const isTvIdle = Boolean(isTvPlayerIdle && roomId);
+    const isTvIdle = shouldShowTvIdleQr({ isTvPlayerIdle, roomId, isCarMode });
     const isBothIdleLayout = effectiveLayoutMode === 'both' && isTvIdle;
     const showPlayerSettingsButton =
         effectiveLayoutMode === 'player' && !isTvPlayerIdle && !isCarMode && hasFinePointer;

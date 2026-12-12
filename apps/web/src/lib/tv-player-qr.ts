@@ -6,3 +6,15 @@
 export function getTvPlayerQrVisibilityClass(forceCornerVisible: boolean): string {
     return forceCornerVisible ? 'block' : 'hidden lg:block';
 }
+
+export function shouldShowTvIdleQr({
+    isTvPlayerIdle,
+    roomId,
+    isCarMode,
+}: {
+    isTvPlayerIdle: boolean;
+    roomId: string | null | undefined;
+    isCarMode: boolean;
+}): boolean {
+    return isTvPlayerIdle && Boolean(roomId) && !isCarMode;
+}

@@ -30,7 +30,7 @@ export function TvCarModeScreen({
     });
 
     return (
-        <div className="tv-fill relative flex items-center justify-center overflow-hidden bg-[#09090b] px-6 py-8 text-white">
+        <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-[#09090b] px-6 py-8 text-white">
             <Button
                 type="button"
                 variant="ghost"
