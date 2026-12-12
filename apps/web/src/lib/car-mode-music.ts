@@ -30,6 +30,13 @@ export type CarMusicQueue = {
 
 export type CarMusicHlsRecoveryAction = 'ignore' | 'restartLoad' | 'recoverMedia' | 'fail';
 
+export function shouldUseCarMusicWebRtc({
+    transport,
+    webrtcUrl,
+}: Pick<CarMusicStatus, 'transport' | 'webrtcUrl'>): boolean {
+    return transport === 'webrtc' && Boolean(webrtcUrl);
+}
+
 export function buildCarModeMediaArtwork(
     qrDataUrl: string | null,
     fallbackQrDataUrl: string | null = null,

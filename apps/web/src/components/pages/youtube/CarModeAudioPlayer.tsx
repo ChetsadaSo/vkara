@@ -24,6 +24,7 @@ import {
     resolveCarMusicAudioUrl,
     resolveCarMusicBrowserApiUrl,
     resolveCarMusicWebRtcUrl,
+    shouldUseCarMusicWebRtc,
     shouldFastSwitchCarMusic,
 } from '@/lib/car-mode-music';
 import { WhepAudioReader } from '@/lib/whep-audio-reader';
@@ -244,13 +245,10 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
                 void queueCurrentTrack(prewarmVideo);
             }
 
-            // The current SureRod Music VM intentionally disables HLS and publishes
-            // one shared WHEP/WebRTC audio room. Older status responses still expose
-            // the VM's private HLS URL, so treat that value as a WebRTC fallback.
-            const hasLegacyPrivateHlsUrl = Boolean(
-                status.audioUrl?.startsWith('https://music-vm-agent.surerod.com/'),
-            );
-            const useWebRtc = Boolean(status.webrtcUrl) || hasLegacyPrivateHlsUrl;
+            // The status transport is authoritative. A private HLS URL is not a
+            // WebRTC signal; falling back to WHEP here creates a dead/stuttering
+            // audio attachment when the VM is currently publishing HLS.
+            const useWebRtc = shouldUseCarMusicWebRtc(status);
             const playableAudioUrl = useWebRtc
                 ? resolveCarMusicWebRtcUrl(status.webrtcUrl)
                 : resolveCarMusicAudioUrl(status.audioUrl, baseUrl);

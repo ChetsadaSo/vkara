@@ -13,6 +13,7 @@ import {
     resolveCarMusicAudioUrl,
     resolveCarMusicApiUrl,
     resolveCarMusicBrowserApiUrl,
+    shouldUseCarMusicWebRtc,
     resolveCarMusicWebRtcUrl,
     shouldFastSwitchCarMusic,
 } from '@/lib/car-mode-music';
@@ -241,5 +242,20 @@ describe('car mode music bridge', () => {
         expect(resolveCarMusicHlsRecoveryAction({ fatal: true, type: 'otherError' })).toBe(
             'fail',
         );
+    });
+
+    it('does not fall back to WHEP when SureRod advertises HLS', () => {
+        expect(
+            shouldUseCarMusicWebRtc({
+                transport: 'hls',
+                webrtcUrl: null,
+            }),
+        ).toBe(false);
+        expect(
+            shouldUseCarMusicWebRtc({
+                transport: 'webrtc',
+                webrtcUrl: 'https://rtc.example/room/whep',
+            }),
+        ).toBe(true);
     });
 });
