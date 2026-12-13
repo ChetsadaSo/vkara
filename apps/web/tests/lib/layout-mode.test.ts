@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     getEffectiveLayoutMode,
     getSuggestedLayoutMode,
+    shouldUseTvIdleShell,
     shouldShowModeRecoveryBar,
     TV_MIN_WIDTH_PX,
 } from '@/lib/layout-mode';
@@ -86,6 +87,19 @@ describe('shouldShowModeRecoveryBar', () => {
                 isNarrowViewport: true,
                 isFullscreen: false,
                 hasPlayerContent: true,
+            }),
+        ).toBe(true);
+    });
+});
+
+describe('shouldUseTvIdleShell', () => {
+    it('keeps car mode in the full-height TV shell even while a song is playing', () => {
+        expect(
+            shouldUseTvIdleShell({
+                isTvViewport: true,
+                showsPlayer: true,
+                hasPlayingVideo: true,
+                carMode: true,
             }),
         ).toBe(true);
     });

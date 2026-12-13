@@ -19,6 +19,20 @@ export function shouldShowModeRecoveryBar({
     );
 }
 
+export function shouldUseTvIdleShell({
+    isTvViewport,
+    showsPlayer,
+    hasPlayingVideo,
+    carMode,
+}: {
+    isTvViewport: boolean;
+    showsPlayer: boolean;
+    hasPlayingVideo: boolean;
+    carMode: boolean;
+}): boolean {
+    return isTvViewport && showsPlayer && (!hasPlayingVideo || carMode);
+}
+
 export function getSuggestedLayoutMode(width: number): YouTubeStoreLayoutMode {
     if (width >= TV_MIN_WIDTH_PX) {
         return 'player';

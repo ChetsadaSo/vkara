@@ -7,6 +7,7 @@ import { X } from 'lucide-react';
 import { useYouTubeStore } from '@/store/youtubeStore';
 import { useScopedI18n } from '@/locales/client';
 import { cn } from '@/lib/utils';
+import { shouldUseTvIdleShell } from '@/lib/layout-mode';
 import { useEffectiveLayoutMode } from '@/hooks/use-viewport-layout';
 import { LayoutModeSwitch, RECOVERY_MODE_CHOICES } from '@/components/layout-mode-switch';
 import { useLayoutChunkPrefetch, prefetchRemoteShell } from '@/hooks/use-layout-chunk-prefetch';
@@ -111,7 +112,12 @@ export default function YoutubePlayerPage() {
 
     const isRemoteOnly = effectiveLayoutMode === 'remote';
     const showsPlayer = effectiveLayoutMode === 'player' || effectiveLayoutMode === 'both';
-    const isTvPlayerIdle = Boolean(isTvViewport && showsPlayer && !playingNow);
+    const isTvPlayerIdle = shouldUseTvIdleShell({
+        isTvViewport,
+        showsPlayer,
+        hasPlayingVideo: Boolean(playingNow),
+        carMode,
+    });
     const useTvIdleShell = needsLayoutBootstrap || isTvPlayerIdle;
 
     if (needsLayoutBootstrap) {
