@@ -1,6 +1,6 @@
 # Thai Karaoke Party — Oracle Production Handoff
 
-สถานะ: deployed and externally reachable; browser-local singing score fallback and opt-in SureRod Music car mode enabled
+สถานะ: deployed and externally reachable; browser-local singing score fallback and opt-in WebRTC car audio enabled
 
 ## Production endpoint
 
@@ -12,9 +12,9 @@
 ## Deployed release
 
 - Git branch: `codex/release-oracle`
-- Deployed runtime source/image tag: `67c5112`
-- Image: `lehuygiang28/vkara-aio:67c5112` (Linux ARM64)
-- Previous rollback image retained: `lehuygiang28/vkara-aio:99b8092`
+- Deployed runtime source/image tag: `adc7612`
+- Image: `lehuygiang28/vkara-aio:kararod-adc7612` (Linux ARM64)
+- Previous rollback image retained: `lehuygiang28/vkara-aio:kararod-e6dab8d`
 - Phase 4 guest persistence: enabled against the private PostgreSQL service
   `vkara-user-data-db`; the database has no host-published port.
 - Browser singing-score flag: enabled at build time (`NEXT_PUBLIC_VKARA_SINGING_SCORE=true`)
@@ -38,7 +38,8 @@
 - TV/QR lobby copy now uses theme-aware foreground colors so it remains readable
   on both light and dark browser surfaces.
 - First-use guide: enabled in the TV and phone room lobbies; it opens once per browser and remains available from `วิธีใช้งาน` / `How it works`.
-- Car mode uses a same-origin bridge to the private SureRod Music API, the public HLS proxy for playback, and Media Session controls. The TV remains QR-only while car mode is enabled.
+- Car mode uses a same-origin bridge to the private SureRod Music API and a public WebRTC/WHEP audio stream with Media Session controls. The TV remains QR-only while car mode is enabled.
+- Car audio does not poll, queue, or prewarm the shared stream until the user explicitly presses the audio button on the phone. This prevents merely opening a room from mutating playback for other devices.
 - Car mode now publishes the room invite QR as Media Session artwork on the phone browser, so a supported car media surface can show the room QR while Brave continues the audio session with the phone screen off.
 
 The release includes the production browser environment mirror for the disabled experiments flag. This prevents the client bundle from reading the server-only flag at runtime.
@@ -144,6 +145,10 @@ vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
   890 tests, API/web typecheck, lint, production build) and was built as an
   ARM64 image. Only `vkara-aio` was recreated; PostgreSQL and the Cloudflare
   Tunnel remained in place.
+- Release `adc7612` passed the web gate (277 tests, lint, and production build),
+  was built as an ARM64 image, and only `vkara-aio` was recreated. PostgreSQL,
+  Redis data, and the Cloudflare Tunnel were left in place. Post-deploy HTTPS,
+  API health, WSS `pong`, and the WebRTC transport advertisement passed.
 - Fresh Brave QA joined a temporary room with a real YouTube search result,
   enabled car mode, verified the TV rendered the QR-only car screen, and
   verified the phone's Media Session artwork was a `data:image/png` room QR.
@@ -162,7 +167,7 @@ right, while TV playback exposes its queue shelf through the TV controls.
 Run on the VM:
 
 ```bash
-cd /home/opc/vkara-release-67c5112
+cd /home/opc/vkara-release-adc7612
 
 # Status
 sudo -n docker compose --profile aio --profile user-data \
@@ -180,12 +185,12 @@ sudo -n docker compose --profile aio --profile user-data \
 
 ## Rollback
 
-The previous image retained for this release is `kararod-c7f8fa2`. To roll back
+The previous image retained for this release is `kararod-e6dab8d`. To roll back
 only the AIO application while keeping the private guest-data volume:
 
 ```bash
-cd /home/opc/vkara-release-67c5112
-sudo -n env COMPOSE_TAG=kararod-c7f8fa2 NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com NEXT_PUBLIC_VKARA_SINGING_SCORE=true \
+cd /home/opc/vkara-release-adc7612
+sudo -n env COMPOSE_TAG=kararod-e6dab8d NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com NEXT_PUBLIC_VKARA_SINGING_SCORE=true \
   docker compose --profile aio --profile user-data \
   -f docker-compose.yml -f docker-compose.oracle.yml -f docker-compose.user-data.yml \
   up -d --no-build --no-deps vkara_aio
@@ -205,10 +210,10 @@ Do not run `docker system prune`, remove unrelated volumes, or expose the intern
   the singer's device and no audio is sent to the room.
 - Android Auto DHU transport connected from the paired Galaxy A52s, but the DHU
   session did not obtain video focus and the web app is not a native Android
-  Auto media package. Native Android Auto launcher/control compatibility is
-  therefore not claimed; the car-mode browser/HLS bridge is verified at the
-  HTTPS and public HLS-proxy levels until a real car or native media wrapper is
-  tested.
+  Auto media package. Native Android Auto launcher/control compatibility and
+  guaranteed screen-off playback are therefore not claimed; the car-mode
+  browser/WebRTC bridge is verified at the HTTPS, WSS, and public transport
+  levels until a real phone/vehicle screen-off test is completed.
 - Global song popularity aggregation and recommendation UI are not deployed yet;
   the current starter playlists are Thai singer-first curated lists.
 - A restart can produce brief Cloudflare 502 entries while the AIO health check is
