@@ -53,6 +53,18 @@ export function isCarModeFastSwitchEnabled(
     return configured?.trim().toLowerCase() !== 'false';
 }
 
+/**
+ * The browser must not mutate the shared car stream until the user explicitly
+ * starts car audio. This keeps merely opening a room from queueing or
+ * prewarming songs for every connected phone.
+ */
+export function shouldPollCarModeMusic(input: {
+    enabled: boolean;
+    userActivated: boolean;
+}): boolean {
+    return input.enabled && input.userActivated;
+}
+
 export function shouldFastSwitchCarMusic(input: {
     currentVideoId: string | null;
     roomVideoId: string | null;

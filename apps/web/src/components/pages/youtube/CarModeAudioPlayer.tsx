@@ -25,6 +25,7 @@ import {
     resolveCarMusicBrowserApiUrl,
     resolveCarMusicWebRtcUrl,
     shouldUseCarMusicWebRtc,
+    shouldPollCarModeMusic,
     shouldFastSwitchCarMusic,
 } from '@/lib/car-mode-music';
 import { WhepAudioReader } from '@/lib/whep-audio-reader';
@@ -329,8 +330,18 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
 
         lastRemoteVideoIdRef.current = null;
         lastAdvancedRoomVideoIdRef.current = null;
-        void syncMusicStatus();
-        const interval = window.setInterval(() => void syncMusicStatus(), STATUS_POLL_MS);
+        const pollMusicStatus = () => {
+            if (
+                shouldPollCarModeMusic({
+                    enabled,
+                    userActivated: userActivatedRef.current,
+                })
+            ) {
+                void syncMusicStatus();
+            }
+        };
+        pollMusicStatus();
+        const interval = window.setInterval(pollMusicStatus, STATUS_POLL_MS);
         return () => window.clearInterval(interval);
     }, [enabled, room?.playingNow?.id, firstQueuedVideoId, syncMusicStatus]);
 
@@ -521,6 +532,9 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
         const handlePlay = () => {
             userActivatedRef.current = true;
             setUserActivated(true);
+            if (!audioUrl) {
+                void syncMusicStatus();
+            }
             void audioRef.current?.play().catch(() => undefined);
         };
         const handlePause = () => audioRef.current?.pause();
@@ -554,9 +568,11 @@ export function CarModeAudioPlayer({ enabled }: { enabled: boolean }) {
     }, [
         enabled,
         ensureConnectedAndSend,
+        audioUrl,
         room?.playingNow?.id,
         roomQrCanvasId,
         roomQrDataUrl,
+        syncMusicStatus,
     ]);
 
     const handleToggleAudio = useCallback(() => {

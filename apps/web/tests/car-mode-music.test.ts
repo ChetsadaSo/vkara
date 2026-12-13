@@ -15,10 +15,17 @@ import {
     resolveCarMusicBrowserApiUrl,
     shouldUseCarMusicWebRtc,
     resolveCarMusicWebRtcUrl,
+    shouldPollCarModeMusic,
     shouldFastSwitchCarMusic,
 } from '@/lib/car-mode-music';
 
 describe('car mode music bridge', () => {
+    it('does not poll or mutate the car stream before the user opts in', () => {
+        expect(shouldPollCarModeMusic({ enabled: true, userActivated: false })).toBe(false);
+        expect(shouldPollCarModeMusic({ enabled: true, userActivated: true })).toBe(true);
+        expect(shouldPollCarModeMusic({ enabled: false, userActivated: true })).toBe(false);
+    });
+
     it('uses the room QR image as the media artwork', () => {
         const qrDataUrl = 'data:image/png;base64,room-qr';
 
