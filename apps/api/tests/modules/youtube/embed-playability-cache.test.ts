@@ -10,7 +10,7 @@ import {
 
 describe('embed-playability-cache', () => {
     it('builds stable cache keys', () => {
-        expect(getEmbedCacheKey('abc123')).toBe('youtube-embed:abc123');
+        expect(getEmbedCacheKey('abc123')).toBe('youtube-embed:v2:abc123');
     });
 
     it('defaults TTL to 30 days', () => {
@@ -27,7 +27,11 @@ describe('embed-playability-cache', () => {
 
         const map = await mgetEmbeddability(redis, ['a', 'b', 'c']);
 
-        expect(mget).toHaveBeenCalledWith('youtube-embed:a', 'youtube-embed:b', 'youtube-embed:c');
+        expect(mget).toHaveBeenCalledWith(
+            'youtube-embed:v2:a',
+            'youtube-embed:v2:b',
+            'youtube-embed:v2:c',
+        );
         expect(map.get('a')).toBe(true);
         expect(map.get('b')).toBe(false);
         expect(map.get('c')).toBeUndefined();
@@ -50,8 +54,8 @@ describe('embed-playability-cache', () => {
         );
 
         expect(pipeline).toHaveBeenCalled();
-        expect(setex).toHaveBeenCalledWith('youtube-embed:v1', 3600, '1');
-        expect(setex).toHaveBeenCalledWith('youtube-embed:v2', 3600, '0');
+        expect(setex).toHaveBeenCalledWith('youtube-embed:v2:v1', 3600, '1');
+        expect(setex).toHaveBeenCalledWith('youtube-embed:v2:v2', 3600, '0');
         expect(exec).toHaveBeenCalled();
     });
 });

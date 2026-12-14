@@ -53,14 +53,20 @@ export function parseEmbedPlayabilityPreview(html: string): EmbedPlayabilityPrev
     return { status, reason };
 }
 
-export function isEmbedBlockedInHtml(html: string): boolean {
+/**
+ * Returns true for a confirmed block, false for a confirmed playable preview,
+ * and undefined when YouTube did not include enough playability data to decide.
+ * A missing preview is common on transient/consent/rate-limited responses and
+ * must not be persisted as a permanent negative result.
+ */
+export function isEmbedBlockedInHtml(html: string): boolean | undefined {
     if (EMBED_BLOCKED_PATTERNS.some((pattern) => pattern.test(html))) {
         return true;
     }
 
     const preview = parseEmbedPlayabilityPreview(html);
     if (!preview?.status) {
-        return true;
+        return undefined;
     }
 
     if (EMBED_PLAYABLE_STATUSES.has(preview.status)) {
@@ -71,7 +77,7 @@ export function isEmbedBlockedInHtml(html: string): boolean {
 }
 
 /** Fetches YouTube embed HTML and returns whether the video can play in an iframe. */
-export async function fetchEmbeddableFromYoutube(videoId: string): Promise<boolean> {
+export async function fetchEmbeddableFromYoutube(videoId: string): Promise<boolean | undefined> {
     const origin = getEmbedCheckOrigin();
     const url = `${nextEmbedCheckBaseUrl()}${videoId}?origin=${encodeURIComponent(origin)}&enablejsapi=1&playsinline=1`;
 
@@ -87,9 +93,10 @@ export async function fetchEmbeddableFromYoutube(videoId: string): Promise<boole
     });
 
     if (!raw.ok) {
-        return false;
+        return undefined;
     }
 
     const text = await raw.text();
-    return !isEmbedBlockedInHtml(text);
+    const blocked = isEmbedBlockedInHtml(text);
+    return blocked === undefined ? undefined : !blocked;
 }

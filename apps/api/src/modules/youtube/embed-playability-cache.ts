@@ -5,7 +5,8 @@ import { type EmbedEnvValues, getEmbedCacheTtlSeconds } from '@vkara/env/embed';
 
 import { env } from '@/env';
 
-export const EMBED_CACHE_PREFIX = 'youtube-embed:';
+// v2 avoids inheriting false negatives produced by the old fail-closed parser.
+export const EMBED_CACHE_PREFIX = 'youtube-embed:v2:';
 
 const embedBoolCache = createRedisBoolCache();
 

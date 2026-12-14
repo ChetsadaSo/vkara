@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type Redis from 'ioredis';
 
 import * as embeddableModule from '@/modules/youtube/embeddable';
-import { resolveEmbeddabilityMany } from '@/modules/youtube/resolve-embed-playability';
+import {
+    checkEmbeddable,
+    filterYouTubeVideosByEmbeddability,
+    resolveEmbeddabilityMany,
+} from '@/modules/youtube/resolve-embed-playability';
 
 describe('resolveEmbeddabilityMany', () => {
     beforeEach(() => {
@@ -35,6 +39,45 @@ describe('resolveEmbeddabilityMany', () => {
 
         expect(embeddableModule.fetchEmbeddableFromYoutube).toHaveBeenCalledWith('miss-1');
         expect(result.get('miss-1')).toBe(true);
-        expect(setex).toHaveBeenCalledWith('youtube-embed:miss-1', expect.any(Number), '1');
+        expect(setex).toHaveBeenCalledWith('youtube-embed:v2:miss-1', expect.any(Number), '1');
+    });
+
+    it('does not cache an unknown upstream response as non-embeddable', async () => {
+        const mget = vi.fn<Redis['mget']>().mockResolvedValue([null]);
+        const setex = vi.fn().mockReturnThis();
+        const exec = vi.fn().mockResolvedValue([]);
+        const pipeline = vi.fn(() => ({ setex, exec }));
+        const redis = { mget, pipeline } as unknown as Redis;
+
+        vi.spyOn(embeddableModule, 'fetchEmbeddableFromYoutube').mockResolvedValue(undefined);
+
+        const result = await resolveEmbeddabilityMany(redis, ['unknown-1']);
+
+        expect(result.get('unknown-1')).toBeUndefined();
+        expect(setex).not.toHaveBeenCalled();
+    });
+
+    it('allows an unknown check to continue to the player instead of dropping the clip', async () => {
+        const mget = vi.fn<Redis['mget']>().mockResolvedValue([null]);
+        const redis = { mget } as unknown as Redis;
+        vi.spyOn(embeddableModule, 'fetchEmbeddableFromYoutube').mockResolvedValue(undefined);
+
+        await expect(checkEmbeddable(redis, 'unknown-1')).resolves.toBe(true);
+        await expect(
+            filterYouTubeVideosByEmbeddability(redis, [
+                {
+                    id: 'unknown-1',
+                    title: 'Unknown',
+                    duration: 120,
+                    duration_formatted: '02:00',
+                    url: 'https://www.youtube.com/watch?v=unknown-1',
+                    channels: [],
+                    thumbnails: [],
+                    type: 'video',
+                    uploadedAt: '',
+                    views: 0,
+                },
+            ]),
+        ).resolves.toHaveLength(1);
     });
 });

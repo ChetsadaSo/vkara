@@ -14,7 +14,7 @@ function redisWithEmbeddability(byVideoId: Record<string, '0' | '1'>): Redis {
             const keys = args.filter((arg): arg is string => typeof arg === 'string');
             return Promise.resolve(
                 keys.map((key) => {
-                    const videoId = key.replace('youtube-embed:', '');
+                    const videoId = key.replace('youtube-embed:v2:', '');
                     return byVideoId[videoId] ?? null;
                 }),
             );

@@ -11,9 +11,12 @@ import { mapWithConcurrency } from './map-with-concurrency';
 
 const EMBED_CHECK_CONCURRENCY = 6;
 
-const embedResolveInFlight = createInFlightDedup<string, boolean>();
+const embedResolveInFlight = createInFlightDedup<string, boolean | undefined>();
 
-async function fetchMissedEmbeddability(redisClient: Redis, videoId: string): Promise<boolean> {
+async function fetchMissedEmbeddability(
+    redisClient: Redis,
+    videoId: string,
+): Promise<boolean | undefined> {
     return embedResolveInFlight.run(videoId, async () => {
         const recheck = await mgetEmbeddability(redisClient, [videoId]);
         const cached = recheck.get(videoId);
@@ -56,9 +59,11 @@ export async function resolveEmbeddabilityMany(
 
         const toCache: { videoId: string; canEmbed: boolean }[] = [];
         misses.forEach((videoId, index) => {
-            const canEmbed = resolved[index] ?? false;
-            result.set(videoId, canEmbed);
-            toCache.push({ videoId, canEmbed });
+            const canEmbed = resolved[index];
+            if (canEmbed !== undefined) {
+                result.set(videoId, canEmbed);
+                toCache.push({ videoId, canEmbed });
+            }
         });
 
         await setEmbeddabilityMany(redisClient, toCache);
@@ -69,7 +74,9 @@ export async function resolveEmbeddabilityMany(
 
 export async function checkEmbeddable(redisClient: Redis, videoId: string): Promise<boolean> {
     const resolved = await resolveEmbeddabilityMany(redisClient, [videoId]);
-    return resolved.get(videoId) ?? false;
+    // Unknown means the upstream check was inconclusive. Let the iframe make
+    // the final decision instead of dropping a valid clip on a transient fetch.
+    return resolved.get(videoId) !== false;
 }
 
 export async function checkEmbeddableMany(
@@ -79,7 +86,7 @@ export async function checkEmbeddableMany(
     const resolved = await resolveEmbeddabilityMany(redisClient, videoIds);
     return videoIds.map((videoId) => ({
         videoId,
-        canEmbed: resolved.get(videoId) ?? false,
+        canEmbed: resolved.get(videoId) !== false,
     }));
 }
 
@@ -96,7 +103,9 @@ export async function filterYouTubeVideosByEmbeddability(
         videos.map((video) => video.id),
     );
 
-    return videos.filter((video) => resolved.get(video.id) === true);
+    // Only confirmed negatives are removed. Unknown checks should remain
+    // visible because YouTube may have returned a transient/incomplete page.
+    return videos.filter((video) => resolved.get(video.id) !== false);
 }
 
 export async function filterVideosForListPrefilter(

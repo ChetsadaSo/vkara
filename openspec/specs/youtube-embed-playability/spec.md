@@ -2,7 +2,7 @@
 
 ### Requirement: Redis cache for embed playability
 
-The API MUST store embed playability results in Redis under keys `youtube-embed:{videoId}` with values `1` (embeddable) or `0` (not embeddable). Each key MUST have a TTL configured by `VKARA_EMBED_CACHE_TTL_SECONDS` (default 2592000 seconds / 30 days). The system MUST NOT maintain a separate in-process Map cache for embed results (in-flight request deduplication per process is permitted).
+The API MUST store confirmed embed playability results in Redis under keys `youtube-embed:v2:{videoId}` with values `1` (embeddable) or `0` (not embeddable). Each key MUST have a TTL configured by `VKARA_EMBED_CACHE_TTL_SECONDS` (default 2592000 seconds / 30 days). An inconclusive upstream response MUST be treated as unknown and MUST NOT be cached as `0`; unknown videos remain eligible for the player to make the final decision. The versioned prefix prevents false-negative entries produced by the previous fail-closed parser from being reused. The system MUST NOT maintain a separate in-process Map cache for embed results (in-flight request deduplication per process is permitted).
 
 #### Scenario: Cache hit on repeated check
 
@@ -14,7 +14,8 @@ The API MUST store embed playability results in Redis under keys `youtube-embed:
 
 - **WHEN** `resolveEmbeddabilityMany` is called for a video id with no Redis key
 - **THEN** the system MUST fetch embed HTML using the existing playability rules
-- **AND** MUST write `1` or `0` to Redis with the configured TTL
+- **AND** MUST write a confirmed `1` or `0` to Redis with the configured TTL
+- **AND** MUST leave the result uncached when YouTube does not provide enough data to decide
 
 #### Scenario: Batch read uses MGET
 

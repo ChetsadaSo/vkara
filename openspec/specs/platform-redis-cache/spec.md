@@ -23,11 +23,12 @@ The monorepo MUST provide `@vkara/cache-redis` with reusable helpers for boolean
 
 YouTube cache modules MUST continue to own key prefixes, TTL constants, and response validation logic. `@vkara/cache-redis` MUST NOT hard-code `youtube-embed:` or playlist key shapes.
 
-#### Scenario: Embed cache key unchanged
+#### Scenario: Embed cache key is versioned after parser fix
 
 - **WHEN** embed playability is cached after migration
-- **THEN** keys MUST remain `youtube-embed:{videoId}` with values `1` or `0`
+- **THEN** keys MUST use `youtube-embed:v2:{videoId}` with values `1` or `0`
 - **AND** TTL MUST still come from `VKARA_EMBED_CACHE_TTL_SECONDS` with the same default (2592000 seconds)
+- **AND** inconclusive upstream responses MUST NOT be cached as `0`
 
 #### Scenario: Playlist details cache key unchanged
 

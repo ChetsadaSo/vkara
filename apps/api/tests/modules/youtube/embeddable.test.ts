@@ -42,8 +42,8 @@ describe('isEmbedBlockedInHtml', () => {
         expect(isEmbedBlockedInHtml(html)).toBe(false);
     });
 
-    it('blocks when preview marker is missing', () => {
-        expect(isEmbedBlockedInHtml('<html></html>')).toBe(true);
+    it('returns unknown when preview marker is missing', () => {
+        expect(isEmbedBlockedInHtml('<html></html>')).toBeUndefined();
     });
 
     it('blocks UNPLAYABLE preview status', () => {

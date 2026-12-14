@@ -16,7 +16,7 @@ All flags use the same format: `true` | `false` | `1` | `0` | `yes` | `no` | `on
 
 | Variable                        | Default         | Description                                                             |
 | ------------------------------- | --------------- | ----------------------------------------------------------------------- |
-| `VKARA_EMBED_CACHE_TTL_SECONDS` | `2592000` (30d) | Redis TTL for `youtube-embed:{videoId}` (`0` / `1`)                     |
+| `VKARA_EMBED_CACHE_TTL_SECONDS` | `2592000` (30d) | Redis TTL for confirmed `youtube-embed:v2:{videoId}` (`0` / `1`)        |
 | `VKARA_EMBED_PREFILTER_AT_LIST` | off             | Filter non-embeddable videos from search, related, and playlist preview |
 
 WebSocket add/play always checks embeddability (Redis-backed). With prefilter off, search/related behave as before.

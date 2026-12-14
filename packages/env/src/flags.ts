@@ -71,7 +71,7 @@ export const VKARA_TUNABLE_DOCS = [
         default: 2_592_000,
         scope: 'api',
         description:
-            'Redis TTL (seconds) for youtube-embed:{videoId} playability cache entries (default 30 days).',
+            'Redis TTL (seconds) for confirmed youtube-embed:v2:{videoId} playability cache entries (default 30 days).',
     },
     {
         name: 'VKARA_TIKTOK_SEARCH_SESSION_TTL_SECONDS',
