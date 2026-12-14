@@ -12,9 +12,9 @@
 ## Deployed release
 
 - Git branch: `codex/release-oracle`
-- Deployed runtime source/image tag: `adc7612`
-- Image: `lehuygiang28/vkara-aio:kararod-adc7612` (Linux ARM64)
-- Previous rollback image retained: `lehuygiang28/vkara-aio:kararod-e6dab8d`
+- Deployed runtime source/image tag: `9220e8d`
+- Image: `lehuygiang28/vkara-aio:kararod-9220e8d` (Linux ARM64)
+- Previous rollback image retained: `lehuygiang28/vkara-aio:kararod-adc7612`
 - Phase 4 guest persistence: enabled against the private PostgreSQL service
   `vkara-user-data-db`; the database has no host-published port.
 - Browser singing-score flag: enabled at build time (`NEXT_PUBLIC_VKARA_SINGING_SCORE=true`)
@@ -62,7 +62,7 @@ and unrelated containers were not stopped or removed.
 ## Current containers
 
 ```text
-vkara-aio              lehuygiang28/vkara-aio:67c5112            healthy
+vkara-aio              lehuygiang28/vkara-aio:kararod-9220e8d    healthy
 vkara-user-data-db     postgres:16-alpine                        healthy
 vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
 ```
@@ -131,6 +131,11 @@ vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
   image tags (`kararod-3f50d7c`, `kararod-7a28188`, `fb77ac7`) were removed. No
   containers, volumes, Redis data, PostgreSQL data, unrelated images, or Docker
   system-wide prune were used.
+- During the `9220e8d` build, two additional unreferenced old vkara AIO tags
+  (`kararod-0bdd7fe`, `kararod-e6dab8d`) and the failed partial build tag were
+  removed to recover disk space. The prior rollback image `kararod-adc7612`
+  remains available; no containers, volumes, Redis data, PostgreSQL data,
+  unrelated images, or Docker system-wide prune were used.
 - Release `99b8092` passed the fresh local gate (`bun run ci`: 171 test files /
   889 tests, API/web typecheck, lint, production build) and was built on the
   Oracle AArch64 VM. Only `vkara-aio` was recreated; Redis data, the private
@@ -155,6 +160,19 @@ vkara-karaoke-tunnel   cloudflare/cloudflared:2026.6.1   running
   No console errors or failed requests were observed; the music bridge was
   mocked for this browser assertion so the shared SureRod Music queue stayed
   empty.
+- Release `9220e8d` passed the full local gate (`bun run ci`: 173 test files /
+  913 tests, API/web typecheck, lint, production build, and TV verification),
+  was built successfully for Oracle ARM64, and only `vkara-aio` was recreated.
+  Redis/PostgreSQL/Tunnel containers and their volumes were left in place.
+- The embed-filter fix is live: only confirmed YouTube embed blocks are
+  excluded; incomplete/upstream-unknown responses remain eligible and are not
+  cached as `0`. The new `youtube-embed:v2:{videoId}` namespace avoids stale
+  false negatives from the old parser. Public search still returned long videos
+  (including 40-minute results), and `/check-embeddable` returned `true` for
+  two public sample videos.
+- Post-deploy smoke after `9220e8d` returned HTTP 200 for `/th` and `/th/tv`,
+  API health `status: ok` with Redis up, and an external WSS client received
+  `pong`. The AIO container reported `healthy`.
 
 Physical phone-camera QR scanning and waiting for a full YouTube video to reach
 its natural end were not performed by the automation environment. The QR share
@@ -167,7 +185,7 @@ right, while TV playback exposes its queue shelf through the TV controls.
 Run on the VM:
 
 ```bash
-cd /home/opc/vkara-release-adc7612
+cd /home/opc/vkara-release-9220e8d
 
 # Status
 sudo -n docker compose --profile aio --profile user-data \
@@ -185,12 +203,12 @@ sudo -n docker compose --profile aio --profile user-data \
 
 ## Rollback
 
-The previous image retained for this release is `kararod-e6dab8d`. To roll back
+The previous image retained for this release is `kararod-adc7612`. To roll back
 only the AIO application while keeping the private guest-data volume:
 
 ```bash
-cd /home/opc/vkara-release-adc7612
-sudo -n env COMPOSE_TAG=kararod-e6dab8d NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com NEXT_PUBLIC_VKARA_SINGING_SCORE=true \
+cd /home/opc/vkara-release-9220e8d
+sudo -n env COMPOSE_PROJECT_NAME=vkara-karaoke COMPOSE_TAG=kararod-adc7612 NEXT_PUBLIC_APP_URL=https://karaoke.surerod.com PUBLIC_APP_URL=https://karaoke.surerod.com NEXT_PUBLIC_VKARA_SINGING_SCORE=true \
   docker compose --profile aio --profile user-data \
   -f docker-compose.yml -f docker-compose.oracle.yml -f docker-compose.user-data.yml \
   up -d --no-build --no-deps vkara_aio
