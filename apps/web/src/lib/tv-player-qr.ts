@@ -7,6 +7,20 @@ export function getTvPlayerQrVisibilityClass(forceCornerVisible: boolean): strin
     return forceCornerVisible ? 'block' : 'hidden lg:block';
 }
 
+/**
+ * Fullscreen is an explicit request to keep the player surface visible. The
+ * responsive fallback must not hide its room QR on a narrow viewport.
+ */
+export function shouldForceTvPlayerQrVisible({
+    isTvViewport,
+    isFullscreen,
+}: {
+    isTvViewport: boolean;
+    isFullscreen: boolean;
+}): boolean {
+    return isTvViewport || isFullscreen;
+}
+
 const TV_CAR_MODE_QR_MIN_SIZE = 160;
 const TV_CAR_MODE_QR_MAX_SIZE = 220;
 const TV_CAR_MODE_QR_DEFAULT_SIZE = 180;

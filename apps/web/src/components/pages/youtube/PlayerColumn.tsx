@@ -57,7 +57,7 @@ import { TvCarModeScreen } from '@/components/pages/tv/tv-car-mode-screen';
 import { TvRoomLobby } from './TvRoomLobby';
 import { PlayerEmbedSurfaceMemo } from '@/components/player/player-embed-surface';
 import { toggleDocumentFullscreen, toggleElementFullscreen } from '@/lib/tv-fullscreen';
-import { shouldShowTvIdleQr } from '@/lib/tv-player-qr';
+import { shouldForceTvPlayerQrVisible, shouldShowTvIdleQr } from '@/lib/tv-player-qr';
 
 /** Stable fallbacks — `?? []` in selectors creates new refs and loops with useShallow. */
 const EMPTY_VIDEO_QUEUE: KaraokeQueueItem[] = [];
@@ -768,7 +768,10 @@ function PlayerColumnInner({
                             showQR={showQRInPlayer}
                             isIdle={false}
                             disableLayoutMorph
-                            forceCornerVisible={isTvViewport}
+                            forceCornerVisible={shouldForceTvPlayerQrVisible({
+                                isTvViewport,
+                                isFullscreen,
+                            })}
                             onOpenSettingsAction={handleOpenSettings}
                         />
                     )}

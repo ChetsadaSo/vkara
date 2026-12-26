@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     getTvPlayerQrVisibilityClass,
     getTvCarModeQrSize,
+    shouldForceTvPlayerQrVisible,
     shouldShowTvIdleQr,
 } from '@/lib/tv-player-qr';
 
@@ -25,6 +26,26 @@ describe('getTvPlayerQrVisibilityClass', () => {
         expect(
             shouldShowTvIdleQr({ isTvPlayerIdle: true, roomId: '1304', isCarMode: false }),
         ).toBe(true);
+    });
+});
+
+describe('shouldForceTvPlayerQrVisible', () => {
+    it('keeps the room QR visible after a narrow player enters fullscreen', () => {
+        expect(
+            shouldForceTvPlayerQrVisible({ isTvViewport: false, isFullscreen: true }),
+        ).toBe(true);
+    });
+
+    it('keeps the room QR visible for an explicit TV viewport', () => {
+        expect(
+            shouldForceTvPlayerQrVisible({ isTvViewport: true, isFullscreen: false }),
+        ).toBe(true);
+    });
+
+    it('does not force the corner QR on a normal narrow remote viewport', () => {
+        expect(
+            shouldForceTvPlayerQrVisible({ isTvViewport: false, isFullscreen: false }),
+        ).toBe(false);
     });
 });
 
