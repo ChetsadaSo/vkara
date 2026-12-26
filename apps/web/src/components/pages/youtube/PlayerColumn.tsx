@@ -626,11 +626,10 @@ function PlayerColumnInner({
                     setIsPlaying={setIsPlaying}
                     ensureConnectedAndSend={ensureConnectedAndSend}
                     embedVariant={
-                        !isTvViewport &&
-                        (effectiveLayoutMode === 'both' ||
-                            (effectiveLayoutMode === 'player' && hasFinePointer))
-                            ? 'laptop'
-                            : undefined
+                        // TV/player layouts must keep the invite QR in the same
+                        // document surface; YouTube native fullscreen cannot own
+                        // the iframe or it will hide the QR overlay.
+                        isTvViewport ? 'tv' : 'laptop'
                     }
                 />
             ) : (
