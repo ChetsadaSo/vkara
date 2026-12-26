@@ -57,7 +57,7 @@ import { TvCarModeScreen } from '@/components/pages/tv/tv-car-mode-screen';
 import { TvRoomLobby } from './TvRoomLobby';
 import { PlayerEmbedSurfaceMemo } from '@/components/player/player-embed-surface';
 import { toggleDocumentFullscreen, toggleElementFullscreen } from '@/lib/tv-fullscreen';
-import { shouldForceTvPlayerQrVisible, shouldShowTvIdleQr } from '@/lib/tv-player-qr';
+import { shouldShowTvIdleQr } from '@/lib/tv-player-qr';
 
 /** Stable fallbacks — `?? []` in selectors creates new refs and loops with useShallow. */
 const EMPTY_VIDEO_QUEUE: KaraokeQueueItem[] = [];
@@ -596,7 +596,7 @@ function PlayerColumnInner({
     );
 
     const playerSurface = (
-        <div ref={playerSurfaceRef} className="relative h-full w-full">
+        <div ref={playerSurfaceRef} className="relative isolate h-full w-full">
             {isCarMode && roomId ? (
                 <TvCarModeScreen
                     roomId={roomId}
@@ -626,8 +626,9 @@ function PlayerColumnInner({
                     setIsPlaying={setIsPlaying}
                     ensureConnectedAndSend={ensureConnectedAndSend}
                     embedVariant={
-                        effectiveLayoutMode === 'both' ||
-                        (effectiveLayoutMode === 'player' && hasFinePointer)
+                        !isTvViewport &&
+                        (effectiveLayoutMode === 'both' ||
+                            (effectiveLayoutMode === 'player' && hasFinePointer))
                             ? 'laptop'
                             : undefined
                     }
@@ -755,7 +756,7 @@ function PlayerColumnInner({
                 </div>
             )}
 
-            <div className="absolute left-safe-offset top-safe-offset z-10 flex flex-col items-start gap-2.5">
+            <div className="pointer-events-auto absolute left-safe-offset top-safe-offset z-[100] flex flex-col items-start gap-2.5">
                 {!isTvPlayerIdle &&
                     !isCarMode &&
                     roomId &&
@@ -768,10 +769,9 @@ function PlayerColumnInner({
                             showQR={showQRInPlayer}
                             isIdle={false}
                             disableLayoutMorph
-                            forceCornerVisible={shouldForceTvPlayerQrVisible({
-                                isTvViewport,
-                                isFullscreen,
-                            })}
+                            // The room setting already controls whether this component mounts.
+                            // Once enabled, keep the invite QR visible at every player size.
+                            forceCornerVisible
                             onOpenSettingsAction={handleOpenSettings}
                         />
                     )}

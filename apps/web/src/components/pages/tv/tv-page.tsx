@@ -171,7 +171,7 @@ export default function TvPage() {
 
                             {isPlayerActive ? <TvNextUpGate /> : null}
 
-                            {isPlayerActive && playingNow && showQRInPlayer && roomId && !nextUpVisible ? (
+                            {isPlayerActive && playingNow && showQRInPlayer && roomId ? (
                                 <TvPlayerFixedQr
                                     roomId={roomId}
                                     roomPassword={roomPassword}
