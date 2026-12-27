@@ -56,7 +56,12 @@ import { TvPlayerQrZone } from './TvPlayerQrZone';
 import { TvCarModeScreen } from '@/components/pages/tv/tv-car-mode-screen';
 import { TvRoomLobby } from './TvRoomLobby';
 import { PlayerEmbedSurfaceMemo } from '@/components/player/player-embed-surface';
-import { toggleDocumentFullscreen, toggleElementFullscreen } from '@/lib/tv-fullscreen';
+import {
+    isCssDocumentFullscreen,
+    isCssFullscreenElement,
+    toggleDocumentFullscreen,
+    toggleElementFullscreen,
+} from '@/lib/tv-fullscreen';
 import { shouldShowTvIdleQr } from '@/lib/tv-player-qr';
 
 /** Stable fallbacks — `?? []` in selectors creates new refs and loops with useShallow. */
@@ -144,6 +149,7 @@ function PlayerColumnInner({
     /** Keep the YouTube iframe mounted (hidden) while TikTok plays so mixed queues can resume. */
     const [youtubeEmbedMounted, setYoutubeEmbedMounted] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
+    const [isCssFullscreen, setIsCssFullscreen] = useState(false);
     const playerSurfaceRef = useRef<HTMLDivElement | null>(null);
     const wasFullscreenRef = useRef(false);
     const fullscreenExitActionRef = useRef<(() => void) | null>(null);
@@ -191,9 +197,19 @@ function PlayerColumnInner({
     }, [onOpenQueueAction]);
 
     const openPanelAfterFullscreenExit = useCallback((openAction: () => void) => {
-        if (document.fullscreenElement) {
+        const playerSurface = playerSurfaceRef.current;
+        const hasCssFullscreen =
+            isCssFullscreenElement(playerSurface) || isCssDocumentFullscreen(document);
+
+        if (document.fullscreenElement || hasCssFullscreen) {
             fullscreenExitActionRef.current = openAction;
-            void toggleDocumentFullscreen().then((isFullscreenAfterToggle) => {
+            const toggle =
+                playerSurface && isCssFullscreenElement(playerSurface)
+                    ? toggleElementFullscreen(playerSurface)
+                    : toggleDocumentFullscreen();
+            void toggle.then((isFullscreenAfterToggle) => {
+                setIsCssFullscreen(false);
+                setIsFullscreen(isFullscreenAfterToggle);
                 if (
                     !isFullscreenAfterToggle &&
                     !document.fullscreenElement &&
@@ -222,6 +238,7 @@ function PlayerColumnInner({
             ? toggleElementFullscreen(playerSurface)
             : toggleDocumentFullscreen();
         void toggle.then((isFullscreenAfterToggle) => {
+            setIsCssFullscreen(Boolean(playerSurface && isCssFullscreenElement(playerSurface)));
             setIsFullscreen(isFullscreenAfterToggle);
             if (
                 !isFullscreenAfterToggle &&
@@ -596,7 +613,13 @@ function PlayerColumnInner({
     );
 
     const playerSurface = (
-        <div ref={playerSurfaceRef} className="relative isolate h-full w-full">
+        <div
+            ref={playerSurfaceRef}
+            className={cn(
+                'relative isolate h-full w-full',
+                isCssFullscreen && 'vkara-css-fullscreen',
+            )}
+        >
             {isCarMode && roomId ? (
                 <TvCarModeScreen
                     roomId={roomId}

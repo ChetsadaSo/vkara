@@ -215,6 +215,30 @@ html[data-vkara-remote-chrome='full'] {
         height: 100dvh;
     }
 
+    /* Fallback for TV/WebView browsers without the Fullscreen API. */
+    html.vkara-css-fullscreen-lock {
+        overflow: hidden !important;
+    }
+    html.vkara-css-document-fullscreen,
+    html.vkara-css-document-fullscreen body {
+        width: 100vw !important;
+        height: 100vh !important;
+        overflow: hidden !important;
+    }
+    html.vkara-css-document-fullscreen body {
+        position: fixed !important;
+        inset: 0 !important;
+        background: #000 !important;
+    }
+    .vkara-css-fullscreen {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 2147483000 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        background: #000 !important;
+    }
+
     /** Search overlay — keep caret clipped inside the field (iOS fixed modal bug) */
     .search-overlay-input {
         -webkit-appearance: none;
